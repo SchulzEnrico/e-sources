@@ -34,7 +34,7 @@ import { PAD_SHEETS_MAX } from './workspace/noteObjects';
 import { type PlanPreview, SitePlan } from './components/SitePlan';
 import { type PlanPick, type PlanSide, type PlanTile, pickName, pickRect } from './workspace/sitePlan';
 import { useF6 } from './components/useF6';
-import { DOCK_TAB_W, PAD_MIN, PAD_START, clampDockW, deskPadsOn, dockOf, dockedOn, padMinW, padTitle, padsOn, padsShow, placeOf, zonePlace } from './workspace/pads';
+import { DOCK_TAB_W, PAD_MIN, PAD_START, clampDockW, deskPadsOn, dockOf, dockedOn, padMinW, padTitle, type PadArea, sheetTitle, padsOn, padsShow, placeOf, zonePlace } from './workspace/pads';
 import {
   type Lines,
   type Orientation,
@@ -78,8 +78,13 @@ import { loadRecent, newestSources, recentLists, recentSources, saveRecent, touc
 import { edgeFor, sizeCmdOf, sizeStep } from './workspace/sizing';
 import { contrastWarning, hasOwnLook, lookOf, pickLook, THEMES, resolveTheme, accentInk, accentVars, signalVars, cssHex, type InkBase } from './workspace/look';
 import { MAIN_NAME, collectedDesks, deskGone, deskRing, deskSaid, nextWindowName, stepDesk, windowList, windowName, windowUrl, winFromSearch } from './workspace/windows';
-import { deskHit, dropOnDesk } from './workspace/deskDrag';
-import type { DragWhat } from './workspace/deskDragTypes';
+import { deskHit, dockAt, dropOnDesk } from './workspace/deskDrag';
+import { type PadDrop, dropPad, padSpot } from './workspace/padDrag';
+import { type TabAt, blankPanel, blankTab, dropTab, tabIndex, tabRoom } from './workspace/tabDrag';
+import { type MovePlace } from './components/DeskMoves';
+import { linkSpot } from './workspace/linkSpot';
+import { carryPages } from './workspace/webPage';
+import type { DragWhat, Hit } from './workspace/deskDragTypes';
 import { type DeskDragTarget, useDeskDrag } from './workspace/useDeskDrag';
 import { DESK_DRAG_TEXT } from './workspace/terms';
 import { openAppWindow, useOpenWindows, windowTarget } from './workspace/useWindows';
@@ -263,6 +268,10 @@ interface Drag {
   far?: string;
   /** V305 (Andock-Anzeige überall): Ziel da, aber es geht nicht (z. B. feste Main Stage tauschen) – grau statt still. */
   no?: boolean;
+  /** A485 (F-286, Z5): Tab über einer Tab-Leiste – Fläche und Text der Anzeige. */
+  bar?: { rect: CSSProperties; label: string };
+  /** A485: Grund oder Hinweis am gezogenen Teil. */
+  hint?: string;
 }
 
 /** A484 (F-286): Ergebnis beim Loslassen – hat ein anderer Desk es genommen? */
@@ -1433,7 +1442,7 @@ function DeskApp(props: DeskProps) {
   }, []);
 
   /** Startet eine Zeiger-Geste; Bewegen und Loslassen laufen über das ganze Fenster. */
-  const track = (onMove: (e: PointerEvent) => void, onUp: (e: PointerEvent, far: FarDrop) => void, cursor?: string) => {
+  const track = (onMove: (e: PointerEvent) => void, onUp: (e: PointerEvent, far: FarDrop) => void, cursor?: string, onEnd?: () => void) => {
     cleanup.current?.();
     const up = (e: PointerEvent) => {
       // A484: erst loslassen, dann aufräumen – `done` meldet dem anderen Desk sonst den Abbruch
@@ -1450,6 +1459,10 @@ function DeskApp(props: DeskProps) {
       deskDrag.off();
       setDraft(null);
       setDrag(null);
+      // A485: Esc ließ die Vorschau von Pads und Sheets stehen
+      setNoteDrag(null);
+      setTearDrag(null);
+      onEnd?.();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', up);
@@ -1664,20 +1677,209 @@ function DeskApp(props: DeskProps) {
   const farWhat = (s: Slot | undefined): DragWhat | null =>
     !s || (guest && s.panels.some((m) => m.id === guest.meta.id)) ? null : { id: s.id, ids: s.panels.map((m) => m.id), whole: true, name: areaLabel(ws, s) || s.front.name, from: setup };
   farTarget.current = {
-    hit: (what, x, y) => (notesMode || tasksMode || projectsMode || mode.kind !== 'area' || groupFill ? null : deskHit(ws, what, what.from, setup, hitTest(x, y, shownView.slots), fixedStage())),
-    show: (d) => setDrag(d && { id: d.what.id, x: d.x, y: d.y, target: d.hit?.target ?? null, zone: d.hit?.zone ?? null, no: d.hit ? !d.hit.ok : undefined, far: d.what.name, stack: d.hit?.zone === 'center' && !d.what.whole ? { from: '', ok: d.hit.ok, label: '' } : undefined }),
-    drop: (what, x, y) => {
-      const hit = farTarget.current.hit(what, x, y);
-      const r = hit?.ok ? dropOnDesk(ws, what, what.from, setup, hit.target, hit.zone) : null;
-      if (!r) return notify(DESK_DRAG_TEXT.none);
-      dispatch({ type: 'deskDrop', what, to: setup, target: hit!.target, zone: hit!.zone });
-      window.focus();
-      setActive(what.ids[0]);
-      window.setTimeout(() => {
-        const at = document.querySelector(`section[data-panel-id="${what.ids[0]}"] .win__bar`);
-        notify(DESK_DRAG_TEXT.done(what.name), 2000, false, { label: DESK_DRAG_TEXT.undo, run: () => dispatch({ type: 'deskDropUndo', undo: r.undo }) }, at);
-      }, 80);
+    hit: (what, x, y) => {
+      if (what.pad) return { target: '', zone: 'center', ok: !!padHitFar(what, x, y).drop };
+      if (what.tab) return tabHit(what, x, y).hit;
+      return notesMode || tasksMode || projectsMode || mode.kind !== 'area' || groupFill ? null : deskHit(ws, what, what.from, setup, hitTest(x, y, shownView.slots), fixedStage());
     },
+    show: (d) => {
+      if (!d) return setDrag(null), setTearDrag(null);
+      if (d.what.pad) return setTearDrag({ sheet: '', name: d.what.name, x: d.x, y: d.y, ...padHitFar(d.what, d.x, d.y) });
+      if (d.what.tab) return setDrag(tabHit(d.what, d.x, d.y).drag);
+      setDrag({ id: d.what.id, x: d.x, y: d.y, target: d.hit?.target ?? null, zone: d.hit?.zone ?? null, no: d.hit ? !d.hit.ok : undefined, far: d.what.name, stack: d.hit?.zone === 'center' && !d.what.whole ? { from: '', ok: d.hit.ok, label: '' } : undefined });
+    },
+    drop: (what, x, y) => {
+      if (what.pad) {
+        const { drop } = padHitFar(what, x, y);
+        const d = drop && padDropOf(what.pad, drop);
+        return d && putPad(d, what.name) ? window.focus() : notify(DESK_DRAG_TEXT.nonePad);
+      }
+      if (what.tab) {
+        const at = tabHit(what, x, y).hit;
+        return at?.ok && at.tab && putTab(what, setup, at.tab) ? window.focus() : notify(DESK_DRAG_TEXT.noneTab);
+      }
+      const hit = farTarget.current.hit(what, x, y);
+      if (!hit?.ok || !putPortal(what, setup, hit.target, hit.zone)) return notify(DESK_DRAG_TEXT.none);
+      window.focus();
+    },
+  };
+  /** A485: Meldung mit „Rückgängig“ am neuen Platz; liegt er in einem anderen Fenster, am Bedienelement mit dem Fokus. */
+  const said = (text: string, spot: string, undo: Action, after?: (el: HTMLElement) => void) =>
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(spot);
+      notify(text, 2000, false, { label: DESK_DRAG_TEXT.undo, run: () => dispatch(undo) }, el ?? undefined);
+      sayLive(text);
+      if (el) after?.(el);
+    }, 80);
+  /** Slot oder Portal aus einem anderen Desk bzw. aus diesem in den Desk `to`. */
+  const putPortal = (what: DragWhat, to: ScreenSetup, target: string, zone: T.Zone): boolean => {
+    const blank = newId();
+    const r = dropOnDesk(ws, what, what.from, to, target, zone, blank);
+    if (!r) return false;
+    dispatch({ type: 'deskDrop', what, to, target, zone, blank });
+    if ((to.win ?? '') === win) setActive(what.ids[0]);
+    said(DESK_DRAG_TEXT.done(what.name), `section[data-panel-id="${what.ids[0]}"] .win__bar`, { type: 'deskDropUndo', undo: r.undo });
+    return true;
+  };
+
+  // ---------------------------------------------------------------- F-286 Schritt 4 (A485): Tabs ziehen
+
+  const tabWhat = (panel: string, id: string): DragWhat | null => {
+    const p = ws.panels.find((x) => x.id === panel);
+    const t = p?.tabs.find((x) => x.id === id);
+    return p && t ? { id: panel, ids: [panel], whole: false, name: tabLabel(t, ws), from: setup, tab: { panel, id, fixed: guest?.meta.id === panel || !!stageLockOf(panel)?.single } } : null;
+  };
+  /** Wo läge der Tab an dieser Stelle? Z5: Tab-Leiste = in dieses Portal, Rand eines Slots = eigenes Portal. */
+  const tabHit = (what: DragWhat, x: number, y: number): { hit: Hit | null; drag: Drag } => {
+    const ref = what.tab!;
+    const base: Drag = { id: `tab:${ref.id}`, x, y, target: null, zone: null, far: what.name };
+    const none = (hint = ''): { hit: null; drag: Drag } => ({ hit: null, drag: { ...base, hint } });
+    const box = areaRef.current?.getBoundingClientRect();
+    const src = ws.panels.find((p) => p.id === ref.panel);
+    const t = src?.tabs.find((q) => q.id === ref.id);
+    const el = document.elementFromPoint(x, y);
+    if (!box || !src || !t || notesMode || tasksMode || projectsMode || !el?.closest('.area')) return none();
+    if (el.closest('[data-pad-id], .dock')) return none(DESK_DRAG_TEXT.tabHint);
+    const here = (what.from.win ?? '') === win;
+    const bar = el.closest<HTMLElement>('.tabs');
+    const host = bar?.closest<HTMLElement>('section[data-panel-id]')?.dataset.panelId;
+    const into = (id: string, index: number, r: DOMRect) => {
+      const p = ws.panels.find((q) => q.id === id);
+      if (!p || t.inspect || blankTab(t)) return none();
+      const ok = tabRoom(p);
+      const label = ok ? DESK_DRAG_TEXT.tabInto(p.name) : DESK_DRAG_TEXT.tabFull(TAB_MAX);
+      return { hit: { target: '', zone: 'center' as const, ok, tab: { kind: 'bar' as const, panel: id, index } }, drag: { ...base, no: !ok, bar: { rect: { left: r.left - box.left, top: r.top - box.top, width: r.width, height: r.height }, label } } };
+    };
+    if (bar && host) {
+      const tabs = [...bar.querySelectorAll<HTMLElement>('[role="tab"]')].filter((q) => q.getClientRects().length);
+      const mids = tabs.map((q) => q.getBoundingClientRect()).map((r) => r.left + r.width / 2);
+      const own = here && host === ref.panel;
+      const index = tabIndex(mids, x, own ? src.tabs.indexOf(t) : -1);
+      if (!own) return into(host, index, bar.getBoundingClientRect());
+      const mark = tabs[Math.min(index, tabs.length - 1)]?.getBoundingClientRect() ?? bar.getBoundingClientRect();
+      return { hit: { target: '', zone: 'center', ok: true, tab: { kind: 'bar', panel: host, index } }, drag: { ...base, bar: { rect: { left: mark.left - box.left, top: mark.top - box.top, width: mark.width, height: mark.height }, label: '' } } };
+    }
+    if (mode.kind !== 'area' || groupFill || t.inspect) return none(DESK_DRAG_TEXT.tabHint);
+    const h = hitTest(x, y, shownView.slots);
+    if (!h) return none();
+    if (h.zone === 'center') {
+      const front = shownView.slots.find((q) => q.id === h.target)?.front;
+      const sec = el.closest('section[data-panel-id]');
+      return front && sec && front.id !== ref.panel && blankPanel(front) ? into(front.id, 0, sec.getBoundingClientRect()) : none(DESK_DRAG_TEXT.tabHint);
+    }
+    const at: TabAt = { kind: 'edge', target: h.target, zone: h.zone };
+    const ok = !(ref.fixed && src.tabs.length === 1) && !!dropTab(ws, ref, what.from, setup, at, 'probe');
+    return ok ? { hit: { ...h, ok, tab: at }, drag: { ...base, target: h.target, zone: h.zone } } : none(DESK_DRAG_TEXT.noRoom);
+  };
+  const putTab = (what: DragWhat, to: ScreenSetup, at: TabAt): boolean => {
+    const id = newId();
+    const r = dropTab(ws, what.tab!, what.from, to, at, id);
+    if (!r) return false;
+    if (what.from.win === to.win) carryPages(what.tab!.panel, r.panel, what.tab!.id);
+    dispatch({ type: 'tabDrop', tab: what.tab!, from: what.from, to, at, id });
+    if ((to.win ?? '') === win) setActive(r.panel);
+    const text = at.kind === 'bar' ? DESK_DRAG_TEXT.tabDone(what.name, ws.panels.find((p) => p.id === r.panel)?.name ?? '') : DESK_DRAG_TEXT.tabOwn(what.name);
+    said(text, `section[data-panel-id="${r.panel}"] [role="tab"][aria-selected="true"]`, { type: 'tabDropUndo', undo: r.undo }, (el) => focusQuiet(el, { preventScroll: true }));
+    return true;
+  };
+  const startTabDrag = (e: ReactPointerEvent, panel: string, id: string) => {
+    const what = tabWhat(panel, id);
+    if (!what || swapFrom) return;
+    const el = e.currentTarget as Element;
+    const t = ws.panels.find((p) => p.id === panel)!.tabs.find((q) => q.id === id)!;
+    const link = t.url ? linkSpot(t.url, NS.sourceForUrl(ws, t.url)?.title || NS.pageTitle(t.url)) : null;
+    const farOk = windows.open.size > 1;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    let started = false;
+    let outside = false;
+    let onLink = false;
+    let hit: Hit | null = null;
+    track(
+      (ev) => {
+        if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START_PX * 2) return;
+        if (!started) document.body.style.cursor = 'grabbing';
+        started = true;
+        hit = null;
+        outside = farOk && deskDrag.move(what, ev);
+        onLink = !outside && !!link?.over(ev.clientX, ev.clientY);
+        const plain: Drag = { id: `tab:${id}`, x: ev.clientX, y: ev.clientY, target: null, zone: null, far: what.name };
+        if (outside || onLink) return setDrag(plain);
+        const h = tabHit(what, ev.clientX, ev.clientY);
+        hit = h.hit;
+        setDrag(h.drag);
+      },
+      (ev, far) => {
+        if (far === 'done' || !started) return;
+        if (onLink) return void link!.drop(ev.clientX, ev.clientY);
+        const at = hit?.ok ? hit.tab : undefined;
+        if (at?.kind === 'bar' && at.panel === panel) return dispatch({ type: 'moveTab', id: panel, tab: id, to: at.index });
+        if (!at || !putTab(what, setup, at)) notify(DESK_DRAG_TEXT.noneTab, 2000, false, undefined, el);
+      },
+      undefined,
+      () => link?.leave(),
+    );
+  };
+
+  // ---------------------------------------------------------------- F-286 Schritt 5 (A485, Z7): dieselben Ziele über das Menü
+
+  /** Slot, Portal oder Tab über den Lageplan eines Desks an eine Stelle legen. */
+  const placesFor = (what: DragWhat | null): MovePlace[] => {
+    if (!what) return [];
+    const src = ws.panels.find((p) => p.id === what.ids[0]);
+    const lock = what.tab ? what.tab.fixed && src?.tabs.length === 1 : !!stageLockOf(what.ids[0]) && (what.whole || stageLockOf(what.ids[0])!.single);
+    return windowList(ws).flatMap((w): MovePlace[] => {
+      const here = w.id === win;
+      const to = here ? setup : setupOfWindow(ws, w.id);
+      const v = to && (here ? shownView : viewOf(ws, to));
+      if (!to || !v?.slots.length || (here && (notesMode || tasksMode || projectsMode))) return [];
+      const tiles: PlanTile[] = v.slots.map((sl) => ({ id: sl.id, name: areaLabel(ws, sl) || sl.front.name, rect: sl.rect }));
+      const own = here ? v.slots.find((sl) => sl.panels.some((m) => m.id === what.ids[0])) : undefined;
+      const spot = (pick: PlanPick): { target: string; zone: T.Zone } | null => (pick.zone === 'full' ? (pick.tile ? { target: pick.tile, zone: 'center' } : null) : { target: pick.tile ?? T.AREA, zone: pick.zone });
+      const go = (pick: PlanPick, dry: boolean): boolean => {
+        const s = spot(pick);
+        if (!s || lock || (here && s.zone === 'center' && s.target === own?.id)) return false;
+        const { target, zone } = s;
+        if (what.tab) {
+          const front = v.slots.find((sl) => sl.id === target)?.front;
+          const at: TabAt = zone === 'center' ? { kind: 'bar', panel: front?.id ?? '', index: front?.tabs.length ?? 0 } : { kind: 'edge', target, zone };
+          return dry ? !!dropTab(ws, what.tab, setup, to, at, 'probe') : putTab(what, to, at);
+        }
+        if (!here) return dry ? !!dropOnDesk(ws, what, setup, to, target, zone, 'probe') : putPortal(what, to, target, zone);
+        if (what.whole || own?.panels.length === 1) {
+          if (target === own?.id || (zone === 'center' && target === fixedStage())) return false;
+          if (!dry) dispatch({ type: 'drop', setup, id: own!.id, target, zone });
+          return true;
+        }
+        if (dry) return zone === 'center' ? !!tryPlace(ws, setup, what.ids, target) : !!dockAt(ws, setup, what.ids, target, zone);
+        dispatch(zone === 'center' ? { type: 'move', ids: what.ids, from: setup, win, area: target } : { type: 'deskDock', setup, id: what.ids[0], target, zone });
+        return true;
+      };
+      const name = windowName(ws, w.id);
+      return [
+        {
+          id: w.id,
+          name,
+          plan: (done, back) => (
+            <SitePlan
+              title={DESK_DRAG_TEXT.planTitle(what.name, name)}
+              kind={what.tab ? 'tabMove' : what.whole ? 'slotMove' : 'portalMove'}
+              tiles={tiles}
+              start={{ tile: tiles.find((x) => x.id !== own?.id)?.id ?? tiles[0].id, zone: 'right' }}
+              ar={deskAr}
+              blocked={(pick) => (go(pick, true) ? null : DESK_DRAG_TEXT.noRoom)}
+              edgeFrac={(side) => T.sideShare(v.tree, side)}
+              onPreview={here ? setPlanPrev : () => {}}
+              onBack={back}
+              onPick={(pick) => {
+                done();
+                if (go(pick, false) && !here) openAppWindow(w.id);
+              }}
+            />
+          ),
+        },
+      ];
+    });
   };
 
   // ---------------------------------------------------------------- Zentrale Suche (F-34)
@@ -2278,7 +2480,10 @@ function DeskApp(props: DeskProps) {
   const startNoteDrag = (e: ReactPointerEvent, id: string) => {
     const base = noteTree;
     if (e.button !== 0 || !base) return;
-    if (T.isLeaf(base)) return noTarget(e, NOTES_TREE_TEXT.onlyOne);
+    const pad = allPads.find((p) => p.id === id);
+    const what = pad ? padWhat(pad, e.clientX, e.clientY) : null;
+    if (T.isLeaf(base) && !what) return noTarget(e, NOTES_TREE_TEXT.onlyOne);
+    let outside = false;
     const x0 = e.clientX;
     const y0 = e.clientY;
     const rs = T.rects(base);
@@ -2290,13 +2495,15 @@ function DeskApp(props: DeskProps) {
         if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START_PX) return;
         if (!started) document.body.style.cursor = 'grabbing';
         started = true;
-        const hit = noteHit(ev.clientX, ev.clientY, rs);
+        outside = !!what && deskDrag.move(what, ev);
+        const hit = outside ? null : noteHit(ev.clientX, ev.clientY, rs);
         const ok = !!hit && hit.target !== id && !(hit.target === T.AREA && hit.zone === 'center');
         last = { id, x: ev.clientX, y: ev.clientY, target: ok ? hit.target : null, zone: ok ? hit.zone : null };
         setNoteDrag(last);
       },
-      () => {
-        setNoteDrag(null);
+      (_ev, far) => {
+        if (far === 'done') return;
+        if (started && outside) return notify(DESK_DRAG_TEXT.nonePad, 2000, false, undefined, at);
         const d = last;
         // V305: losgelassen ohne Ziel – Meldung am Pad-Kopf statt Stille
         if (started && !d?.target) return notify(NOTES_TREE_TEXT.noDrop, undefined, false, undefined, at);
@@ -2456,7 +2663,7 @@ function DeskApp(props: DeskProps) {
     }
     tearMsgAt(id, PAD_TEXT.tornOut(name));
   };
-  const tearHit = (from: PadT, cx: number, cy: number): { drop: TearDrop | null; rect: CSSProperties | null; label: string } => {
+  const tearHit = (from: PadT, cx: number, cy: number, far?: NonNullable<DragWhat['pad']>): { drop: TearDrop | null; rect: CSSProperties | null; label: string } => {
     const box = areaRef.current?.getBoundingClientRect();
     if (!box) return { drop: null, rect: null, label: '' };
     const one = from.sheets.length < 2;
@@ -2466,25 +2673,30 @@ function DeskApp(props: DeskProps) {
     if (tileMode && !fullOn && noteTree) {
       const hit = noteHit(cx, cy, T.rects(noteTree));
       if (!hit) return { drop: null, rect: null, label: '' };
+      if (hit.zone === 'center' && far && !far.sheet && hit.target !== T.AREA) hit.zone = 'right'; // ein ganzes Pad wird kein Reiter
       if (hit.zone === 'center') {
         if (hit.target === T.AREA || hit.target === from.id) return { drop: null, rect: null, label: PAD_TEXT.tearSelf };
         const to = allPads.find((x) => x.id === hit.target);
         const el = document.querySelector<HTMLElement>(`[data-pad-id="${hit.target}"]`);
         return to && el ? { drop: { kind: 'into', pad: to.id }, rect: rel(el.getBoundingClientRect()), label: PAD_TEXT.tearInto(padName(to)) } : { drop: null, rect: null, label: '' };
       }
-      if (one) return { drop: null, rect: null, label: PAD_TEXT.tearOnly };
+      if (one && !far) return { drop: null, rect: null, label: PAD_TEXT.tearOnly };
       const side = hit.zone as T.Side;
       const r = hit.target === T.AREA ? { x: 0, y: 0, w: 1, h: 1 } : (T.rects(noteTree).get(hit.target) ?? FULL);
       const half = side === 'left' ? { ...r, w: r.w / 2 } : side === 'right' ? { ...r, x: r.x + r.w / 2, w: r.w / 2 } : side === 'top' ? { ...r, h: r.h / 2 } : { ...r, y: r.y + r.h / 2, h: r.h / 2 };
       const label = hit.target === T.AREA ? PAD_TEXT.tearEdge(AREA_LABEL[side]) : PAD_TEXT.tearSide(SIDE_AT[side], noteName(hit.target));
       return { drop: { kind: 'side', target: hit.target, zone: side }, rect: px(half), label };
     }
-    if (overId && overId !== from.id && !under?.closest('.dock')) {
+    if (overId && overId !== from.id && !under?.closest('.dock') && (!far || far.sheet)) {
       const to = allPads.find((x) => x.id === overId);
       return to && under ? { drop: { kind: 'into', pad: to.id }, rect: rel(under.getBoundingClientRect()), label: PAD_TEXT.tearInto(padName(to)) } : { drop: null, rect: null, label: '' };
     }
     if (overId === from.id) return { drop: null, rect: null, label: PAD_TEXT.tearSelf };
     if (cx < box.left || cx > box.right || cy < box.top || cy > box.bottom) return { drop: null, rect: null, label: '' };
+    if (far) {
+      const place = besideStage(padSpot(far, { x: cx - box.left, y: cy - box.top }, { w: iw, h: ih, gap: GAP }, { w: padMinW(far.sheet ?? from.active), h: PAD_MIN.h }));
+      return { drop: { kind: 'free', place }, rect: px(place), label: far.sheet && !one ? PAD_TEXT.tearNew : DESK_DRAG_TEXT.padHere };
+    }
     const old = placeOf(ws, win, from.id) ?? padHome(from);
     const w = old.w;
     const h = old.h;
@@ -2493,7 +2705,69 @@ function DeskApp(props: DeskProps) {
     const place = { x, y, w, h };
     return { drop: one ? { kind: 'move', place } : { kind: 'free', place }, rect: px(place), label: one ? PAD_TEXT.tearMovePad : PAD_TEXT.tearNew };
   };
+  // ---------------------------------------------------------------- F-286 Schritt 3 (A485): Pads und Sheets zwischen Desks
+  /** Bereich, den dieser Desk gerade zeigt. */
+  const padAreaNow: PadArea = notesMode ? 'notes' : tasksMode ? 'tasks' : 'float';
+  const padHitFar = (what: DragWhat, x: number, y: number) => {
+    const from = ws.pads?.find((p) => p.id === what.pad!.id);
+    const none = { drop: null, rect: null, label: '' };
+    // Ein Pad im Vollbild füllt den Desk; im Task Desk liegen nur Aufgaben-Pads
+    if (!from || fullOn || (tasksMode && !from.tasks) || (tileMode && !noteTree)) return none;
+    const h = tearHit(from, x, y, what.pad);
+    return h.drop && !dropPad(ws, padDropOf(what.pad!, h.drop)) ? { ...none, label: h.drop.kind === 'into' ? PAD_TEXT.full(PAD_SHEETS_MAX) : '' } : h;
+  };
+  const padDropOf = (pad: NonNullable<DragWhat['pad']>, drop: TearDrop): PadDrop => {
+    const from = ws.pads?.find((p) => p.id === pad.id);
+    const whole = !pad.sheet || (from?.sheets.length ?? 0) < 2;
+    const id = newId();
+    const at = { pad: pad.id, ...(pad.sheet ? { sheet: pad.sheet } : {}), desk: win, id, area: padAreaNow };
+    if (drop.kind === 'into') return { ...at, into: drop.pad };
+    if (drop.kind === 'side') return { ...at, tree: { tree: NT.addInTree(noteTree, whole ? pad.id : id, drop.target === T.AREA ? null : drop.target, drop.zone), key: noteKey } };
+    return { ...at, place: drop.place };
+  };
+  const putPad = (d: PadDrop, name: string): boolean => {
+    const r = dropPad(ws, d);
+    if (!r) return false;
+    dispatch({ type: 'padDrop', drop: d });
+    if (d.desk === win) setPadsHidden(false);
+    said(DESK_DRAG_TEXT.done(name), `[data-pad-id="${r.id}"] .pad__tab.is-on`, { type: 'padDropUndo', undo: r.undo }, (el) => focusQuiet(el, { preventScroll: true }));
+    return true;
+  };
+  /** Pad (oder Sheet daraus) als Gezogenes, mit Größe und Griffstelle. null = es ist nur dieser Desk offen. */
+  const padWhat = (p: PadT, cx: number, cy: number, sheet?: string): DragWhat | null => {
+    const r = document.querySelector(`[data-pad-id="${p.id}"]`)?.getBoundingClientRect();
+    if (!r || windows.open.size < 2) return null;
+    return { id: p.id, ids: [], whole: true, name: sheet ? (sheetTitle(ws, sheet) ?? 'Sheet') : padTitle(ws, p), from: setup, pad: { id: p.id, ...(sheet ? { sheet } : {}), w: r.width, h: r.height, gx: sheet ? r.width / 2 : cx - r.left, gy: sheet ? 14 : cy - r.top } };
+  };
+  /** Z7: Pad bzw. Sheet über das Menü – Lageplan je Desk, für ein Sheet dazu jedes andere Pad. */
+  const padPlaces = (p: PadT, sheet?: string): MovePlace[] =>
+    windowList(ws).flatMap((w): MovePlace[] => {
+      const here = w.id === win;
+      const area: PadArea = here ? padAreaNow : modeOf(deskModes, w.id, false) === 'notes' ? 'notes' : 'float';
+      const name = windowName(ws, w.id);
+      const title = sheet ? (sheetTitle(ws, sheet) ?? 'Sheet') : padTitle(ws, p);
+      const put = (d: Partial<PadDrop>) => {
+        if (putPad({ pad: p.id, ...(sheet ? { sheet } : {}), desk: w.id, id: newId(), area, ...d }, title) && !here) openAppWindow(w.id);
+      };
+      const into = sheet ? padsOn(ws, w.id).filter((x) => x.id !== p.id).map((x) => ({ id: x.id, name: DESK_DRAG_TEXT.intoPad(padTitle(ws, x)), full: x.sheets.length >= PAD_SHEETS_MAX, run: () => put({ into: x.id }) })) : [];
+      if (here) return into.length ? [{ id: w.id, name, into }] : [];
+      const to = setupOfWindow(ws, w.id);
+      const tiles: PlanTile[] = (to ? viewOf(ws, to).slots : []).map((sl) => ({ id: sl.id, name: areaLabel(ws, sl) || sl.front.name, rect: sl.rect }));
+      return [
+        {
+          id: w.id,
+          name,
+          into,
+          plan: (done, back) => (
+            <SitePlan title={DESK_DRAG_TEXT.planTitle(title, name)} kind="pad" tiles={tiles} start={{ tile: tiles[0]?.id ?? null, zone: 'right' }} ar={deskAr} onPreview={() => {}} onBack={back} onPick={(pick) => (done(), put(area === 'notes' ? {} : { place: pickRect(tiles, pick) }))} />
+          ),
+        },
+      ];
+    });
   const startTearDrag = (e: ReactPointerEvent, from: PadT, sheet: string) => {
+    const what = padWhat(from, e.clientX, e.clientY, sheet);
+    const el = e.currentTarget as Element;
+    let outside = false;
     const x0 = e.clientX;
     const y0 = e.clientY;
     const name = viewById(ws, sheet)?.name ?? 'Sheet';
@@ -2504,12 +2778,14 @@ function DeskApp(props: DeskProps) {
         if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_START_PX * 2) return;
         if (!started) document.body.style.cursor = 'grabbing';
         started = true;
-        const h = tearHit(from, ev.clientX, ev.clientY);
+        outside = !!what && deskDrag.move(what, ev);
+        const h = outside ? { drop: null, rect: null, label: '' } : tearHit(from, ev.clientX, ev.clientY);
         last = h.drop;
         setTearDrag({ sheet, name, x: ev.clientX, y: ev.clientY, ...h });
       },
-      () => {
-        setTearDrag(null);
+      (_ev, far) => {
+        if (far === 'done') return;
+        if (started && outside) return notify(DESK_DRAG_TEXT.nonePad, 2000, false, undefined, el);
         if (started && last) tearDo(from, sheet, last);
       },
     );
@@ -2590,6 +2866,15 @@ function DeskApp(props: DeskProps) {
               }
               onClosed={(u) => u && setPadGone({ undo: u, rect: place })}
               tear={fullOn ? undefined : { onDrag: (e, sheet) => startTearDrag(e, p, sheet), onKey: (sheet) => tearKey(p, sheet) }}
+              far={
+                fullOn || windows.open.size < 2
+                  ? undefined
+                  : (x, y) => {
+                      const what = padWhat(p, x, y);
+                      return what && { move: (ev) => deskDrag.move(what, ev), drop: deskDrag.drop, off: deskDrag.off, none: (at) => notify(DESK_DRAG_TEXT.nonePad, 2000, false, undefined, at) };
+                    }
+              }
+              moves={fullOn ? undefined : (sheet) => padPlaces(p, sheet)}
               z={z + 1}
               picked={padPick}
               onPick={pickInPad}
@@ -4945,6 +5230,8 @@ function DeskApp(props: DeskProps) {
           notify(text);
           sayLive(text);
         }}
+        onTabDrag={onArea ? (e, tab) => startTabDrag(e, meta.id, tab) : undefined}
+        places={(kind) => placesFor(kind === 'tab' ? tabWhat(meta.id, meta.activeTab) : kind === 'area' ? farWhat(slotOfMeta) : guest?.meta.id === meta.id ? null : { id: meta.id, ids: [meta.id], whole: false, name: meta.name, from: setup })}
         onMoveTab={(tab, to) => dispatch({ type: 'moveTab', id: meta.id, tab, to })}
         isBlocked={(u) => opensOutside(ws, u)}
         onEmbed={(url, ok) => {
@@ -5409,9 +5696,15 @@ function DeskApp(props: DeskProps) {
             </div>
           </div>
         )}
+        {drag?.bar && (
+          <div className={`notedrop tabdrop${drag.bar.label ? '' : ' is-own'}`} aria-hidden="true" style={drag.bar.rect}>
+            <div className={`drop drop--center ${drag.no ? 'drop--no' : 'drop--swap'}`}>{drag.bar.label && <span>{drag.bar.label}</span>}</div>
+          </div>
+        )}
         {drag && (
           <div className="ghost" style={{ left: drag.x + 12, top: drag.y + 12 }}>
             {drag.far ? drag.far : drag.stack ? (ws.panels.find((x) => x.id === drag.id)?.name ?? '') : (shown(drag.id)?.name ?? '')}
+            {drag.hint ? ` · ${drag.hint}` : ''}
             {drag.stack
               ? drag.target
                 ? ` → ${drag.stack.ok ? (drag.far ? FIXED_TEXT.dropInPortal : `in „${drag.stack.label}“ ablegen`) : 'Stack voll'}`

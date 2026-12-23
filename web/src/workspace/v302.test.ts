@@ -130,7 +130,7 @@ describe('V302 mehrere Dokumente', () => {
     expect(p).toContain('className="hold pad__hold"');
     expect(await src('components/PanelFrame.tsx')).toContain('className="hold win__hold"');
     const a = await src('App.tsx');
-    expect(a).toContain('if (T.isLeaf(base)) return noTarget(e, NOTES_TREE_TEXT.onlyOne);');
+    expect(a).toContain('if (T.isLeaf(base) && !what) return noTarget(e, NOTES_TREE_TEXT.onlyOne);');
     expect(a).toContain('return noTarget(e, NOTES_TREE_TEXT.onlyOneSlot);');
     expect(NOTES_TREE_TEXT.onlyOne).toContain('nur ein Pad');
     expect((EN as any).NOTES_TREE_TEXT.onlyOneSlot).toContain('only one slot');

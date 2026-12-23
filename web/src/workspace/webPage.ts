@@ -189,6 +189,10 @@ export function closePage(key: string, p: Page) {
   pages.delete(key);
   changed();
 }
+/** A485: Tab zieht in ein anderes Portal desselben Fensters – dort geht es an der zuletzt gezeigten Adresse weiter. */
+export function carryPages(from: string, to: string, tab: string) {
+  for (const [k, v] of [...last]) if (k.startsWith(`${from}/${tab}#`)) last.set(`${to}/${k.slice(from.length + 1).replace(/#\d+$/, '#0')}`, v);
+}
 /** Diese Tabs bzw. Adressen gibt es nicht mehr. */
 export function forgetPages(keys: string[]) {
   keys.forEach((k) => last.delete(k));

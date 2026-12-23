@@ -48,6 +48,8 @@ import { titleOf as noteTitleOf } from '../workspace/notes';
 import type { IconName } from '../workspace/icons';
 import * as AW from '../workspace/afterWork';
 import { dropTaken } from '../workspace/dropClaim';
+import { DeskMoves, type MovePlace } from './DeskMoves';
+import { DESK_DRAG_TEXT } from '../workspace/terms';
 import { useNoticeTimer } from './useNoticeTimer';
 import { readPaper } from '../workspace/framePaper';
 
@@ -182,6 +184,10 @@ interface Props {
   moveTargets: (whole: boolean) => MoveTarget[];
   /** F-28: Panel (whole = ganze Area) auf ein Ziel legen. */
   onMove: (target: MoveTarget, whole: boolean) => void;
+  /** A485 (F-286, Z5): Tab mit der Maus ziehen; am Finger bleibt das Ziehen des Browsers (Reihenfolge, Link auf eine Notiz). */
+  onTabDrag?: (e: PointerEvent, tab: string) => void;
+  /** A485 (Z7): Stellen je Desk für Portal, ganzen Slot oder den sichtbaren Tab. */
+  places?: (kind: 'panel' | 'area' | 'tab') => MovePlace[];
   /** F-06: Ist dieser Tab geladen? Fehlt = alle Tabs geladen. */
   awake?: (tab: string) => boolean;
   /** F-06: „Nicht pausieren“ umschalten. */
@@ -826,6 +832,8 @@ export function PanelFrame(p: Props) {
   };
   /** Tab, der gerade gezogen wird (F-22). */
   const dragTab = useRef<string | null>(null);
+  /** A485: womit der Reiter gerade angefasst wurde */
+  const tabPointer = useRef('');
   /** F-150: Ein Link wird gerade über das leere Panel gezogen. */
   const [linkOver, setLinkOver] = useState(false);
   const linkDrag = (e: DragEvent<HTMLDivElement>) =>
@@ -1448,6 +1456,8 @@ export function PanelFrame(p: Props) {
                         </Item>
                         {!!p.groups.list.length && <Item icon="settings" onClick={run(p.groups.onManage)}>{GROUP_TEXT.manage}</Item>}
                       </>
+                    ) : /^(panel|area|tab):/.test(page) || page === 'tab' ? (
+                      <DeskMoves page={page} root={page.split(':')[0]} back={page.startsWith('tab') ? '' : page.split(':')[0]} go={go} close={close} head={DESK_DRAG_TEXT.tabHead(tabLabel(tab, p.ws))} places={p.places?.(page.split(':')[0] as 'panel' | 'area' | 'tab') ?? []} />
                     ) : page ? (
                       // F-28: zweite Seite „Verschieben nach …“
                       <>
@@ -1460,6 +1470,13 @@ export function PanelFrame(p: Props) {
                           onPick={(t) => run(() => p.onMove(t, page === 'area'))()}
                           onNewWindow={run(() => p.onToWindow(null, page === 'area'))}
                         />
+                        {/* A485 (Z7): dieselben Stellen wie mit der Maus – Rand, Desk-Rand, tauschen */}
+                        <li className="menu__sep" role="separator" />
+                        {p.places?.(page as 'panel' | 'area').map((x) => (
+                          <Item key={x.id || 'main'} icon="layouts" onClick={() => go(`${page}:${x.id}`)}>
+                            {DESK_DRAG_TEXT.dockIn(x.name)}
+                          </Item>
+                        ))}
                       </>
                     ) : (
                 <>
@@ -1485,6 +1502,7 @@ export function PanelFrame(p: Props) {
                   <li className="menu__sep" role="separator" />
                   <Item icon="move" onClick={() => go('panel')}>{H.movePortal}</Item>
                   {p.stack && <Item icon="move" onClick={() => go('area')}>{H.moveSlot}</Item>}
+                  {p.places && !tab.inspect && <Item icon="move" onClick={() => go('tab')}>{DESK_DRAG_TEXT.tabMove}</Item>}
                   {p.stack &&
                     (() => {
                       const own = p.moveTargets(false).find((t) => t.win === (p.panel.win ?? '') && t.area === NEW_AREA);
@@ -1739,7 +1757,12 @@ export function PanelFrame(p: Props) {
               className={['tab', t.id === tab.id && 'tab--on', isPaused(t) && 'tab--paused'].filter(Boolean).join(' ')}
               aria-description={isPaused(t) ? PAUSE_TEXT.paused : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? PAUSE_TEXT.tabKept : undefined}
               draggable
+              onPointerDown={(e) => {
+                tabPointer.current = e.pointerType;
+                if (e.button === 0 && e.pointerType !== 'touch' && !(e.target as HTMLElement).closest('button')) p.onTabDrag?.(e, t.id);
+              }}
               onDragStart={(e) => {
+                if (p.onTabDrag && tabPointer.current !== 'touch') return e.preventDefault();
                 dragTab.current = t.id;
                 e.dataTransfer.effectAllowed = 'move';
                 e.dataTransfer.setData('text/plain', t.url ?? '');

@@ -13,7 +13,8 @@ export type PlanSide = 'top' | 'bottom' | 'left' | 'right';
 export type PlanZone = PlanSide | 'full';
 /** Wozu der Plan gerade dient – bestimmt nur Beschriftung und Vorschau. */
 /** `notes` = neues Pad im Notes & Docs Desk (Mitte = als Reiter), `notesMove` = Pad dort versetzen (Mitte = tauschen). */
-export type PlanKind = 'pad' | 'slot' | 'notes' | 'notesMove';
+/** A485: `slotMove` = ganzer Slot, `portalMove` = einzelnes Portal, `tabMove` = Tab an einen anderen Platz. */
+export type PlanKind = 'pad' | 'slot' | 'notes' | 'notesMove' | 'slotMove' | 'portalMove' | 'tabMove';
 
 export interface PlanTile {
   id: string;
@@ -175,10 +176,13 @@ export function pickName(tiles: readonly PlanTile[], pick: PlanPick, kind: PlanK
   const T = PLAN_TEXT;
   if (!t) {
     if (pick.zone === 'full') return kind === 'pad' ? T.wholeDesk : T.noWhole;
-    if (kind === 'slot') return T.slotEdge(pick.zone);
+    if (kind === 'slot' || kind === 'slotMove' || kind === 'portalMove' || kind === 'tabMove') return T.slotEdge(pick.zone);
     if (kind === 'notes' || kind === 'notesMove') return T.notesEdge(pick.zone);
     return `${T.wholeDesk} · ${T.half[pick.zone]}`;
   }
+  if (kind === 'slotMove') return pick.zone === 'full' ? T.notesSwap(t.name) : T.slotNext(t.name, pick.zone);
+  if (kind === 'portalMove') return pick.zone === 'full' ? T.slotInto(t.name) : T.slotNext(t.name, pick.zone);
+  if (kind === 'tabMove') return pick.zone === 'full' ? T.tabInto(t.name) : T.slotNext(t.name, pick.zone);
   if (kind === 'slot') return pick.zone === 'full' ? T.slotStack(t.name) : T.slotNext(t.name, pick.zone);
   if (kind === 'notes') return pick.zone === 'full' ? T.notesTab(t.name) : T.notesNext(t.name, pick.zone);
   if (kind === 'notesMove') return pick.zone === 'full' ? T.notesSwap(t.name) : T.notesNext(t.name, pick.zone);

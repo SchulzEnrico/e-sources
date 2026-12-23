@@ -1215,7 +1215,8 @@ button.is-off:hover,
   left: 50%;
   bottom: 24px;
   transform: translateX(-50%);
-  z-index: 100;
+  /* A485: über einer aufgeklappten Kopfleiste (.ovf-top 1190, Leiste 1200, Menüs 1250) – sonst ist „Rückgängig“ nicht zu treffen */
+  z-index: 1260;
   max-width: min(560px, calc(100vw - 32px));
   display: flex;
   align-items: flex-start;
@@ -8660,6 +8661,10 @@ h3.cases__name { font-size: 1.05em; }
 /* ---------------------------------------------------------------- V90 (F-210 Schritt 4): Notes & Docs Desk als Baum */
 /* Ziel beim Ziehen eines Pad-Kopfs (andocken/tauschen) und „Pad geschlossen · Rückgängig“ am alten Platz */
 .notedrop { position: absolute; z-index: 60; pointer-events: none; }
+/* A485 (F-286): Tab über einer Tab-Leiste; im eigenen Portal nur die neue Stelle */
+.tabdrop { min-width: 0; }
+.tabdrop .drop { position: absolute; inset: 0; width: auto; height: auto; border-radius: 6px; backdrop-filter: none; }
+.tabdrop .drop span { font-size: 12px; line-height: 1; padding: 2px 8px; white-space: nowrap; }
 .area.is-notes > .notedrop,
 .area.is-notes > .ghost,
 .area > .padgone,

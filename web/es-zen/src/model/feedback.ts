@@ -3,8 +3,10 @@
  * Eigener Speicher, getrennt von den Einträgen; kommt nicht in die Profil-Datei. Reine Logik, Tests in feedback.test.ts.
  */
 import { browserOf } from '../../../src/workspace/feedback';
+import { APP_VERSION } from '../../../src/workspace/version';
 
-export const ZEN_VERSION = 'A368';
+/** A485: dieselbe Nummer wie E-Sources. Von Hand gepflegt blieb sie zweimal stehen (A363, A368), Meldungen nannten die falsche Version. */
+export const ZEN_VERSION = APP_VERSION;
 export type FbKind = 'bug' | 'wish' | 'question' | 'praise';
 export type FbField = 'what' | 'expected' | 'goals' | 'severity';
 export const KINDS: { id: FbKind; name: string; title: string }[] = [

@@ -35,9 +35,10 @@ const setWins = (ws: Workspace, wins: Record<string, string>): Workspace => ({
 /**
  * Slot oder Portal aus dem Desk `from` im Desk `to` ablegen. null = geht nicht (dann bleibt alles).
  * Z2: ganzer Slot auf die Mitte = tauschen, einzelnes Portal aus einem Stack = stapeln; am Rand = andocken.
- * Z3: Der alte Desk bleibt mit einem leeren Portal offen, wenn sein letztes Portal geht.
+ * Z3: Der alte Desk bleibt mit einem leeren Portal offen, wenn sein letztes Portal geht. A485: `blank` = Kennung dafür, vom
+ * Aufrufer: Oberfläche und Reducer rechnen beide, sonst meinte „Rückgängig“ ein anderes Portal und das leere blieb stehen.
  */
-export function dropOnDesk(ws: Workspace, what: Pick<DragWhat, 'ids' | 'whole'>, from: ScreenSetup, to: ScreenSetup, target: string, zone: T.Zone): DeskDropResult | null {
+export function dropOnDesk(ws: Workspace, what: Pick<DragWhat, 'ids' | 'whole'>, from: ScreenSetup, to: ScreenSetup, target: string, zone: T.Zone, blank?: string): DeskDropResult | null {
   const a = from.win ?? '';
   const b = to.win ?? '';
   const ids = what.ids.filter((id) => ws.panels.some((p) => p.id === id && (p.win ?? '') === a));
@@ -65,7 +66,7 @@ export function dropOnDesk(ws: Workspace, what: Pick<DragWhat, 'ids' | 'whole'>,
   }
   let base = ws;
   if (ws.panels.filter((p) => (p.win ?? '') === a).length === ids.length) {
-    const made = newPanel(`Portal ${ws.nextNumber}`);
+    const made = { ...newPanel(`Portal ${ws.nextNumber}`), ...(blank ? { id: blank } : {}) };
     undo.blank = made.id;
     base = { ...ws, panels: [...ws.panels, a ? { ...made, win: a } : made], nextNumber: ws.nextNumber + 1 };
   }
@@ -75,12 +76,18 @@ export function dropOnDesk(ws: Workspace, what: Pick<DragWhat, 'ids' | 'whole'>,
     const next = target === T.AREA ? null : tryPlace(moved, to, ids, target, true);
     return next && { ws: next, undo };
   }
-  const placed = tryPlace(moved, to, ids, NEW_AREA, true);
+  const next = dockAt(moved, to, ids, target, zone);
+  return next && { ws: next, undo };
+}
+
+/** Portale, die schon zu diesem Desk gehören, als eigenen Slot an den Rand von `target` legen. null = geht nicht. */
+export function dockAt(ws: Workspace, to: ScreenSetup, ids: string[], target: string, zone: T.Zone): Workspace | null {
+  const placed = tryPlace(ws, to, ids, NEW_AREA, true);
   if (!placed) return null;
   const arr = viewOf(placed, to).arrangement;
   const own = areaIn(arr, ids[0]);
-  if (!arr || !own || (target !== T.AREA && !arr.areas[target])) return null;
-  return { ws: setArrangement(placed, to, { ...arr, tree: T.drop(arr.tree, own, target, zone) }), undo };
+  if (!arr || !own || own === target || (target !== T.AREA && !arr.areas[target])) return null;
+  return setArrangement(placed, to, { ...arr, tree: T.drop(arr.tree, own, target, zone) });
 }
 
 /** „Rückgängig“: Portale und Anordnungen beider Desks wie vor dem Loslassen. Inzwischen geschlossene Portale bleiben zu. */

@@ -21,7 +21,7 @@ import { DRAG_NOTE } from './SourceChips';
 import * as NS from '../workspace/noteSources';
 import * as No from '../workspace/notes';
 import * as Sh from '../workspace/sheets';
-import { PAD_MIN, type PadUndo, ZEN_NAME, padMinW, padUndoOf, padWith, sheetTitle } from '../workspace/pads';
+import { padTitle, PAD_MIN, type PadUndo, ZEN_NAME, padMinW, padUndoOf, padWith, sheetTitle } from '../workspace/pads';
 import { PAD_SHEETS_MAX } from '../workspace/noteObjects';
 import { switchOf } from '../workspace/ruleSet';
 import { SPREAD_TEXT, ALL_TASKS_TEXT, NT_TEXT, INK_TEXT, AUDIO_TEXT, BOARD_TPL_TEXT, DOCK_TEXT, DRAFT_TEXT, FOOT_TEXT, KANBAN_MORE_TEXT, TAG_TEXT, KANBAN_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, PLAN_TEXT, STAGE_TEXT, STAR_TEXT, TERMS, VOICE_TEXT } from '../workspace/terms';
@@ -59,6 +59,8 @@ import { OVERFLOW_TEXT, DOC_TEXT as DOCS_T } from '../workspace/terms';
 import { DOC_DRAG, DOC_NEW_EVENT, type DocNewRequest, docById, docSheet, isZenSheet, sheetDoc } from '../workspace/docs';
 import { ZEN_FLOAT_EVENT, ZenFrame, ZenLogo } from './ZenFloat';
 import { dropTaken } from '../workspace/dropClaim';
+import { DESK_DRAG_TEXT } from '../workspace/terms';
+import { DeskMoves, type MovePlace } from './DeskMoves';
 import { DocView } from './DocView';
 import { openWorkPad } from './WorkPadOpen';
 import { DECISION_TEXT, DUE_TEXT, ZEN_TEXT } from '../workspace/terms';
@@ -93,6 +95,14 @@ type Cmd = { k: BlockCmd; n: number; id?: string };
 export type Edge = 'n' | 's' | 'e' | 'w' | 'se' | 'nw';
 export type PadSide = 'left' | 'right' | 'top' | 'bottom';
 
+export interface PadFar {
+  /** true = die Maus ist außerhalb dieses Fensters */
+  move: (e: globalThis.PointerEvent) => boolean;
+  drop: () => 'done' | 'none';
+  off: () => void;
+  /** Meldung am Griff: hier geht es nicht (Z6) */
+  none: (at: Element | null) => void;
+}
 export interface PadProps {
   ws: Workspace;
   dispatch: Dispatch<Action>;
@@ -137,12 +147,16 @@ export interface PadProps {
   /** F-207 (V97, M4): Lage der Main Stage (Anteile) – das Pad liegt nie darüber. */
   stage?: FRect;
   /** V162 (Enrico 15:43): Reiter herausziehen – in ein anderes Pad oder als neues Pad an freier Stelle. */
+  /** A485 (F-286): Pad in einen anderen offenen Desk ziehen; Griffstelle im Fenster. */
+  far?: (x: number, y: number) => PadFar | null;
+  /** A485 (Z7): Ziele für das Pad bzw. nur dieses Sheet im ⋮. */
+  moves?: (sheet?: string) => MovePlace[];
   tear?: { onDrag: (e: PointerEvent, sheet: string) => void; onKey: (sheet: string) => void };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, stageBtn, plan, tile, onClosed, stage, toNotes, tear }: PadProps) {
+export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, stageBtn, plan, tile, onClosed, stage, toNotes, tear, far, moves }: PadProps) {
   const [live, setLive] = useState<PadPlace | null>(null);
   const [renaming, setRenaming] = useState(false);
   /** V88 (BL3): „Als Vorlage speichern …“ – Leiste unter dem Kopf */
@@ -513,7 +527,12 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     const sy = e.clientY;
     const start = p;
     let last = start;
+    const away = !edge && !tile ? far?.(sx, sy) : null;
+    let outside = false;
     const move = (ev: globalThis.PointerEvent) => {
+      // A485: über einem anderen Fenster bleibt das Pad hier an seinem Platz, der andere Desk zeigt die Stelle
+      outside = !!away?.move(ev);
+      if (outside) return setLive(start);
       const dx = (ev.clientX - sx) / box.w;
       const dy = (ev.clientY - sy) / box.h;
       let r = { ...start };
@@ -533,12 +552,26 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
       last = fit(r);
       setLive(last);
     };
-    const up = () => {
+    const end = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      window.removeEventListener('keydown', esc, true);
       document.body.classList.remove('gesture');
       setLive(null);
+    };
+    // A485: Esc bricht das Ziehen ab wie bei Slots, das Pad bleibt offen und an seinem Platz
+    const esc = (ev: globalThis.KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      away?.off();
+      end();
+    };
+    const up = () => {
+      const got = away?.drop();
+      end();
+      if (outside) return got === 'done' ? undefined : away?.none(headRef.current);
       // M4: über der Stage losgelassen → das Pad springt zurück
       if (onStage(last)) return say(STAGE_TEXT.padNotHere);
       if (last !== start) commit(last);
@@ -547,6 +580,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    window.addEventListener('keydown', esc, true);
   };
 
   // ---------------------------------------------------------------- Tastatur (P7)
@@ -1055,7 +1089,9 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         <Menu className="pad__menu pad__more" icon={<Icon name="more" size={16} />} label={PAD_TEXT.options}>
           {(close) => (
             <MenuPages>
-              {(page, go) => page === 'place' && plan ? plan(close, () => go('')) : page === 'space' && sheet ? (
+              {(page, go) => page === 'place' && plan ? plan(close, () => go('')) : (page.startsWith('toDesk') || page.startsWith('toSheet')) && moves ? (
+                <DeskMoves page={page} root={page.startsWith('toSheet') ? 'toSheet' : 'toDesk'} go={go} close={close} head={page.startsWith('toSheet') ? DESK_DRAG_TEXT.sheetHead(sheetTitle(ws, pad.active) ?? 'Sheet') : DESK_DRAG_TEXT.padHead(padTitle(ws, pad))} places={moves(page.startsWith('toSheet') ? pad.active : undefined)} />
+              ) : page === 'space' && sheet ? (
                 <SpacePage ws={ws} kind="sheet" id={sheet.id} what={sheet.name} dispatch={dispatch} go={go} say={say} />
               ) : (
             <>
@@ -1162,6 +1198,16 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
               {!dock && (
                 <Item icon="slot" disabled={!plan} hint={plan ? (tile ? PLAN_TEXT.notesMoveHint : PLAN_TEXT.padMoveHint) : undefined} title={plan ? undefined : PAD_TEXT.menuPlaceNotes} onClick={() => go('place')}>
                   {PAD_TEXT.menuPlace}
+                </Item>
+              )}
+              {!dock && moves && !!moves().length && (
+                <Item icon="desk" hint={DESK_DRAG_TEXT.padMoveHint} onClick={() => go('toDesk')}>
+                  {DESK_DRAG_TEXT.padMove}
+                </Item>
+              )}
+              {!dock && moves && !!moves(pad.active).length && (
+                <Item icon="move" hint={DESK_DRAG_TEXT.sheetMoveHint} onClick={() => go('toSheet')}>
+                  {DESK_DRAG_TEXT.sheetMove}
                 </Item>
               )}
               <Item icon="close" hint={PAD_TEXT.closePadHint} onClick={() => (close(), closePad())}>

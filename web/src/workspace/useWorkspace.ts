@@ -1,5 +1,7 @@
-import { type DeskDropUndo, dropOnDesk, undoDeskDrop } from './deskDrag';
+import { type DeskDropUndo, dockAt, dropOnDesk, undoDeskDrop } from './deskDrag';
 import type { DragWhat } from './deskDragTypes';
+import { type PadDrop, type PadDropUndo, dropPad, undoPadDrop } from './padDrag';
+import { type TabAt, type TabDropUndo, type TabRef, dropTab, undoTabDrop } from './tabDrag';
 import { resolveAlt, stampChanges } from './merge';
 import * as TMR from './timers';
 import * as DLook from './docLook';
@@ -260,8 +262,13 @@ export type Action =
   /** F-27: Panels in ein Fenster verschieben ('' = Hauptfenster; unbekannte Id = neues Fenster). */
   | { type: 'toWindow'; ids: string[]; win: string }
   /** A484 (F-286): Slot oder Portal aus einem anderen Desk hier ablegen, und zurück. */
-  | { type: 'deskDrop'; what: DragWhat; to: ScreenSetup; target: string; zone: Zone }
+  | { type: 'deskDrop'; what: DragWhat; to: ScreenSetup; target: string; zone: Zone; blank: string }
   | { type: 'deskDropUndo'; undo: DeskDropUndo }
+  | { type: 'deskDock'; setup: ScreenSetup; id: string; target: string; zone: Zone }
+  | { type: 'padDrop'; drop: PadDrop }
+  | { type: 'padDropUndo'; undo: PadDropUndo }
+  | { type: 'tabDrop'; tab: TabRef; from: ScreenSetup; to: ScreenSetup; at: TabAt; id: string }
+  | { type: 'tabDropUndo'; undo: TabDropUndo }
   /** F-165: leeren Desk mit einem neuen Panel anlegen. */
   | { type: 'addDesk'; win: string; std?: ReturnType<typeof DL.standardContent> }
   /** F-27/F-28: Panels in dieses Fenster holen, höchstens so viele, wie Platz haben. */
@@ -1648,9 +1655,19 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'noteAlt':
       return resolveAlt(ws, a.id, a.take);
     case 'deskDrop':
-      return dropOnDesk(ws, a.what, a.what.from, a.to, a.target, a.zone)?.ws ?? ws;
+      return dropOnDesk(ws, a.what, a.what.from, a.to, a.target, a.zone, a.blank)?.ws ?? ws;
     case 'deskDropUndo':
       return undoDeskDrop(ws, a.undo);
+    case 'deskDock':
+      return dockAt(ws, a.setup, [a.id], a.target, a.zone) ?? ws;
+    case 'padDrop':
+      return dropPad(ws, a.drop)?.ws ?? ws;
+    case 'padDropUndo':
+      return undoPadDrop(ws, a.undo);
+    case 'tabDrop':
+      return dropTab(ws, a.tab, a.from, a.to, a.at, a.id)?.ws ?? ws;
+    case 'tabDropUndo':
+      return undoTabDrop(ws, a.undo);
     case 'toWindow':
       return Win.moveToWindow(ws, a.ids, a.win);
     case 'addDesk':

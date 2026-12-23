@@ -5095,6 +5095,10 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 .win__paused:focus-visible {
   outline-offset: -4px;
 }
+/* A476: kein Glasrand und kein Schein um die ganze Fläche (lag beim Hover über den Reitern) */
+:root:root:root main button.win__paused:is(:hover, :active, :focus-visible, :not(:hover)):not(:disabled) {
+  box-shadow: none;
+}
 .win__paused .icon {
   display: inline-block;
 }
@@ -9027,8 +9031,18 @@ h3.cases__name { font-size: 1.05em; }
 }
 /* V93 (Enrico: „Auch die im Source Desk“): alle Knöpfe auf der Desk-Fläche (Portale, Stapel-Leiste, Hinweise am
    Portal, leere Slots, Teiler-Knöpfe) rund – außer Reitern, Stapel-Einträgen und Dock-Reitern (Listen-/Reiterform). */
-:where(:root[data-theme='dark'], :root[data-theme='light']) main button:not(.pad *, .tab, .stack__row, .dock__tab, [role='tab'], [role='option'], [role='menuitem']) {
-  border-radius: 999px;
+/* A476 (Enrico 23.12. 05:03, Bild „Pausiert“: „dieses runde Ding … nutze das bitte nicht mehr, außer da, wo es hinsoll“):
+   Rund ist nur, was wie ein Knopf aussieht. Ganze Flächen, Karten, Zeilen und Bausteine auf Papier sind im Code auch
+   <button>, behalten aber ihre eigene Ecke – neue bitte hier eintragen. Der Wert 20px statt 999px fängt den Rest auf:
+   bis 40 px Höhe dieselbe Pille, darüber ein Rechteck mit runden Ecken, nie wieder ein Oval. */
+:where(:root[data-theme='dark'], :root[data-theme='light']) main button:not(.pad *, .tab, .stack__row, .dock__tab, [role='tab'], [role='option'], [role='menuitem'],
+  .win__paused, .zenwin__mini, .paper__bar, .kcol__fold, .kcol__add,
+  .kcard__main, .tdk__card, .lc__card, .nw__node, .overview__go, .dlist__open, .news__item, .lay__cols,
+  .bm-open, .wb__file, .launcher__item, .stack__item, .nblock__item, .libnotes__open, .ncp__matrix, .ncp__minicol, .note__detbtn,
+  .pj__pickopt, .tspick__opt, .dcl__hit, .toc__row, .tocrail__row, .todo__title, .fc__task, .fc__cell, .kcal__chip, .clk-day,
+  .ktab__open, .ktl__name, .rs__open, .sb__open, .sb__meetbtn, .fbc__relOpen, .cardwin__frombtn, .clk-item__open,
+  .tdk__duebtn, .tdk__later, .ndocs__open, .ndocs__x, .ktag__swatch, .docw__picbtn, .pjf__figbtn, .fmedia__add, .fmedia__x) {
+  border-radius: 20px;
 }
 :where(:root[data-theme='dark'], :root[data-theme='light']) .tab .tab__keep { border-radius: 999px; }
 
@@ -14904,3 +14918,59 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
   .toolbar .dpj__chip .dpj__name, .toolbar .dpj__chip .dpj__name ~ * { display: none; }
   :root[data-theme] .toolbar.toolbar.toolbar.toolbar.toolbar .dpj .menu > button.dpj__chip { width: 28px; min-width: 0; padding: 0; justify-content: center; }
 }
+
+/* ---------- A476 Knopfleisten (Enrico 23.12. 05:34: „immer gerne als Knopfleiste. So dass nur der erste und der Letzte
+   abgerundet sind. Das soll Global so an den Fenstern sein“) – `kbar` um Knöpfe, die nach ihrer Funktion zusammengehören.
+   Innen eckig und lückenlos, die Enden behalten die Rundung ihres Designs. Ohne Hülle: im Pad-Kopf „⋮“ und Vollbild (der
+   senkrechte Überlauf beschriftet dort die direkten Kinder), in der Kopfleiste „Gleich verteilen“ und das View-Rad. */
+.kbar { display: inline-flex; align-items: center; flex: none; gap: 0 !important; }
+.kbar > :is(.menu, .news) { display: inline-flex; }
+:is(.kbar > button, .kbar > * > button) { margin: 0 !important; scale: none !important; }
+:is(.kbar > button:not(:first-child), .kbar > :not(:first-child) > button) { border-start-start-radius: 0 !important; border-end-start-radius: 0 !important; }
+:is(.kbar > button:not(:last-child), .kbar > :not(:last-child) > button) { border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
+/* Dunkel und Hell: Die Leiste trägt Material und Schatten, die Knöpfe darin sind durch eine feine Linie getrennt. Hover, gedrückt,
+   offen und Fokus bleiben am einzelnen Knopf wie bisher; ein gesperrter Knopf blasst nur sein Zeichen ab. */
+:root:is([data-theme='dark'], [data-theme='light']) .win:not(.win--dev) > .win__bar > .kbar { border-radius: 999px; }
+:root[data-theme='dark'] .win:not(.win--dev) > .win__bar > .kbar { background: linear-gradient(145deg, #26262c, #141417); box-shadow: -2px -2px 5px rgba(255, 255, 255, 0.045), 3px 3px 7px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
+:root[data-theme='light'] .win:not(.win--dev) > .win__bar > .kbar { background: linear-gradient(145deg, #ffffff, #e3e6ec); box-shadow: 2px 3px 6px rgba(60, 64, 80, 0.28), inset 0 0 0 1px rgba(60, 64, 80, 0.16); }
+:root:is([data-theme='dark'], [data-theme='light']) .win.win:not(.win--dev) > .win__bar > .kbar :is(button, .menu > button):not(:hover, :active, :focus-visible, [aria-expanded='true'], [aria-pressed='true']) { background: none; box-shadow: none; }
+/* Trennlinie als Bild am Rand, nicht als Rahmen: Der würde das Zeichen aus der Mitte schieben */
+:root:is([data-theme='dark'], [data-theme='light']) .win.win:not(.win--dev) > .win__bar > .kbar > :not(:first-child) { background-image: linear-gradient(rgba(var(--tint), 0.16), rgba(var(--tint), 0.16)) !important; background-size: 1px 100% !important; background-position: 0 0 !important; background-repeat: no-repeat !important; }
+.kbar :is(button:hover, button:focus-visible) { z-index: 1; position: relative; }
+/* Pad-Kopf: „⋮“ und Vollbild (8 px Abstand der Leiste aufgehoben, in schmalen Pads 4 px) */
+.pad__head:is(:not(.is-ovf-tight), .is-ovf-open):not(.is-ovf-vertical) { --kb-gap: 8px; }
+@container pad (max-width: 300px) { .pad__head:is(:not(.is-ovf-tight), .is-ovf-open):not(.is-ovf-vertical) { --kb-gap: 4px; } }
+.pad__head:is(:not(.is-ovf-tight), .is-ovf-open):not(.is-ovf-vertical) > .menu:has(> .pad__more):has(+ .pad__full) { margin-inline-end: calc(-1 * var(--kb-gap)); }
+.pad__head:is(:not(.is-ovf-tight), .is-ovf-open):not(.is-ovf-vertical) > .menu:has(+ .pad__full) > .pad__more { border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
+.pad__head:is(:not(.is-ovf-tight), .is-ovf-open):not(.is-ovf-vertical) > .menu:has(> .pad__more) + .pad__full { border-start-start-radius: 0 !important; border-end-start-radius: 0 !important; }
+/* schmales Portal im Entwickler-Modus: von der Leiste „Ansicht“ bleibt nur der Knopf zum Ausschalten */
+.is-ovf-tight:not(.is-ovf-open) > .kbar > :not([data-ovf-keep]) { display: none !important; }
+
+/* Kopfleiste (Enrico 05:51: „alle … die gleiche Höhe haben“): 30 px für Knöpfe und Räder. Die Räder waren innen nur 22 px hoch. */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-home, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-zen, .tb-fit, .dpj__x, .dpj__chip, .focus-meter) { height: 30px; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar .mwheel { padding: 0; border-width: 0; height: 30px; align-items: center; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar .mwheel > .mwheel__dial { height: 30px; box-sizing: border-box; }
+/* … auch „☰ n“ und die kurze Uhr; in den Retro-Designs in deren eigener Form */
+:root .toolbar.toolbar.toolbar.toolbar.toolbar .ovf__knob { height: 30px; min-height: 30px; box-sizing: border-box; }
+:root .toolbar.toolbar.toolbar.toolbar.toolbar .tb-center > button.tb-clock { min-height: 30px; box-sizing: border-box; }
+:root:not([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.dpj__chip, .focus-meter, .tb-fit) { height: 30px; box-sizing: border-box; }
+:root:not([data-theme='dark'], [data-theme='light']) .toolbar .mwheel { padding: 0; border-width: 0; height: 30px; align-items: center; }
+:root:not([data-theme='dark'], [data-theme='light']) .toolbar .mwheel > .mwheel__dial { height: 30px; box-sizing: border-box; }
+/* Portal-Kopf 24 px, Pad-Kopf 28 px – je Kopf alle Knöpfe und Räder gleich hoch (nicht im senkrechten Überlauf) */
+:root .win > .win__bar.win__bar:not(.is-ovf-vertical) > :is(.ovf__knob, .win__stagebtn, .win__newnote) { height: 24px; min-height: 24px; box-sizing: border-box; }
+:root .pad .pad__head.pad__head:not(.is-ovf-vertical) > .ovf__knob { height: 28px; min-height: 28px; box-sizing: border-box; }
+:root .pad .pad__head.pad__head:not(.is-ovf-vertical) .pad__sheetwheel { padding: 0; border-width: 0; height: 28px; align-items: center; }
+:root .pad .pad__head.pad__head:not(.is-ovf-vertical) .pad__sheetwheel > .mwheel__dial { height: 28px; box-sizing: border-box; }
+/* „Gleich verteilen“ bzw. „Zum Dashboard“ und das View-Rad als Knopfleiste */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]):has(+ .tb-viewgroup > .tb-viewwheel) { margin-inline-end: -6px; border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]) + .tb-viewgroup > .tb-viewwheel > .mwheel__dial { border-start-start-radius: 0; border-end-start-radius: 0; }
+/* Glanzpunkt nur am letzten Knopf einer Leiste – sonst liegt er auf den Zeichen */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-bell, .tb-sync, .tb-gear, .tb-distribute, .tb-home, .tb-switchdesk, .tb-launcher)::after { content: none; }
+/* Glanzkuppe läuft über die ganze Leiste durch, statt je Knopf eine eigene zu bilden */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > button:not(:last-child)::before,
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > :not(:last-child) > button::before { right: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > button:not(:first-child)::before,
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > :not(:first-child) > button::before { left: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):has(+ .tb-viewgroup > .tb-viewwheel)::before { right: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]) + .tb-viewgroup > .tb-viewwheel > .mwheel__dial::before { left: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+@media (forced-colors: active) { .kbar { border: 1px solid ButtonText; } }

@@ -31,8 +31,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .icon { flex: none; display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .grow1 { flex: 1; }
-.app { min-height: 100dvh; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
-.alarm { max-width: 1040px; margin: 0 auto 8px; padding: 10px 14px; border-radius: 12px; background: #7a1a10; color: #fff; }
+.app { min-height: 100dvh; padding: 0 max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+.alarm { max-width: 1040px; margin: max(8px, env(safe-area-inset-top)) auto 8px; padding: 10px 14px; border-radius: 12px; background: #7a1a10; color: #fff; }
 
 /* ---- Pad ---- */
 .pad { max-width: 1040px; margin: 10px auto 24px; border: 1px solid var(--edge); border-radius: 24px; background: linear-gradient(145deg, var(--neu-top), var(--neu-bottom)); box-shadow: var(--raised); }
@@ -263,7 +263,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .step { font-weight: 700; margin-bottom: 6px; } .row .row__nut { color: var(--text); } .foot__nut { margin: 0 0 8px; text-align: center; font-size: 14px; font-weight: 600; }
 .vals { margin: 0; } .vals div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; } .vals div:nth-child(odd) { background: rgba(var(--tint), 0.06); } .vals dd { margin: 0; font-weight: 600; }
 /* iPhone/iPad als App: unter Uhrzeit und Akku läuft beim Scrollen nichts durch */
-.app::before { content: ''; position: fixed; z-index: 40; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); }
+.app::before { content: ''; position: fixed; z-index: 29; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); }
 
 /* ---- Überblick: ein einzelner Tag ---- */
 .oneday { display: flex; align-items: flex-end; gap: 10px; max-width: 340px; margin: auto; } .oneday .field { flex: 1 1 0; } .oneday .round { margin-bottom: 2px; } .oneday__list { list-style: none; margin: 10px 0 0; padding: 0; } .oneday__list li { padding: 8px 4px; border-top: 1px solid var(--line); font-size: 15px; overflow-wrap: anywhere; }
@@ -323,11 +323,13 @@ input:is([type='date'], [type='time'], [type='datetime-local']) { -webkit-appear
 @media (max-width: 640px) { .dial__all:has(> button:nth-child(5):last-child) > button { flex: 1 1 28%; } }
 
 /* ---- Kopfzeile bleibt beim Scrollen stehen (Enrico 17.12. 12:16) ---- */
-.pad__head--main { position: sticky; top: env(safe-area-inset-top); z-index: 30; background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.16), rgba(var(--accent-rgb), 0.03)), var(--neu-top); }
-:root[data-stuck] .pad__head--main { border-radius: 0; box-shadow: inset 0 -1px 0 var(--line), 0 8px 18px -8px rgba(0, 0, 0, 0.55); } :root[data-stuck][data-theme='light'] .pad__head--main { box-shadow: inset 0 -1px 0 var(--line), 0 8px 18px -10px rgba(60, 64, 80, 0.5); }
+.pad__head--main { position: sticky; top: 0; z-index: 30; background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.16), rgba(var(--accent-rgb), 0.03)), var(--neu-top); }
+/* A476 (Enrico 23.12. 05:26, Bild): Kopfzeile in Form und Lage wie die Leiste von E-Sources (`.toolbar`): bündig am oberen Rand, über die ganze Breite mit 8 px Abstand links und rechts, oben eckig, unten 16 px rund. Steht darum als eigenes <header> vor dem Pad. Am iPhone als App reicht die Fläche bis unter Uhrzeit und Akku. */
+.pad__head--main { margin: 0; padding-top: calc(10px + env(safe-area-inset-top)); border-radius: 0 0 16px 16px; box-shadow: inset 0 -1px 0 var(--line), 0 16px 34px rgba(0, 0, 0, 0.55); }
+:root[data-theme='light'] .pad__head--main { box-shadow: inset 0 -1px 0 var(--line), 0 10px 24px rgba(60, 64, 80, 0.28); }
 html { scroll-padding-top: calc(env(safe-area-inset-top) + 88px); }
 /* quer gehaltenes Handy: schmaler, damit genug Platz bleibt; stark vergrößerte Ansicht: scrollt mit */
-@media (max-height: 480px) { .pad__head--main { padding-block: 4px; } .pad__head--main .logo img { height: 30px; width: 30px; } html { scroll-padding-top: 62px; } }
+@media (max-height: 480px) { .pad__head--main { padding-block: calc(4px + env(safe-area-inset-top)) 4px; } .pad__head--main .logo img { height: 30px; width: 30px; } html { scroll-padding-top: 62px; } }
 @media (max-height: 260px) { .pad__head--main { position: static; } html { scroll-padding-top: 0; } }
 
 /* ---- Seiten als Knöpfe, Rad nur für den Zeitraum, Knöpfe rund 30 % kleiner (Enrico 17.12. 12:19) ---- */
@@ -1006,3 +1008,12 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 .add--left { width: 100%; margin-bottom: 14px; }
 /* A472 (F-284): Versionsnummer als erste Zeile im Menü */
 .menu__ver { margin: 0 0 8px; font-size: 13px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* A476 (Enrico 23.12. 05:49): Knopfleiste im Kopf wie in E-Sources – innen eckig und lückenlos, nur die Enden rund */
+.kbar { flex: none; display: inline-flex; border-radius: 26px; box-shadow: var(--key-lift); }
+.pad__head .kbar > button { height: 36px; min-height: 36px; margin: 0; box-shadow: none; border-radius: 0; }
+.pad__head .kbar > button:first-child { border-start-start-radius: 26px; border-end-start-radius: 26px; }
+.pad__head .kbar > button:last-child { border-start-end-radius: 26px; border-end-end-radius: 26px; }
+.pad__head .kbar > button:not(:first-child) { border-inline-start-width: 0; box-shadow: inset 1px 0 0 var(--line); }
+.pad__head .kbar > button:not(:last-child) { border-inline-end-width: 0; }
+.kbar > button:is(:hover, :focus-visible) { position: relative; z-index: 1; }
+

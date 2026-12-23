@@ -1039,6 +1039,19 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             </MenuPages>
           )}
         </Menu>
+        {/* A476 (Enrico 05:46): Stage steht einzeln, „⋮“ und Vollbild bilden eine Knopfleiste */}
+        {stageBtn && (
+          <button
+            type="button"
+            className={`pad__close pad__stage${stageBtn.on ? ' is-on' : ''}`}
+            aria-pressed={stageBtn.on}
+            onClick={(e) => stageBtn.toggle(e.currentTarget)}
+            title={`${stageBtn.on ? PAD_STAGE_TEXT.off((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0])) : PAD_STAGE_TEXT.on((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0]))}\n${TERMS.mainStage}`}
+            aria-label={PAD_STAGE_TEXT.label((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0]), stageBtn.on)}
+          >
+            <Icon name="spotlight" size={14} />
+          </button>
+        )}
         <Menu className="pad__menu pad__more" icon={<Icon name="more" size={16} />} label={PAD_TEXT.options}>
           {(close) => (
             <MenuPages>
@@ -1173,18 +1186,6 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
             </MenuPages>
           )}
         </Menu>
-        {stageBtn && (
-          <button
-            type="button"
-            className={`pad__close pad__stage${stageBtn.on ? ' is-on' : ''}`}
-            aria-pressed={stageBtn.on}
-            onClick={(e) => stageBtn.toggle(e.currentTarget)}
-            title={`${stageBtn.on ? PAD_STAGE_TEXT.off((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0])) : PAD_STAGE_TEXT.on((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0]))}\n${TERMS.mainStage}`}
-            aria-label={PAD_STAGE_TEXT.label((sheet?.name ?? other?.name ?? TERMS.pad.split(' =')[0]), stageBtn.on)}
-          >
-            <Icon name="spotlight" size={14} />
-          </button>
-        )}
         {full && (
           <button
             type="button"

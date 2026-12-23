@@ -31,3 +31,8 @@ docs/Hintergrund/*.pdf
 web/public/_check/
 # V303: Briefkasten zwischen Personen (an-/von-<Person>.json, nur lokal)
 docs/Briefkasten/
+
+# A476 (F-80): Desktop-App – gebaute App, geladene Pakete und Protokoll nur lokal
+desktop/node_modules/
+desktop/build/
+desktop/protokoll/

@@ -6062,6 +6062,8 @@ function DeskApp(props: DeskProps) {
         <div className="tb-end">
           {/* A454 (F-283, Enrico 22.12. 06:17/06:18 „Mache ein Icon in den Header … natürlich das Logo/Favicon“): ES-zen öffnen; steht rechts, damit es auch in der knappen Leiste nie unter „»“ verschwindet */}
           {zenMenu(false)}
+          {/* A476 (Enrico 05:50): Glocke, Abgleich und Zahnrad als Knopfleiste, das Z bleibt einzeln */}
+          <div className="kbar tb-sysbar" role="group" aria-label={TOPBAR_TEXT.sysBar}>
           {/* V304 (Doc V303 C7): Glocke „Mitteilungen“ rechts in der Kopfleiste – Erwähnungen an mich, Beobachtetes, Briefkasten */}
           <NewsBell ws={ws} say={sayLive} dispatch={dispatch} />
           {/* V227 (Enrico 09:04 „ganz rechts kann dann der Synchronisieren-Button/Anzeige hin und der Einstellung-Button“) */}
@@ -6588,6 +6590,7 @@ function DeskApp(props: DeskProps) {
             </MenuPages>
           )}
         </Menu>
+          </div>
         </div>
         {/* F-34: Suche über alles – V228 (Enrico 01.12. 09:20/09:26): kein Feld mehr in der Leiste, sondern eine rote
             Lasche, die mittig unter der Kopfleiste herausschaut (Search.tsx) */}

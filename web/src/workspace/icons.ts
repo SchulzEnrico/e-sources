@@ -12,6 +12,8 @@ export interface IconDef {
   vb?: number;
   /** Strichstärke im eigenen Raster, Standard 1.4. */
   w?: number;
+  /** A476: Ausgleich nach unten bzw. oben im eigenen Raster, damit die Zeichnung mittig sitzt (Mitte der Zeichnung minus Mitte des Rasters). */
+  y?: number;
   /** Fläche füllen (z. B. gefüllter Stern). */
   fill?: boolean;
 }
@@ -38,7 +40,7 @@ export const ICONS = {
   // V99 (F-206 Schritt 10): Projekt – Balken wie im Gantt, versetzt untereinander
   project: { d: ['M2 2v12', 'M4 4h5', 'M6 8h6', 'M9 12h5'] },
   // V100: PSP – Kasten oben, drei darunter (Baum)
-  psp: { d: ['M6 1.5h4v3H6z', 'M8 4.5v3', 'M3 7.5h10', 'M3 7.5v2', 'M8 7.5v2', 'M13 7.5v2', 'M1.5 9.5h3v3h-3z', 'M6.5 9.5h3v3h-3z', 'M11.5 9.5h3v3h-3z'] },
+  psp: { y: -1, d: ['M6 1.5h4v3H6z', 'M8 4.5v3', 'M3 7.5h10', 'M3 7.5v2', 'M8 7.5v2', 'M13 7.5v2', 'M1.5 9.5h3v3h-3z', 'M6.5 9.5h3v3h-3z', 'M11.5 9.5h3v3h-3z'] },
   // F-206 Schritt 3: Pad = schwebendes Fenster über dem Desk
   // F-206 Schritt 4 (V81): Dock = Leiste am rechten Rand, einklappen zur Lasche
   dock: { d: ['M1.5 2.5h13v11h-13z', 'M10 2.5v11', 'M11.8 5h1', 'M11.8 7h1'] },
@@ -60,7 +62,7 @@ export const ICONS = {
   // V68: Deckkraft (halb gefüllter Kreis)
   contrast: { d: ['M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12z', 'M8 2v12', 'M8 4.5h4', 'M8 7h5.6', 'M8 9.5h5.6', 'M8 12h4'] },
   // F-206 Notiz-Leiste
-  task: { d: ['M2.5 3.5h4v4h-4z', 'M3.4 5.5l.9.9 1.4-1.6', 'M9 5.5h5', 'M2.5 10h4v4h-4z', 'M9 12h5'] },
+  task: { y: 0.75, d: ['M2.5 3.5h4v4h-4z', 'M3.4 5.5l.9.9 1.4-1.6', 'M9 5.5h5', 'M2.5 10h4v4h-4z', 'M9 12h5'] },
   list: { d: ['M6 4h8', 'M6 8h8', 'M6 12h8', 'M2.5 4h.01', 'M2.5 8h.01', 'M2.5 12h.01'], w: 1.6 },
   /** V332 (Unterlisten): Listenpunkt eine Ebene tiefer bzw. höher */
   indent: { d: ['M7 4h7', 'M7 8h7', 'M7 12h7', 'M2 5.5 4.5 8 2 10.5'], w: 1.6 },
@@ -71,7 +73,7 @@ export const ICONS = {
   // F-170: Slotmaschine – Gehäuse mit drei Walzen und Hebel
   jackpot: { d: ['M1.5 5h9v9h-9z', 'M4 8v3', 'M6 8v3', 'M8 8v3', 'M10.5 10.5h2.5V4', ring(13, 2.8, 1.2)] },
   launcher: { d: ['M7 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9', 'M9.5 2.5h4v4', 'M13.3 2.7 7.8 8.2'], w: 1.3 },
-  cockpit: { d: ['M2 11a6 6 0 0 1 12 0', 'M8 11l3-3.5', 'M2.5 13.5h11'] },
+  cockpit: { y: 1.25, d: ['M2 11a6 6 0 0 1 12 0', 'M8 11l3-3.5', 'M2.5 13.5h11'] },
   radar: { d: [ring(8, 8, 6), ring(8, 8, 3), 'M8 8l4.2-4.2'] },
   dashboard: { d: ['M2 2h5v5H2z', 'M9 2h5v5H9z', 'M2 9h5v5H2z', 'M9 9h5v5H9z'] },
   /** F-51: Layouts – zwei hintereinander liegende Belegungen */
@@ -133,7 +135,7 @@ export const ICONS = {
   zoom: { d: [ring(6.5, 6.5, 4.5), 'M10 10l4 4', 'M6.5 4.6v3.8', 'M4.6 6.5h3.8'] },
   /** F-200: Entwickler-Modus – spitze Klammern </> */
   dev: { d: ['M5 4 1.5 8 5 12', 'M11 4l3.5 4-3.5 4', 'M9.5 2.5l-3 11'] },
-  pipette: { d: ['M11.5 1.8a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L12.3 6.4 9.6 3.7z', 'M10.6 5.4 4 12l-2.3.8.8-2.3 6.6-6.6', 'M8.8 2.9l4.3 4.3'] },
+  pipette: { y: -0.9, d: ['M11.5 1.8a1.5 1.5 0 0 1 2.1 0l.6.6a1.5 1.5 0 0 1 0 2.1L12.3 6.4 9.6 3.7z', 'M10.6 5.4 4 12l-2.3.8.8-2.3 6.6-6.6', 'M8.8 2.9l4.3 4.3'] },
   ruler: { d: ['M1.5 10.5l9-9 4 4-9 9z', 'M4 8l1.5 1.5', 'M6.5 5.5 8 7', 'M9 3l1.5 1.5'] },
   import: { d: ['M8 2v8', 'M5 7l3 3 3-3', 'M2.5 11v2.5h11V11'] },
   export: { d: ['M8 10V2', 'M5 5l3-3 3 3', 'M2.5 11v2.5h11V11'] },
@@ -142,7 +144,7 @@ export const ICONS = {
   origin: { d: ['M8 14.5s5-4.5 5-8.5a5 5 0 0 0-10 0c0 4 5 8.5 5 8.5z', ring(8, 6, 1.6)] },
   profile: { d: [ring(8, 5, 3), 'M2.5 14a5.5 5.5 0 0 1 11 0'] },
   reload: { d: ['M13.5 2.5V6H10', 'M13.1 6A5.5 5.5 0 1 0 13.5 9.5'] },
-  back: { d: ['M5.5 2.5 2 6l3.5 3.5', 'M2 6h7.5a4.5 4.5 0 0 1 0 9H6'], w: 1.5 },
+  back: { y: 0.75, d: ['M5.5 2.5 2 6l3.5 3.5', 'M2 6h7.5a4.5 4.5 0 0 1 0 9H6'], w: 1.5 },
   // F-183 Stufe 2: Glyphen im Portal (bisher ⤢︎ ⤡︎ ⋮ ☆ ★ ☰ …)
   close: { d: ['M4 4l8 8', 'M12 4l-8 8'], w: 1.6 },
   minimize: { d: ['M6 2v4H2', 'M10 2v4h4', 'M14 10h-4v4', 'M2 10h4v4'] },
@@ -202,7 +204,7 @@ export const ICONS = {
   comment: { d: ['M2 3h12v8H7l-3.5 3v-3H2z', 'M4.8 6h6.4', 'M4.8 8.3h4'] },
   // V123 (F-231 K13): Zeitleiste (versetzte Balken) und Kennzahlen (Säulen)
   timeline: { d: ['M2 2v12', 'M3.5 4h6', 'M6 7.5h7', 'M4.5 11h5'] },
-  stats: { d: ['M2 14h12', 'M3.5 14V9', 'M7 14V4', 'M10.5 14V7', 'M13.5 14v-3'] },
+  stats: { y: 1, d: ['M2 14h12', 'M3.5 14V9', 'M7 14V4', 'M10.5 14V7', 'M13.5 14v-3'] },
   // V125 (F-231 K8): eigene Felder (Formular mit Zeilen) und Abstimmen (Daumen hoch)
   fields: { d: ['M2 2.5h12v11H2z', 'M4.5 5.5h2', 'M8 5.5h3.5', 'M4.5 8h2', 'M8 8h3.5', 'M4.5 10.5h2', 'M8 10.5h3.5'] },
   /** V126 (F-231 K11): Spalte einklappen bzw. ausklappen */
@@ -210,16 +212,16 @@ export const ICONS = {
   unfold: { d: ['M6.5 8H2', 'M4 6 2 8l2 2', 'M9.5 8H14', 'M12 6l2 2-2 2'], w: 1.5 },
   /** V127 (F-231 K9): Spiegelkarte – zwei versetzte Karten */
   mirror: { d: ['M2 5h8.5v8.5H2z', 'M5.5 2.5H14V11h-1.5'], w: 1.4 },
-  button: { d: ['M2.5 4.5h11a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H9', 'M5 7.5h4', 'M6.5 9.5l1.2 4.3 1-1.6 1.7 1.6.9-.9-1.6-1.7 1.6-1z', 'M5 10H2.5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1'] },
+  button: { y: 1.15, d: ['M2.5 4.5h11a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H9', 'M5 7.5h4', 'M6.5 9.5l1.2 4.3 1-1.6 1.7 1.6.9-.9-1.6-1.7 1.6-1z', 'M5 10H2.5a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1'] },
   /** V132 (F-231 K10d): Glocke „Neuigkeiten“ */
-  bell: { d: ['M4 11.5V7.5a4 4 0 0 1 8 0v4l1.2 1.3H2.8z', 'M6.5 14a1.6 1.6 0 0 0 3 0'] },
+  bell: { d: ['M4 10.2V6.2a4 4 0 0 1 8 0v4l1.2 1.3H2.8z', 'M6.5 12.7a1.6 1.6 0 0 0 3 0'] },
   vote: { d: ['M2 7h2.5v6.5H2z', 'M4.5 7.5 7.2 2.2c1.1 0 1.8.8 1.6 1.9L8.4 6h4.1c.9 0 1.6.9 1.4 1.8l-1 4.6c-.2.7-.8 1.1-1.5 1.1H4.5'] },
   send: { d: ['M14 2L2 7l5 2 2 5 5-12z', 'M7 9l7-7'] },
   /** V168: „Auf anderes Gerät …“ – Rechner, Pfeil, Telefon */
-  toDevice: { d: ['M1.5 3h7.5v5.5H1.5z', 'M.5 10.5h9.5', 'M11 6h3.5v8H11z', 'M12.3 12.5h.9', 'M5.5 13.5h3.5', 'M7.8 12.2l1.3 1.3-1.3 1.3'] },
+  toDevice: { y: 0.9, d: ['M1.5 3h7.5v5.5H1.5z', 'M.5 10.5h9.5', 'M11 6h3.5v8H11z', 'M12.3 12.5h.9', 'M5.5 13.5h3.5', 'M7.8 12.2l1.3 1.3-1.3 1.3'] },
   sync: { d: ['M2.5 7A5.5 5.5 0 0 1 12.6 4.5', 'M13 1.8v3h-3', 'M13.5 9A5.5 5.5 0 0 1 3.4 11.5', 'M3 14.2v-3h3'] },
   external: { d: ['M7 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9', 'M9.5 2.5h4v4', 'M13.3 2.7 7.8 8.2'] },
-  newWindow: { d: ['M1.5 3.5h9v8h-9z', 'M1.5 6h9', 'M12.5 6v8h-9', 'M14.5 4v6'] },
+  newWindow: { y: 0.75, d: ['M1.5 3.5h9v8h-9z', 'M1.5 6h9', 'M12.5 6v8h-9', 'M14.5 4v6'] },
   blocked: { d: [ring(8, 8, 6), 'M3.8 12.2l8.4-8.4'] },
   show: { d: ['M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z', ring(8, 8, 2)] },
   // V83: Ausgeblendet (Rad „Pads“) – Auge durchgestrichen
@@ -268,10 +270,10 @@ export const ICONS = {
   catHealth: { d: ['M6 2.5h4V6h3.5v4H10v3.5H6V10H2.5V6H6z'] },
   catSport: { d: ['M1.5 8h13', 'M3.5 5v6', 'M5.5 4v8', 'M10.5 4v8', 'M12.5 5v6'] },
   catWeather: { d: ['M5 1.8v1', 'M1.8 5.2h1', 'M2.7 2.9l.7.7', 'M8.1 2.9l-.7.7', 'M3.4 7.4a2.5 2.5 0 1 1 4.2-2.6', 'M6 13.5h5.8a2.3 2.3 0 0 0 .2-4.6 3.2 3.2 0 0 0-6-.4 2.5 2.5 0 0 0 0 5z'] },
-  catPlant: { d: ['M8 14.5V7', 'M8 9c0-3 2-5 5.5-5 0 3.5-2 5-5.5 5z', 'M8 10.5C8 8 6.5 6.5 3 6.5c0 3 1.5 4 5 4z'] },
+  catPlant: { y: 1.25, d: ['M8 14.5V7', 'M8 9c0-3 2-5 5.5-5 0 3.5-2 5-5.5 5z', 'M8 10.5C8 8 6.5 6.5 3 6.5c0 3 1.5 4 5 4z'] },
   // A371 (ES-zen, Strichcode): Striche ungleich breit wie auf einer Packung
   barcode: { d: ['M2 3v10', 'M4 3v10', 'M5.4 3v10', 'M7.6 3v10', 'M10 3v10', 'M11.4 3v10', 'M14 3v10'] },
-  catGift: { d: ['M2 6h12v3H2z', 'M3 9v5h10V9', 'M8 6v8', 'M8 6C7 4 4 3 4 5c0 1 2 1 4 1z', 'M8 6c1-2 4-3 4-1 0 1-2 1-4 1z'] },
+  catGift: { y: 0.95, d: ['M2 6h12v3H2z', 'M3 9v5h10V9', 'M8 6v8', 'M8 6C7 4 4 3 4 5c0 1 2 1 4 1z', 'M8 6c1-2 4-3 4-1 0 1-2 1-4 1z'] },
 } satisfies Record<string, IconDef>;
 
 export type IconName = keyof typeof ICONS;

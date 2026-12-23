@@ -1023,7 +1023,9 @@ export function PanelFrame(p: Props) {
             <Icon name="close" size={14} />
           </button>
           {!showsInsp && <>
-          <div className="win__nav">
+          {/* A476 (Enrico 23.12. 05:34): Knopfleisten – was zusammengehört, liegt lückenlos in einer Leiste, rund sind nur die Enden.
+              Blättern wie in Chrome (05:39): Zurück, Vor, Neu laden, Startseite; die Library steht für sich */}
+          <div className="win__nav kbar" role="group" aria-label={H.barHistory}>
             {/* F-135, NF-03: Nicht verfügbare Knöpfe bleiben erreichbar (aria-disabled) und sagen beim Klick, warum. */}
             <button
               type="button"
@@ -1166,8 +1168,11 @@ export function PanelFrame(p: Props) {
               </button>
             )}
           </form>
+          </>}
+          {/* Leiste „Ansicht“: in schmalen Portalen bleibt sie nur stehen, solange der Entwickler-Modus an ist (dann allein mit dessen Knopf) */}
+          <div className="win__viewbar kbar" role="group" aria-label={H.barView} data-ovf-keep={p.panel.dev && !showsInsp ? '' : undefined}>
           {/* F-194: Zoom – Lupe immer sichtbar, zeigt den Wert, wenn er nicht 100 % ist */}
-          {p.onZoom && (
+          {!showsInsp && p.onZoom && (
             <button
               type="button"
               ref={zoomBtn}
@@ -1184,7 +1189,6 @@ export function PanelFrame(p: Props) {
               {(zoomNow !== ZOOM_DEFAULT || p.panel.fit) && <span className="win__zoomval">{p.panel.fit ? '↔︎ ' : ''}{zoomNow} %</span>}
             </button>
           )}
-          </>}
           {/* F-15: Lineal – in der Kopfzeile nur im Entwickler-Modus (Leiste); sonst über ⋮ und die Suche (F-200 Stufe 2) */}
           {/* V54 (Wunsch Enrico): Entwickler-Modus direkt einschalten. A464 (Enrico 22.12. 12:02 „verschwindet der Button, mit dem man
               es wieder ausschalten könnte“): derselbe Knopf schaltet ihn aus und bleibt solange auch in schmalen Portalen sichtbar */}
@@ -1198,7 +1202,7 @@ export function PanelFrame(p: Props) {
               flushSync(() => p.dispatch({ type: 'devPanel', id: p.panel.id, color: lastDevColor() }));
               // A465: Aus verschwindet der Knopf in schmalen Portalen wieder in der Leiste – Fokus auf „☰“ statt ins Adressfeld,
               // wo ein zweites Enter die Seite neu geladen hätte
-              if (p.panel.dev && (!btn.getClientRects().length || getComputedStyle(btn).visibility === 'hidden')) focusQuiet(btn.parentElement?.querySelector<HTMLElement>('.ovf__knob') ?? null);
+              if (p.panel.dev && (!btn.getClientRects().length || getComputedStyle(btn).visibility === 'hidden')) focusQuiet(btn.closest('.win__bar')?.querySelector<HTMLElement>('.ovf__knob') ?? null);
               if (p.panel.dev) flash({ text: DEV_TEXT.switched(p.panel.name, false) });
             }}
             title={p.panel.dev ? DEV_TEXT.endTitle : `${DEV_TEXT.btnTitle} ${DEV_TEXT.menuHint}`}
@@ -1243,6 +1247,7 @@ export function PanelFrame(p: Props) {
               ]}
             </Menu>
           )}
+          </div>
           <div
             data-ovf-keep=""
             className={p.onDragStart ? 'win__title win-drag' : 'win__title'}

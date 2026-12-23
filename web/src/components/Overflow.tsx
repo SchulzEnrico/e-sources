@@ -136,6 +136,8 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
   /** nach Esc bzw. Klick-Schließen: Hover öffnet erst wieder, wenn der Zeiger „»“ einmal verlassen hat */
   const noHover = useRef(false);
   const ph = useRef<HTMLDivElement | null>(null);
+  /** A476: Klassen, die die offene Leiste an ihre Vorfahren hängt */
+  const marked = useRef<[HTMLElement, string[]][]>([]);
   const need = useRef(0);
   /** A460: Knopf, der den Fokus hatte, als die Leiste zuklappte – bekommt ihn zurück, sobald wieder alles hineinpasst */
   const backTo = useRef<HTMLElement | null>(null);
@@ -202,7 +204,10 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
       setHidden(out);
       return;
     }
-    setHidden(t ? kids.length : 0);
+    // A476: Eine Knopfleiste (`kbar`) zählt mit jedem Knopf, der gerade verborgen ist – auch wenn sie selbst stehen bleibt
+    const barBtns = (c: Element) => Array.from(c.children).filter((x) => !x.hasAttribute('data-ovf-keep')).length;
+    const inBars = Array.from(el.children).reduce((n, c) => n + (c.classList.contains('kbar') ? barBtns(c) : 0), 0);
+    setHidden(t ? kids.filter((c) => !c.classList.contains('kbar')).length + inBars : 0);
   };
 
   // Messen bei Größe und Inhalt; vor dem Zeichnen, damit nichts springt
@@ -298,14 +303,22 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     // Portal der Leiste leuchtet mit, alle anderen treten zurück – nur solange der Zeiger auf der Leiste liegt (CSS :hover)
     const owner = el.closest<HTMLElement>('.pad, .win');
     owner?.classList.add('ovf-owner');
+    marked.current = [...lifted.map((a) => [a, a.classList.contains('ovf-top') ? ['ovf-lift', 'ovf-top'] : ['ovf-lift']] as [HTMLElement, string[]]), ...(owner ? [[owner, ['ovf-owner']] as [HTMLElement, string[]]] : [])];
     return () => {
       cancelAnimationFrame(again);
       p.remove();
       if (ph.current === p) ph.current = null;
       for (const a of lifted) a.classList.remove('ovf-lift', 'ovf-top');
       owner?.classList.remove('ovf-owner');
+      marked.current = [];
     };
   }, [open, tight, vertical]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A476: Zeichnet React das Fenster neu (z. B. Entwickler-Modus an), überschreibt es dessen Klassen. Ohne `ovf-owner` dunkelte
+  // sich das eigene Fenster ab (filter), die Leiste verrutschte, verlor den Hover und zitterte so in jedem Bild.
+  useLayoutEffect(() => {
+    for (const [el, cls] of marked.current) el.classList.add(...cls);
+  });
 
   // Schließen: Wegfahren, Klick daneben, Esc
   useEffect(() => {

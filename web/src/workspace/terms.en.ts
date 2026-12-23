@@ -294,6 +294,8 @@ export const EN: EnglishTerms = {
     deskLabel: (name: string) => `This desk: ${name}. Rename`,
     deskInput: 'Name of this desk',
     distribute: 'Distribute evenly',
+    /** A476: Name der Knopfleiste rechts */
+    sysBar: 'Notifications, sync, settings',
     distributeTitle: 'Distribute evenly (Alt/⌥+G): all portals the same size, the arrangement stays',
     home: 'To the dashboard',
     homeTitle: (term: string) => `Back to the dashboard (Esc) · ${term}`,
@@ -2156,6 +2158,9 @@ export const EN: EnglishTerms = {
     minimize: 'Restore',
     minimizeEsc: 'Restore (Esc)',
     maximize: 'Maximise',
+    /** A476: Namen der Knopfleisten im Portal-Kopf */
+    barHistory: 'Navigation',
+    barView: 'View',
     sizeMenu: 'Choose size (presets)',
     sizeKeys: 'By keyboard and mouse wheel … (Alt/⌥+A)',
     sizes: { w4: '¼ width', w3: '⅓ width', w2: '½ width', w23: '⅔ width', full: 'Full width', w2h2: '½ width, ½ height', w3h2: '⅓ width, ½ height' },

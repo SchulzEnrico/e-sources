@@ -21,6 +21,7 @@ Eine Arbeitsfläche, auf der beliebig viele Webseiten-Panels lückenlos nebenein
 | --- | --- |
 | `web/` | Oberfläche: React, TypeScript, Vite |
 | `server/` | Server: Java 21, Spring Boot (ab Stufe 3/4 mit PostgreSQL und Anmeldung) |
+| `desktop/` | Desktop-App für den Mac (Electron), zurzeit die Probe, siehe `desktop/LIESMICH.md` |
 | `docs/uebergaben/` | Übergabedateien zwischen den Chats |
 
 ## Starten

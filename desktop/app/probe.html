@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>E-Sources Probe</title>
+<link rel="stylesheet" href="probe.css">
+</head>
+<body>
+<header class="kopf">
+  <button id="menueknopf" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menue">Menü</button>
+  <h1>E-Sources Probe</h1>
+  <button id="padknopf" type="button" aria-expanded="true" aria-controls="pad">Prüfliste</button>
+</header>
+<div id="menue" role="menu" aria-labelledby="menueknopf" hidden></div>
+<main id="flaeche"></main>
+<section id="pad" role="dialog" aria-labelledby="padtitel">
+  <div id="padkopf">
+    <button id="padzu" type="button" aria-label="Prüfliste schließen">✕</button>
+    <h2 id="padtitel">Prüfliste</h2>
+    <button id="padgriff" type="button" aria-label="Prüfliste verschieben, mit den Pfeiltasten" title="Verschieben">✥</button>
+  </div>
+  <ul id="punkte"></ul>
+</section>
+<script src="probe.js"></script>
+</body>
+</html>

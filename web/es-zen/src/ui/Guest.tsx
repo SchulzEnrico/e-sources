@@ -50,18 +50,21 @@ export function GuestSheet(props: { onClose: () => void }) {
 /** `…/es-zen/?gast`: gleich die Anmeldung, ohne vorher etwas vom Gerät zu zeigen */
 export function GuestPage() {
   return (
+    <>
+    <header className="pad__head pad__head--main"><Logo alt="ES-zen" /></header>
     <main className="pad pad--start pad--guest">
-      <div className="pad__head pad__head--main"><Logo alt="ES-zen" /></div>
       <div className="pad__body"><h1>Als Gast öffnen</h1><GuestForm /></div>
     </main>
+    </>
   );
 }
 
 /** Nach dem Abmelden (`?abgemeldet`) */
 export function LeftPage() {
   return (
+    <>
+    <header className="pad__head pad__head--main"><Logo alt="ES-zen" /></header>
     <main className="pad pad--start pad--guest">
-      <div className="pad__head pad__head--main"><Logo alt="ES-zen" /></div>
       <div className="pad__body">
         <h1>Abgemeldet</h1>
         <p className="took"><Icon name="check" size={18} /> Auf diesem Gerät ist nichts von deinen Einträgen geblieben.</p>
@@ -73,6 +76,7 @@ export function LeftPage() {
         <a className="btn btn--wide" href={location.pathname}><Icon name="arrowLeft" size={18} /> ES-zen neu öffnen</a>
       </div>
     </main>
+    </>
   );
 }
 

@@ -1,0 +1,41 @@
+:root { color-scheme: dark; --bg: #0c0c0f; --flaeche: #17171c; --linie: #34343d; --text: #f2f2f5; --leise: #b4b4c0; --akzent: #6ea8ff; --gut: #6fdc98; --achtung: #ffc46b; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 14px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif; hyphens: none; overflow: hidden; }
+[hidden] { display: none !important; }
+h1, h2 { margin: 0; font-size: 14px; font-weight: 600; }
+button { font: inherit; color: var(--text); background: #24242b; border: 1px solid var(--linie); border-radius: 7px; min-height: 30px; padding: 3px 11px; cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { background: #31313a; }
+button:disabled { color: #85858f; cursor: default; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.kopf { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
+.kopf h1 { flex: 1; }
+#flaeche { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 8px 8px; }
+.portal { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; }
+.leiste { display: flex; align-items: center; gap: 6px; padding: 6px; }
+.leiste h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
+.leiste .pfeil { min-width: 32px; padding: 3px 0; }
+.tabs { display: flex; gap: 4px; padding: 0 6px 6px; overflow-x: auto; }
+.tabs button { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.tabs button[aria-selected="true"] { background: #3a4660; border-color: var(--akzent); }
+.seiten { position: relative; flex: 1; min-height: 0; background: #fff; }
+/* Ein <webview> darf nicht mit display:none versteckt werden (die Seite verliert sonst ihre Größe). */
+/* „display: flex“ muss hier stehen: Sonst ist die Seite darin nur 150 px hoch. */
+webview { display: flex; position: absolute; inset: 0; width: 100%; height: 100%; }
+webview.weg { visibility: hidden; }
+.meldung { position: absolute; inset: 0; display: grid; place-content: center; padding: 20px; text-align: center; background: var(--flaeche); }
+/* Beim Verschieben fängt sonst die Seite die Maus ab. */
+.zieht webview { pointer-events: none; }
+#menue { position: fixed; z-index: 30; top: 46px; left: 10px; display: flex; flex-direction: column; gap: 4px; min-width: 290px; padding: 8px; background: #1d1d23; border: 1px solid var(--linie); border-radius: 10px; box-shadow: 0 12px 34px #000a; }
+#menue button { text-align: left; }
+#pad { position: fixed; z-index: 20; top: 250px; left: 420px; width: 400px; max-height: 80vh; overflow: auto; background: #1d1d23; border: 1px solid var(--linie); border-radius: 12px; box-shadow: 0 14px 40px #000b; }
+#padkopf { position: sticky; top: 0; display: flex; align-items: center; gap: 10px; padding: 8px; background: #26262e; cursor: grab; touch-action: none; }
+.zieht #padkopf { cursor: grabbing; }
+#padkopf h2 { flex: 1; user-select: none; }
+#punkte { list-style: none; margin: 0; padding: 6px 12px 10px; }
+#punkte li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 7px 0; border-top: 1px solid var(--linie); }
+#punkte li:first-child { border-top: 0; }
+#punkte .stand { color: var(--leise); font-weight: 600; }
+#punkte .gut { color: var(--gut); }
+#punkte .achtung { color: var(--achtung); }
+#punkte small { grid-column: 1 / -1; color: var(--leise); font-size: 13px; }

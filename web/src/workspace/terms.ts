@@ -4631,6 +4631,9 @@ export const PORTAL_HEAD_TEXT = {
   minimize: 'Verkleinern',
   minimizeEsc: 'Verkleinern (Esc)',
   maximize: 'Maximieren',
+  /** A476: Namen der Knopfleisten im Portal-Kopf */
+  barHistory: 'Blättern',
+  barView: 'Ansicht',
   sizeMenu: 'Größe wählen (Voreinstellungen)',
   sizeKeys: 'Per Tastatur und Mausrad … (Alt/⌥+A)',
   sizes: { w4: '¼ Breite', w3: '⅓ Breite', w2: '½ Breite', w23: '⅔ Breite', full: 'Volle Breite', w2h2: '½ Breite, ½ Höhe', w3h2: '⅓ Breite, ½ Höhe' },
@@ -7628,6 +7631,8 @@ export const TOPBAR_TEXT = {
   deskLabel: (name: string) => `Dieser Desk: ${name}. Umbenennen`,
   deskInput: 'Name dieses Desks',
   distribute: 'Gleich verteilen',
+  /** A476: Name der Knopfleiste rechts */
+  sysBar: 'Mitteilungen, Abgleich, Einstellungen',
   distributeTitle: 'Gleich verteilen (Alt/⌥+G): alle Portale gleich groß, die Anordnung bleibt',
   home: 'Zum Dashboard',
   homeTitle: (term: string) => `Zurück zum Dashboard (Esc) · ${term}`,

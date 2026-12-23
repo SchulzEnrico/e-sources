@@ -164,11 +164,6 @@ export default function App() {
   // A433 (Lehre 299): Profil angelegt, gewechselt, geladen oder gelöscht – die ganze Seite wird getauscht; Fokus auf den Menü-Knopf mit dem Namen, ohne Profil auf „Willkommen“
   const wasId = useRef(profile?.id);
   useEffect(() => { if (wasId.current === profile?.id) return; wasId.current = profile?.id; if (focusLost()) focusSoon(profile ? '.pad__head--main [data-fb="Menü"]' : '.pad--start h1'); }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { // Kopfzeile bleibt oben stehen; klebt sie am Rand, fallen die runden Ecken weg (sonst schiene der Inhalt dahinter durch)
-    const on = () => document.documentElement.toggleAttribute('data-stuck', window.scrollY > 18);
-    on(); window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
-  }, []);
   return (
     <div className="app">
       <FeedbackHost />
@@ -179,8 +174,9 @@ export default function App() {
       {friendLink && !received && <FriendLinkSheet profile={profile} invite={friendLink} onClose={dropFriendLink} />}
       {vitLink && !profile && <VitalLinkSheet text={vitLink} onClose={dropVitLink} />}
       {!guest && justLeft() ? <LeftPage /> : !guest && askedGuest() ? <GuestPage /> : profile ? <Day key={profile.id} state={state} profile={profile} vitLink={vitLink} onVitLink={dropVitLink} /> : (
+        <>
+        <header className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><div className="kbar" role="group" aria-label="Hilfe, Feedback"><GuideButton size={20} /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div></header>
         <main className="pad pad--start">
-          <div className="pad__head pad__head--main"><Logo alt="ES-zen" /><span className="grow1" /><GuideButton size={20} /><button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button></div>
           <div className="pad__body">
             <h1>Willkommen</h1>
             <p>Hier trägst du ein, was du isst und trinkst, wie du dich bewegst und wie es dir geht. Alles bleibt auf diesem Gerät, solange du keinen Abgleich einrichtest.</p>
@@ -196,6 +192,7 @@ export default function App() {
             {legal && <PrivacySheet onClose={() => setLegal(false)} />}
           </div>
         </main>
+        </>
       )}
       <GuideHost />
     </div>
@@ -365,17 +362,21 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
   }, []);
   return (
-    <main className="pad">
-      <div className="pad__head pad__head--main">
+    <>
+      <header className="pad__head pad__head--main">
         <h1 className="sr">ES-zen</h1>
         <Logo alt="" />
         <span className="grow1" />
+        {/* A476 (Enrico 05:49): Suche, Hilfe und Feedback als Knopfleiste */}
+        <div className="kbar" role="group" aria-label="Suche, Hilfe, Feedback">
         {/* A411 (Doc A409b W7): Lupe neben dem Fragezeichen – globale Suche */}
         <button type="button" className="round find-open" aria-label="Suchen" title="Suchen (Alt/⌥+S)" aria-haspopup="dialog" data-fb="Suchen" onClick={() => setOpen({ kind: 'find' })}><Icon name="search" size={20} /></button>
         <GuideButton size={20} />
         <button type="button" className="btn fb-open fb-own" aria-label="Feedback geben" title="Feedback geben (Alt/⌥+F)" onClick={askFeedback}><Icon name="feedback" size={20} /><span>Feedback</span></button>
+        </div>
         <button type="button" className="btn who" data-fb="Menü" aria-label={`Menü, Profil ${profile.name}`} onClick={() => { menuAt.current = ''; setOpen({ kind: 'menu' }); }}><Avatar p={profile} size={32} /><span className="who__name">{profile.name}</span><Icon name="menu" size={18} /></button>
-      </div>
+      </header>
+    <main className="pad">
       <GuestBar />
       <div className="mains">
         {/* A395 (Enrico 16:39): Seiten als Umschalt-Rad rechts, Zeitraum links daneben. A400: „Training“ ist eine eigene Seite */}
@@ -525,6 +526,7 @@ function Day({ state, profile, vitLink, onVitLink }: { state: D.State; profile: 
       <RunPill onOpen={(r) => { setDay(r.day); setOpen({ kind: 'train', view: { k: 'today', plan: r.plan } }); }} />
       <ToTop />
     </main>
+    </>
   );
 }
 function VitalRow({ p, v, fresh, onOpen }: { p: D.Profile; v: V.Vital; fresh: boolean; onOpen: () => void }) {

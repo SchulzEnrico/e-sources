@@ -1,0 +1,14 @@
+{
+  "name": "e-sources-desktop-probe",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A476 (F-80, Schritt 1): Probe der Desktop-App",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node pruefen/pruefen.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

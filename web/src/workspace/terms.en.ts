@@ -685,6 +685,7 @@ export const EN: EnglishTerms = {
     loadFailed: (why: string) => `Loading did not work: ${why}`,
     daily: 'Daily backup',
     dailyLast: (when: string, size: string) => `Last ${when}, ${size}. Click opens the folder`,
+    dailyLooking: 'Checking when the last backup was made …',
     dailyNone: 'None yet. The first one is made by itself as soon as there is something to back up',
     dailyError: (why: string) => `Did not work: ${why}. Click tries again`,
     broken: 'The file is damaged or incomplete. Nothing was changed here.',

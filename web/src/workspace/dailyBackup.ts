@@ -28,16 +28,19 @@ export const canDaily = (): boolean => typeof shell()?.sicherungBeginnen === 'fu
 
 export interface DailyState {
   last: Saved | null;
+  /** A496: Hat die App schon im Ordner nachgesehen? Vorher ist `last` keine Aussage. */
+  known: boolean;
   /** Grund, wenn die letzte Sicherung nicht ging */
   error: string | null;
   busy: boolean;
 }
-let state: DailyState = { last: null, error: null, busy: false };
+let state: DailyState = { last: null, known: false, error: null, busy: false };
 const subs = new Set<() => void>();
 const set = (s: Partial<DailyState>) => {
   state = { ...state, ...s };
   subs.forEach((f) => f());
 };
+export const dailyNow = (): DailyState => state;
 export const useDaily = (): DailyState => useSyncExternalStore((f) => (subs.add(f), () => void subs.delete(f)), () => state);
 
 /** Ist heute noch eine Sicherung fällig? */
@@ -61,7 +64,7 @@ export async function backUpNow(ws: Workspace, device: string): Promise<boolean>
     await writeFullBackup(ws, device, async (p) => {
       for (let i = 0; i < p.length; i += PART) await send(p.slice(i, i + PART));
     });
-    set({ last: await s!.sicherungFertig!(id), error: null, busy: false });
+    set({ last: await s!.sicherungFertig!(id), known: true, error: null, busy: false });
     return true;
   } catch (e) {
     await s!.sicherungAbbrechen?.(id).catch(() => undefined);
@@ -76,13 +79,15 @@ export function watchDaily(get: () => { ws: Workspace; device: string; changedAt
   const look = async () => {
     try {
       const last = (await shell()!.sicherungen!())[0] ?? null;
-      set({ last });
+      set({ last, known: true });
       const g = get();
       if (dailyDue(last, new Date()) && worthSaving(g.ws, g.changedAt)) await backUpNow(g.ws, g.device);
     } catch (e) {
       set({ error: e instanceof Error ? e.message : String(e) });
     }
   };
+  // A496: Die letzte Sicherung sofort nennen, gesichert wird erst nach 15 s. Geht das Lesen nicht, meldet es `look`.
+  void Promise.resolve(shell()!.sicherungen!()).then((alle) => state.known || set({ last: alle[0] ?? null, known: true }), () => undefined);
   const first = window.setTimeout(() => void look(), 15_000);
   const every = window.setInterval(() => void look(), 10 * 60_000);
   return () => (window.clearTimeout(first), window.clearInterval(every));

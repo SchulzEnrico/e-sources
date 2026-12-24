@@ -6908,7 +6908,7 @@ function DeskApp(props: DeskProps) {
               <Item icon="transfer" hint={FULL_BACKUP_TEXT.saveHint} onClick={() => (close(), void saveFull())}>{FULL_BACKUP_TEXT.save}</Item>
               {canDaily() && (
                 <Item icon="catFolder"
-                  hint={daily.error ? FULL_BACKUP_TEXT.dailyError(daily.error) : daily.last ? FULL_BACKUP_TEXT.dailyLast(new Date(daily.last.zeit).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' }), Dc.sizeText(daily.last.groesse)) : FULL_BACKUP_TEXT.dailyNone}
+                  hint={daily.error ? FULL_BACKUP_TEXT.dailyError(daily.error) : daily.last ? FULL_BACKUP_TEXT.dailyLast(new Date(daily.last.zeit).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' }), Dc.sizeText(daily.last.groesse)) : daily.known ? FULL_BACKUP_TEXT.dailyNone : FULL_BACKUP_TEXT.dailyLooking}
                   onClick={() => (close(), void (daily.error ? backUpNow(ws, device()) : showBackups()))}
                 >
                   {FULL_BACKUP_TEXT.daily}

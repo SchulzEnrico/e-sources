@@ -1582,6 +1582,7 @@ export const FULL_BACKUP_TEXT = {
   loadFailed: (why: string) => `Laden hat nicht geklappt: ${why}`,
   daily: 'Tägliche Sicherung',
   dailyLast: (when: string, size: string) => `Zuletzt ${when}, ${size}. Klick öffnet den Ordner`,
+  dailyLooking: 'Sieht nach, wann zuletzt gesichert wurde …',
   dailyNone: 'Noch keine. Die erste entsteht von selbst, sobald es etwas zu sichern gibt',
   dailyError: (why: string) => `Hat nicht geklappt: ${why}. Klick versucht es noch einmal`,
   broken: 'Die Datei ist beschädigt oder unvollständig. Hier ist nichts geändert.',

@@ -1132,8 +1132,8 @@ export const EN: EnglishTerms = {
     pulled: 'New state from another device taken over (sync).',
     pushedFirst: 'Connected – your state is now kept secretly in your GitHub account.',
     pulledOver: 'Newer state from another device taken over – your last changes here were older and have been replaced.',
-    merged: (n: number, from: string, alts: number) =>
-      `${n ? `${n} ${n === 1 ? 'change' : 'changes'} from ${from || 'the other device'} taken over` : 'In sync'}${alts ? ` · ${alts === 1 ? 'one note has' : `${alts} notes have`} another version` : ''}`,
+    merged: (n: number, from: string, alts: number, desks: readonly string[] = []) =>
+      `${n ? `${n} ${n === 1 ? 'change' : 'changes'} from ${from || 'the other device'} taken over` : 'In sync'}${alts ? ` · ${alts === 1 ? 'one note has' : `${alts} notes have`} another version` : ''}${desks.length ? ` · earlier version of ${desks.map((d) => `“${d}”`).join(', ')} is in the layouts` : ''}`,
     devices: 'Devices',
     deviceLine: (name: string, at: string) => `${name} – last sent ${at}`,
     altHead: (from: string, at: string) => `Other version (${from === 'hier' ? 'from this device' : `from ${from}`}, ${at})`,
@@ -2591,6 +2591,8 @@ export const EN: EnglishTerms = {
     term: 'Layout = a complete arrangement of a desk: slots, layout, portals with tabs, names and colours. A desk can have several layouts; when switching, the old one stays as it was',
     defaultName: 'Layout',
     copySuffix: '(copy)',
+    fromDevice: (desk: string, device: string, at: Date) =>
+      `${desk} from ${device || 'the other device'}, ${at.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })} ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`,
     even: 'Even',
     evenHint: (n: number) => `${n} empty portals, evenly distributed – as many as this screen shows`,
     current: 'Copy of the current arrangement',

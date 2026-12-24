@@ -807,7 +807,7 @@ function DeskApp(props: DeskProps) {
     // F-278 (V333, Z8): nach dem Zusammenführen kurz am Abgleich-Zeichen (2 s), mit Rückgängig
     if (gist.last === 'merged' && gist.merged) {
       const spot = barSpot('.tb-sync');
-      return notify(SYNC_TEXT.merged(gist.merged.n, gist.merged.from, gist.merged.alts), 2000, false, { label: SYNC_TEXT.undo, run: () => notify(restoreBackup(dispatch) ? SYNC_TEXT.undone : SYNC_TEXT.undoGone, undefined, false, undefined, barSpot('.tb-sync')) }, spot);
+      return notify(SYNC_TEXT.merged(gist.merged.n, gist.merged.from, gist.merged.alts, gist.merged.desks), 2000, false, { label: SYNC_TEXT.undo, run: () => notify(restoreBackup(dispatch) ? SYNC_TEXT.undone : SYNC_TEXT.undoGone, undefined, false, undefined, barSpot('.tb-sync')) }, spot);
     }
     if (gist.last !== 'pulled') return;
     // NF-03: Ansage über den Hinweis unten; wurden Änderungen hier ersetzt, mit „Rückgängig“

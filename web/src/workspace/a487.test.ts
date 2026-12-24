@@ -147,12 +147,12 @@ describe('A487: benannte Layouts', () => {
   const namen = (ws: Workspace) => layoutsOf(ws).list.map((l) => l.name).sort();
   const portale = (ws: Workspace) => [...ws.panels, ...layoutsOf(ws).list.flatMap((l) => l.saved?.panels ?? [])].map((p) => p.id);
 
-  it('ein Layout, das nur die ältere Seite hat, bleibt mit seinen Portalen, der gezeigte Desk kommt von der neueren', () => {
+  it('ein Layout, das nur die ältere Seite hat, bleibt mit seinen Portalen; gezeigt wird der zuletzt geänderte Desk (A488)', () => {
     const alt = zwei(100, 'Messe');
     const neu = tut(start, { pause: 5 }, 900);
     for (const ws of beide(alt, neu)) {
       expect(namen(ws)).toEqual(['Layout 1', 'Messe']);
-      expect(ws.panels.map((p) => p.id)).toEqual(start.panels.map((p) => p.id));
+      expect(ws.panels.map((p) => p.id)).toEqual(alt.panels.map((p) => p.id));
       expect(portale(ws).sort()).toEqual(portale(alt).sort());
       expect(new Set(portale(ws)).size).toBe(portale(ws).length);
       const da = switchLayout(ws, '', layoutsOf(ws).list.find((l) => l.name === 'Messe')!.id);

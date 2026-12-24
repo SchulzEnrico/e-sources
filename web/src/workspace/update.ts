@@ -25,6 +25,15 @@ export function isNewBuild(current: string, found: string | null): boolean {
   return !!current && !!found && found !== current;
 }
 
+/**
+ * A488 (Enrico 24.12. 06:55 „Ich muss immer jedes Desk einzeln neu Laden“): Ein anderer Desk ist mit einer neueren Fassung
+ * gestartet, also lädt dieser hier auch neu. Kennungen sind Bauzeiten, die spätere ist die neuere. `tried` = Fassung, für
+ * die dieses Fenster schon einmal neu geladen hat: Kommt danach noch die alte aus einem Zwischenspeicher, bleibt es dabei.
+ */
+export function followBuild(current: string, found: unknown, tried: string | null): boolean {
+  return typeof found === 'string' && !!buildTime(current) && !!buildTime(found) && found > current && found !== tried;
+}
+
 /** Ist eine Prüfung fällig? Beim Zurückkehren nach 1 Minute, sonst nach 30 Minuten. */
 export function dueCheck(last: number, now: number, reason: CheckReason): boolean {
   return now - last >= (reason === 'return' ? MIN_GAP_MS : CHECK_EVERY_MS);

@@ -26,7 +26,7 @@ export interface GistState {
   /** Kurze Meldung zum letzten Schritt (geholt/gesendet), für Ansage und Anzeige. */
   last?: 'pulled' | 'pushed' | 'same' | 'merged';
   /** F-278 (V333, Z8): beim Zusammenführen übernommene Änderungen und woher (Gerät) */
-  merged?: { n: number; from: string; alts: number };
+  merged?: { n: number; from: string; alts: number; desks?: string[] };
 }
 
 /** F-278 (Z8): Geräte, die zuletzt gesendet haben (Name → Zeit, ms), nur auf diesem Gerät gemerkt. */
@@ -167,7 +167,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         if (both && !force) {
           let merged: ReturnType<typeof mergeWorkspaces> | null = null;
           try {
-            merged = mergeWorkspaces(wsRef.current, remote!.workspace, { hereNewer: newerWins(changedAt, remote!.savedAt) === 'push', syncedAt: c.syncedAt, device: remote!.device });
+            merged = mergeWorkspaces(wsRef.current, remote!.workspace, { hereNewer: newerWins(changedAt, remote!.savedAt) === 'push', syncedAt: c.syncedAt, device: remote!.device, own: device() });
           } catch {
             merged = null; // Z9: geht Zusammenführen nicht, gelten die Rückfragen unten
           }
@@ -185,7 +185,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
             const r = await pushRemote(c, next, device());
             saveGist({ ...(loadGist() ?? c), gistId: r.gistId, seen: r.savedAt, syncedAt: t0 });
             noteDevice(device(), t0);
-            return set({ status: 'idle', at: Date.now(), last: 'merged', undo: true, merged: { n: merged.fromThere, from: remote!.device, alts: merged.alts } });
+            return set({ status: 'idle', at: Date.now(), last: 'merged', undo: true, merged: { n: merged.fromThere, from: remote!.device, alts: merged.alts, desks: merged.desks } });
           }
         }
         if (both) plan = newerWins(changedAt, remote!.savedAt);

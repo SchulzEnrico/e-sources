@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { windowUrl } from './windows';
 import { PROBE } from './probe';
 import { asGuest } from './guestMode';
+import { followBuild } from './update';
 
 /**
  * F-27: Welche Fenster der Anwendung sind gerade offen? Jedes Fenster meldet sich über einen
@@ -11,7 +12,8 @@ import { asGuest } from './guestMode';
  * Eingebettete E-Sources (F-18) melden sich nicht an.
  */
 // F-160: „collect“ = alle anderen Fenster geben ihren Desk an das Fenster `win` ab.
-type Msg = { t: 'hello' | 'here' | 'bye' | 'collect'; win: string } | { t: 'show'; win: string; panel: string };
+// A488: „hallo“ nennt die eigene Fassung; Desks mit einer älteren laden daraufhin selbst neu.
+type Msg = { t: 'hello' | 'here' | 'bye' | 'collect'; win: string; build?: string } | { t: 'show'; win: string; panel: string };
 // Testbelegung (?test=voll): eigener Kanal, damit sich Test- und echte Fenster nicht sehen.
 const CHANNEL = PROBE ? 'esource.windows.test' : 'esource.windows';
 /**
@@ -20,6 +22,18 @@ const CHANNEL = PROBE ? 'esource.windows.test' : 'esource.windows';
  * Hintergrund-Tabs bis auf einmal pro Minute drosseln.
  */
 const PING_MS = 10_000;
+const FOLLOWED = 'esource.followed';
+
+/** Offene Eingaben sichert das Verlassen der Seite (draftNet.ts), wie beim Neuladen von Hand. */
+function follow(build: unknown): void {
+  try {
+    if (!followBuild(__BUILD_ID__, build, sessionStorage.getItem(FOLLOWED))) return;
+    sessionStorage.setItem(FOLLOWED, build as string);
+  } catch {
+    return; // ohne Merker lieber nicht, sonst droht eine Schleife
+  }
+  window.location.reload();
+}
 const PRUNE_MS = 75_000;
 const EMBEDDED = typeof window !== 'undefined' && window.self !== window.top;
 
@@ -58,9 +72,12 @@ export function useOpenWindows(win: string, onShow: (panel: string) => void, onC
       }
       seen.set(m.win, Date.now());
       set(m.win, true);
-      if (m.t === 'hello') ch.postMessage({ t: 'here', win } satisfies Msg);
+      if (m.t === 'hello') {
+        ch.postMessage({ t: 'here', win } satisfies Msg);
+        follow(m.build);
+      }
     };
-    const hello = () => ch.postMessage({ t: 'hello', win } satisfies Msg);
+    const hello = () => ch.postMessage({ t: 'hello', win, build: __BUILD_ID__ } satisfies Msg);
     const bye = () => ch.postMessage({ t: 'bye', win } satisfies Msg);
     hello();
     const ping = window.setInterval(() => {

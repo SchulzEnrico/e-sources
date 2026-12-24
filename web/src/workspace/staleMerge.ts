@@ -64,6 +64,28 @@ function mergeList(base: unknown, mine: { id: string }[], theirs: unknown): unkn
   return out;
 }
 
+/**
+ * A488: Zeiten beider Fenster vereinigen. Vorher galt nur die Fassung dieses Fensters, und die Zeit einer Änderung im
+ * anderen Desk-Fenster ging verloren.
+ */
+export function unionSync(a: Workspace['sync'], b: Workspace['sync']): Workspace['sync'] {
+  if (!a || !b) return a ?? b;
+  const t: NonNullable<NonNullable<Workspace['sync']>['t']> = {};
+  const gone: NonNullable<NonNullable<Workspace['sync']>['gone']> = {};
+  for (const s of [a, b]) {
+    for (const [l, m] of Object.entries(s.t ?? {})) for (const [id, f] of Object.entries(m)) for (const [k, n] of Object.entries(f)) ((t[l] ??= {})[id] ??= {})[k] = Math.max(t[l][id][k] ?? 0, n);
+    for (const [l, m] of Object.entries(s.gone ?? {})) for (const [id, n] of Object.entries(m)) (gone[l] ??= {})[id] = Math.max(gone[l]?.[id] ?? 0, n);
+  }
+  // da oder gelöscht: das Spätere gilt
+  for (const [l, m] of Object.entries(gone)) for (const [id, n] of Object.entries(m)) {
+    if (!t[l]?.[id]) continue;
+    if ((t[l][id]._ ?? 0) > n) delete m[id];
+    else delete t[l][id];
+  }
+  for (const r of [t, gone]) for (const l of Object.keys(r)) if (!Object.keys(r[l]).length) delete r[l];
+  return { ...(Object.keys(t).length ? { t } : {}), ...(Object.keys(gone).length ? { gone } : {}) };
+}
+
 export function mergeStale(base: Workspace, mine: Workspace, theirs: Workspace): Workspace {
   const B = base as unknown as Rec, M = mine as unknown as Rec, T = theirs as unknown as Rec;
   const out: Rec = {};
@@ -72,6 +94,7 @@ export function mergeStale(base: Workspace, mine: Workspace, theirs: Workspace):
     if (same(mv, tv)) out[k] = tv;
     // V309: Prüflisten-Merker vereinigen – was ein Fenster angelegt hat, gilt überall als angelegt
     else if (k === 'pruef') out[k] = unionPruefSeen(mv as Workspace['pruef'], tv as Workspace['pruef']) ?? undefined;
+    else if (k === 'sync') out[k] = unionSync(mv as Workspace['sync'], tv as Workspace['sync']);
     else if (same(bv, mv)) out[k] = tv;
     else if (same(bv, tv)) out[k] = mv;
     else if (hasIds(mv) || hasIds(tv)) out[k] = mergeList(bv, hasIds(mv) ? mv : [], tv);

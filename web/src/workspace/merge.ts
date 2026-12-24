@@ -15,7 +15,8 @@
  * - A483: Auch das Profil läuft je Feld (`mergeProfile`): Ein Profilbild verschwindet nur, wenn es jemand entfernt hat.
  * - A487: Auch Spaces, Cases, eigene Vorlagen und Timer-Regeln laufen je Eintrag; Farben, Regeln, Schalter, freie Tage,
  *   Räder und Einstellungen je Schlüssel (`mergeParts.ts`). Benannte Layouts gehen nicht mehr verloren.
- * - Alles andere (Desks mit Portalen und gezeigter Anordnung, Z2) kommt von der neueren Seite; Geräte-Einstellungen bleiben je Gerät
+ * - A488: Desks mit ihren Portalen je Desk, die unterlegene Fassung bleibt als Layout (`mergeDesks.ts`).
+ * - Alles andere kommt von der neueren Seite; Geräte-Einstellungen bleiben je Gerät
  *   (keepDeviceFields beim Aufrufer).
  */
 import { PART_IDS, mendRefs, mergeParts, stampParts } from './mergeParts';
@@ -180,6 +181,8 @@ export interface MergeResult {
   alts: number;
   /** Einträge, die wegen eines Löschvermerks wegfielen */
   removed: number;
+  /** A488 (D7): Desks, deren unterlegene Fassung jetzt als Layout darin liegt */
+  desks: string[];
 }
 
 interface Side {
@@ -262,7 +265,7 @@ function mergeEntry(
  * außerhalb der Listen und die Reihenfolge); `syncedAt` = Zeit des letzten Abgleichs auf diesem Gerät;
  * `device` = Name des anderen Geräts (für „andere Fassung“).
  */
-export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereNewer: boolean; syncedAt: number; device?: string; now?: number }): MergeResult {
+export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereNewer: boolean; syncedAt: number; device?: string; own?: string; now?: number }): MergeResult {
   const { hereNewer, syncedAt } = opts;
   const now = opts.now ?? Date.now();
   const device = opts.device ?? '';
@@ -328,7 +331,8 @@ export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereN
   }
   // A481 (F-43): Was ein Gerät über gesperrte Seiten weiß, wissen danach beide; bei Widerspruch gilt die neuere Seite.
   out.embed = hereNewer ? { ...there.embed, ...here.embed } : { ...here.embed, ...there.embed };
-  fromThere += mergeParts(out, here, there, hereNewer, now - KEEP_MS, t, gone);
+  const parts = mergeParts(out, here, there, hereNewer, now - KEEP_MS, t, gone, (side) => (side === here ? (opts.own ?? '') : device));
+  fromThere += parts.took;
   mendRefs(out, here, there, gone);
   const prof = mergeProfile(here, there, hereNewer);
   if (prof.profile) out.profile = prof.profile;
@@ -338,7 +342,7 @@ export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereN
   const sync: SyncStamps = { ...(Object.keys(t).length ? { t } : {}), ...(Object.keys(gone).length ? { gone } : {}) };
   if (Object.keys(sync).length) out.sync = sync;
   else delete out.sync;
-  return { ws: out as unknown as Workspace, fromThere, alts, removed };
+  return { ws: out as unknown as Workspace, fromThere, alts, removed, desks: parts.desks };
 }
 
 /** Bauplan 1: Zeitstempel aus einer Datei lesen (Unbrauchbares fällt weg). */

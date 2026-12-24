@@ -130,11 +130,11 @@ describe('F-278 Bauplan 2: Regeln Z3–Z6', () => {
   });
   it('alles außerhalb der Listen kommt von der neueren Seite; übernommene Änderungen werden gezählt', () => {
     const here = ws([note('n1', 'x')], { nextNumber: 5 });
-    const there = ws([note('n1', 'x'), note('n2', 'neu dort')], { nextNumber: 9 });
+    const there = ws([note('n1', 'x'), note('n2', 'neu dort')], { panels: here.panels, nextNumber: 9 });
     const r = mergeWorkspaces(here, there, { hereNewer: false, syncedAt: T0 });
     expect(r.ws.nextNumber).toBe(9);
     expect(r.fromThere).toBe(1);
-    expect(mergeWorkspaces(here, there, { hereNewer: true, syncedAt: T0 }).ws.nextNumber).toBe(5);
+    expect(mergeWorkspaces(here, there, { hereNewer: true, syncedAt: T0 }).ws.nextNumber).toBe(9); // A488: die höhere, sonst hießen zwei Portale gleich
   });
 });
 

@@ -161,6 +161,9 @@ export const DESK_LAYOUT_TEXT = {
   term: 'Layout = eine ganze Belegung eines Desks: Slots, Anordnung, Portale mit Tabs, Namen und Farben. Ein Desk kann mehrere Layouts haben; beim Wechsel bleibt das alte, wie es war',
   defaultName: 'Layout',
   copySuffix: '(Kopie)',
+  /** A488 (F-278, D2): Name der unterlegenen Fassung eines Desks nach dem Abgleich */
+  fromDevice: (desk: string, device: string, at: Date) =>
+    `${desk} vom ${device || 'anderen Gerät'}, ${at.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${at.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`,
   even: 'Gleichmäßig',
   evenHint: (n: number) => `${n} leere Portale, gleich verteilt – so viele, wie dieser Bildschirm zeigt`,
   current: 'Kopie der aktuellen Belegung',
@@ -1628,8 +1631,8 @@ export const SYNC_TEXT = {
   pushedFirst: 'Verbunden – dein Stand liegt jetzt geheim in deinem GitHub-Konto.',
   pulledOver: 'Neuerer Stand von einem anderen Gerät übernommen – deine letzten Änderungen hier waren älter und wurden ersetzt.',
   /** F-278 (V333, Z8): Hinweis am Abgleich-Knopf nach dem Zusammenführen */
-  merged: (n: number, from: string, alts: number) =>
-    `${n ? `${n} ${n === 1 ? 'Änderung' : 'Änderungen'} vom ${from || 'anderen Gerät'} übernommen` : 'Abgeglichen'}${alts ? ` · ${alts === 1 ? 'eine Notiz hat' : `${alts} Notizen haben`} eine andere Fassung` : ''}`,
+  merged: (n: number, from: string, alts: number, desks: readonly string[] = []) =>
+    `${n ? `${n} ${n === 1 ? 'Änderung' : 'Änderungen'} vom ${from || 'anderen Gerät'} übernommen` : 'Abgeglichen'}${alts ? ` · ${alts === 1 ? 'eine Notiz hat' : `${alts} Notizen haben`} eine andere Fassung` : ''}${desks.length ? ` · frühere Fassung von ${desks.map((d) => `„${d}“`).join(', ')} liegt in den Layouts` : ''}`,
   /** F-278 (Z8): Geräte im Abgleich */
   devices: 'Geräte',
   deviceLine: (name: string, at: string) => `${name} – zuletzt gesendet ${at}`,

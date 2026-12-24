@@ -6,9 +6,11 @@
  * Jeder Teil wird als Schlüssel → Wert gelesen (`get`) und wieder geschrieben (`put`). Je Schlüssel gilt die spätere
  * Änderung; was es nur auf einem Gerät gibt, bleibt, außer das andere hat es danach gelöscht (`gone`, 30 Tage).
  *
- * Z2 gilt weiter: Desks mit ihren Portalen und der gerade gezeigten Anordnung kommen von der neueren Seite. Benannte
- * Layouts, die nur die ältere Seite hat, gehen dabei nicht verloren (`rescueLayouts`).
+ * A488: Desks mit ihren Portalen laufen je Desk (`mergeDesks.ts`, ersetzt Z2). Benannte Layouts, die nur die unterlegene
+ * Fassung eines Desks hat, gehen dabei nicht verloren (`rescueLayouts`).
  */
+import { DESK_PART_IDS, keepLosers, mergeDesks, stampDesks, type DeskMerge } from './mergeDesks';
+import { freeName } from './names';
 import { layoutsOf, takeOut, type DeskLayout, type LayoutContent } from './deskLayouts';
 import { notesLayoutsOf, realmWs, takeOutPads, type LayoutRealm, type NotesLayout, type NotesLayouts } from './notesLayouts';
 import { kitOf, type BuiltIn, type KitButton, type KitRule } from './ruleKit';
@@ -138,7 +140,7 @@ export const PARTS: readonly Part[] = [
   { id: 'noteLayouts', src: ['deskNotes'], get: (ws) => padLayoutVals(ws, 'board') },
   { id: 'taskLayouts', src: ['deskNotes'], get: (ws) => padLayoutVals(ws, 'tasks') },
 ];
-export const PART_IDS: readonly string[] = PARTS.map((p) => p.id);
+export const PART_IDS: readonly string[] = [...PARTS.map((p) => p.id), ...DESK_PART_IDS];
 
 /** Haben beide Geräte eine eigene Regel „R1“ angelegt, bekommt die später gelistete die nächste freie Nummer. */
 function numbered(rules: KitRule[]): KitRule[] {
@@ -192,11 +194,11 @@ export function stampParts(prev: Workspace, next: Workspace, now: number): Works
     if (!Object.keys(sync.t).length) delete sync.t;
     if (!Object.keys(sync.gone).length) delete sync.gone;
   }
-  return sync ? { ...next, sync } : next;
+  return stampDesks(prev, sync ? { ...next, sync } : next, now);
 }
 
 /** Führt alle Teile zusammen; schreibt in `out` (Stand der neueren Seite) und in die Zeiten. */
-export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewer: boolean, since: number, t: NonNullable<SyncStamps['t']>, gone: NonNullable<SyncStamps['gone']>): number {
+export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewer: boolean, since: number, t: NonNullable<SyncStamps['t']>, gone: NonNullable<SyncStamps['gone']>, nameOf: (side: Workspace) => string): { took: number; desks: string[] } {
   let took = 0;
   for (const p of PARTS) {
     const H = p.get(here);
@@ -231,7 +233,10 @@ export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewe
     if (Object.keys(lt).length) t[p.id] = lt;
     if (Object.keys(lg).length) gone[p.id] = lg;
   }
-  took += rescueLayouts(out as unknown as Workspace, hereNewer ? there : here, hereNewer);
+  const ws = out as unknown as Workspace;
+  const m = mergeDesks(ws, here, there, hereNewer, since, t, gone);
+  took += m.took + rescueLayouts(ws, m, here);
+  const desks = keepLosers(ws, m, nameOf);
   // Zeiten und Löschvermerke der Layouts passend zu dem, was jetzt da ist
   for (const p of PARTS) {
     if (p.put) continue;
@@ -241,31 +246,35 @@ export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewe
     if (t[p.id] && !Object.keys(t[p.id]).length) delete t[p.id];
     if (gone[p.id] && !Object.keys(gone[p.id]).length) delete gone[p.id];
   }
-  return took;
+  return { took, desks };
 }
 
 // ---------------------------------------------------------------- Benannte Layouts
 
 /**
- * Layouts der älteren Seite, die der neueren fehlen, kommen in deren Vorrat (auch das dort gerade gezeigte). Sind alle
+ * Je Desk: Layouts der unterlegenen Fassung, die der geltenden fehlen, kommen in deren Vorrat (auch das dort gerade gezeigte). Sind alle
  * Portale schon da, ist es dasselbe Layout unter anderer Kennung. Beide haben es im Vorrat: Es gilt die spätere Fassung.
  * `ws` ist der entstehende Stand und wird hier geändert. Rückgabe: wie viele von dort kamen.
  */
-function rescueLayouts(ws: Workspace, older: Workspace, hereNewer: boolean): number {
+function rescueLayouts(ws: Workspace, m: DeskMerge, here: Workspace): number {
   let n = 0;
-  const later = (part: string, k: string, wsNewer: Workspace) => (timesOf(older, part)[k]?._ ?? 0) > (timesOf(wsNewer, part)[k]?._ ?? 0);
+  for (const [win, s] of m.sides) if (s.lose) n += rescueDesk(ws, win, s.win, s.lose, s.win === here);
+  return n;
+}
+
+function rescueDesk(ws: Workspace, win: string, newer: Workspace, older: Workspace, hereNewer: boolean): number {
+  let n = 0;
+  const later = (part: string, k: string) => (timesOf(older, part)[k]?._ ?? 0) > (timesOf(newer, part)[k]?._ ?? 0);
   const deleted = (part: string, k: string) => {
-    const at = goneOf(ws, part)[k];
+    const at = goneOf(newer, part)[k];
     return !!at && at >= (timesOf(older, part)[k]?._ ?? 0);
   };
   /** Dort gelöscht und hier seitdem nicht geändert: fällt weg, außer es ist das gerade gezeigte. */
   const goneThere = (part: string, k: string) => {
     const at = goneOf(older, part)[k];
-    return !!at && at >= (timesOf(ws, part)[k]?._ ?? 0);
+    return !!at && at >= (timesOf(newer, part)[k]?._ ?? 0);
   };
-  const desks = ['', ...ws.windows.map((w) => w.id)];
-
-  for (const win of desks) {
+  {
     const d = layoutsOf(ws, win);
     const list: DeskLayout[] = d.list.filter((l) => !l.saved || !goneThere('deskLayouts', win + SEP + l.id));
     const old = older.deskLayouts?.[win];
@@ -276,7 +285,7 @@ function rescueLayouts(ws: Workspace, older: Workspace, hereNewer: boolean): num
       const saved: LayoutContent = l.saved ?? takeOut(older, win).content;
       if (at >= 0) {
         const mine = list[at];
-        if (!mine.saved || !l.saved || !later('deskLayouts', k, ws) || same(mine, l)) continue;
+        if (!mine.saved || !l.saved || !later('deskLayouts', k) || same(mine, l)) continue;
         const own = new Set(mine.saved.panels.map((p) => p.id));
         const known = portals();
         if (saved.panels.some((p) => known.has(p.id) && !own.has(p.id))) continue; // ein Portal liegt inzwischen anderswo
@@ -294,7 +303,7 @@ function rescueLayouts(ws: Workspace, older: Workspace, hereNewer: boolean): num
     if (!same(list, d.list)) ws.deskLayouts = { ...ws.deskLayouts, [win]: { active: d.active, list } };
   }
 
-  for (const win of desks) {
+  {
     for (const realm of ['notes', 'tasks'] as LayoutRealm[]) {
       const field = realm === 'tasks' ? 'tasks' : 'board';
       const part = realm === 'tasks' ? 'taskLayouts' : 'noteLayouts';
@@ -304,7 +313,9 @@ function rescueLayouts(ws: Workspace, older: Workspace, hereNewer: boolean): num
         const k = win + SEP + l.id;
         const at = list.findIndex((x) => x.id === l.id);
         if (at >= 0) {
-          if (!list[at].saved || !l.saved || !later(part, k, ws) || same(list[at], l)) continue;
+          // A488: beide zeigen dasselbe Layout – es gilt die später geänderte Aufteilung der Pads
+          if (!list[at].saved && !l.saved && l.trees && later(part, k)) list[at] = { ...list[at], trees: l.trees };
+          if (!list[at].saved || !l.saved || !later(part, k) || same(list[at], l)) continue;
           list[at] = l;
         } else {
           if (deleted(part, k)) continue;
@@ -325,14 +336,6 @@ function rescueLayouts(ws: Workspace, older: Workspace, hereNewer: boolean): num
 /** Belegung nur mit diesen Portalen; Anordnungen, in denen eins fehlt, baut E-Sources beim Öffnen neu. */
 function without(c: LayoutContent, keep: ReadonlySet<string>): LayoutContent {
   return { panels: c.panels.filter((p) => keep.has(p.id)), layouts: {}, preferred: {}, areaNames: c.areaNames };
-}
-
-/** „Name“, „Name 2“ … – gleiche Namen von zwei Geräten bleiben unterscheidbar. */
-export function freeName(name: string, taken: readonly { name: string }[]): string {
-  const low = new Set(taken.map((x) => x.name.trim().toLowerCase()));
-  let out = name;
-  for (let i = 2; low.has(out.trim().toLowerCase()); i++) out = `${name} ${i}`;
-  return out;
 }
 
 /** Listen, in denen ein Name nur einmal vorkommen darf (beim Laden fiele der zweite sonst weg). Cases: je Space. */

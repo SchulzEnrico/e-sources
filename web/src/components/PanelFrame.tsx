@@ -621,6 +621,9 @@ function MoveList(props: { targets: MoveTarget[]; here: string; windowName: (win
   );
 }
 
+/** A489: Was im Portal-Kopf zuerst stehen bleibt, wenn der Platz nicht für alles reicht – die Bedienung der Seite vor allem anderen */
+const BAR_FIRST = ['.win__nav', '.win__coll', '.win__options', '.win__viewbar', '.win__newnote', '.win__stack-add', '.win__notes'] as const;
+
 export function PanelFrame(p: Props) {
   /** Was gerade umbenannt wird: der Panelname oder der Name der Area (F-128). */
   const [editing, setEditing] = useState<null | 'panel' | 'area'>(null);
@@ -631,7 +634,7 @@ export function PanelFrame(p: Props) {
   // F-228 (V111): Überlauf – Kopf und Tabs werden bei Platzmangel knapp (Schließen, Name/Verschieben bleiben), „»“ zeigt alles
   const barRef = useRef<HTMLElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
-  const barOvf = useOverflow(barRef, { label: OVERFLOW_TEXT.portalHead });
+  const barOvf = useOverflow(barRef, { label: OVERFLOW_TEXT.portalHead, fill: true, first: BAR_FIRST });
   const tabsOvf = useOverflow(tabsRef, { label: p.stack ? OVERFLOW_TEXT.stack : OVERFLOW_TEXT.portalTabs, keepActive: true, drop: true });
   const zoomTimer = useRef(0);
   // F-194 Stufe 2: Breite des Seitenbereichs messen – mit „Breite halten“ folgt der Zoom ihr
@@ -746,6 +749,14 @@ export function PanelFrame(p: Props) {
   const seen = page?.url ?? url;
   /** Name der Seite für Notizen: Source aus der Library, sonst ihr Titel */
   const pageName = seen ? NS.sourceForUrl(p.ws, seen)?.title || page?.title || NS.pageTitle(seen) : '';
+  /** A489 (F-288, F-289): „Passwörter“ und „Kontakt“ von Apple am Feld der Seite; E-Sources sieht das Eingesetzte nie */
+  const canFill = web && WP.fillsFields();
+  const FILL = {
+    passwort: { icon: 'key', label: WEB_PAGE_TEXT.password, title: WEB_PAGE_TEXT.passwordTitle, none: WEB_PAGE_TEXT.passwordNone },
+    kontakt: { icon: 'profile', label: WEB_PAGE_TEXT.contact, title: WEB_PAGE_TEXT.contactTitle, none: WEB_PAGE_TEXT.contactNone },
+    karte: { icon: 'card', label: WEB_PAGE_TEXT.card, title: WEB_PAGE_TEXT.cardTitle, none: WEB_PAGE_TEXT.cardNone },
+  } as const;
+  const fillIn = (kind: WP.FillKind) => void WP.fillField(curKey, kind).then((ok) => ok || p.notify(FILL[kind].none));
   const backOk = page?.back || FH.canBack(curKey) || canGoBack(p.panel);
   const fwdOk = page?.fwd || FH.canForward(curKey) || canGoForward(p.panel);
   const goBack = () => {
@@ -1120,6 +1131,7 @@ export function PanelFrame(p: Props) {
           {/* V309: bleibt auch bei Platzmangel als kurzes Feld sichtbar (klappt beim Hineinklicken über die Leiste auf) */}
           <form
             data-ovf-keep=""
+            data-ovf-base="112"
             className="win__address"
             onSubmit={(e) => {
               e.preventDefault();
@@ -1185,11 +1197,26 @@ export function PanelFrame(p: Props) {
                 ))}
               </ul>
             )}
+            {/* A489 (F-288 K4, F-289): Schlüssel, Person oder Karte – nur in der App und nur, solange die Seite ein passendes Feld zeigt */}
+            {canFill && page?.fill && (
+              <button
+                type="button"
+                className="win__star win__key"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => page.fill && fillIn(page.fill)}
+                title={FILL[page.fill].title}
+                aria-label={FILL[page.fill].label}
+              >
+                <Icon name={FILL[page.fill].icon} size={14} />
+              </button>
+            )}
             {/* F-14: Lesezeichen speichern – Stern in der Adresszeile wie im Browser */}
             {url && (
               <button
                 type="button"
                 className={saved ? 'win__star win__star--on' : 'win__star'}
+                // A489 (Enrico 24.12. 08:40): Ohne das klappt die Adresszeile beim Drücken auf, der Stern springt unter der Maus weg
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => editCurrent()}
                 title={saved ? H.sourceEdit : H.sourceSave}
                 aria-label={saved ? H.sourceEdit : H.sourceSave}
@@ -1280,6 +1307,7 @@ export function PanelFrame(p: Props) {
           </div>
           <div
             data-ovf-keep=""
+            data-ovf-base="96"
             className={p.onDragStart ? 'win__title win-drag' : 'win__title'}
             onPointerDown={(e) => {
               if (!editing && e.button === 0) p.onDragStart?.(e);
@@ -1385,6 +1413,7 @@ export function PanelFrame(p: Props) {
             <button
               type="button"
               data-ovf-keep=""
+              data-ovf-slimw="32"
               className="win__newnote"
               title={H.newNoteTitle}
               aria-label={H.newNote}
@@ -1597,6 +1626,8 @@ export function PanelFrame(p: Props) {
                         p.onSetHome();
                       })}>{H.setHome}</Item>
                       <Item icon="copy" onClick={run(() => void copyUrl())}>{H.copyUrl}</Item>
+                      {canFill && (['passwort', 'kontakt', 'karte'] as const).map((k) => <Item key={k} icon={FILL[k].icon} onClick={run(() => fillIn(k))}>{FILL[k].label}</Item>)}
+                      {canFill && <Item icon="key" title={WEB_PAGE_TEXT.passwordsHint} onClick={run(() => void WP.openPasswords().then((ok) => ok || p.notify(WEB_PAGE_TEXT.passwordsFailed)))}>{WEB_PAGE_TEXT.passwords}</Item>}
                       {WP.showsPages() ? (
                         <Item icon="external" onClick={run(() => WP.openInBrowser(seen ?? url))}>{WEB_PAGE_TEXT.browser}</Item>
                       ) : (

@@ -63,9 +63,9 @@ describe('A479 Der Baustein steht nur an einer Stelle', () => {
 describe('A479 Regeln der App für fremde Seiten', () => {
   const main = read('../desktop/e-sources/main.js');
   it('derselbe getrennte Speicher auf beiden Seiten', () => expect(main).toContain(`const SEITEN = '${PAGES_STORE}'`));
-  it('kein Preload, kein Node, nur Webseiten, nur aus E-Sources heraus', () => {
+  it('nur der eigene Baustein anmeldung.js (A489), kein Node, nur Webseiten, nur aus E-Sources heraus', () => {
     const block = main.slice(main.indexOf("'will-attach-webview'"), main.indexOf("'will-navigate'"));
-    for (const must of ['delete prefs.preload', 'nodeIntegration: false', 'sandbox: true', 'contextIsolation: true', 'webSecurity: true', '!eigen(wc.getURL())', 'p.partition !== SEITEN', '!webseite(p.src)']) expect(block).toContain(must);
+    for (const must of ['delete prefs.preload', 'preload: ANMELDUNG', 'nodeIntegration: false', 'sandbox: true', 'contextIsolation: true', 'webSecurity: true', '!eigen(wc.getURL())', 'p.partition !== SEITEN', '!webseite(p.src)']) expect(block).toContain(must);
   });
   it('„Überall abmelden“ nur von E-Sources selbst und nur im Speicher der fremden Seiten', () => {
     const block = main.slice(main.indexOf("ipcMain.handle('abmelden'"));

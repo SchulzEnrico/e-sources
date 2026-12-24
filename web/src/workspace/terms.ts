@@ -656,6 +656,19 @@ export const WEB_PAGE_TEXT = {
   inspectHead: 'Fremde Seiten zeigt die Desktop-App in den Entwicklerwerkzeugen.',
   inspectWhy: 'Elemente, Stile, Quelltext und Konsole der Seite öffnen sich in einem eigenen Fenster.',
   inspect: 'Entwicklerwerkzeuge öffnen',
+  /** A489 (F-288) */
+  password: 'Passwort einsetzen …',
+  passwordTitle: 'Passwort einsetzen: öffnet „Passwörter“ von Apple am Anmeldefeld (⌘⇧L)',
+  passwordNone: 'Auf dieser Seite ist kein Anmeldefeld zu sehen.',
+  contact: 'Kontaktdaten einsetzen …',
+  contactTitle: 'Kontaktdaten einsetzen: öffnet „Kontakt“ von Apple am Feld (⌘⇧E)',
+  contactNone: 'Auf dieser Seite ist kein Kontaktformular zu sehen.',
+  card: 'Kreditkarte einsetzen …',
+  cardTitle: 'Kreditkarte einsetzen: öffnet „Kreditkarte“ von Apple am Feld (⌘⇧B)',
+  cardNone: 'Auf dieser Seite sind keine Felder für eine Kreditkarte zu sehen.',
+  passwords: 'Passwörter öffnen',
+  passwordsHint: 'Das Programm „Passwörter“ von Apple, zum Beispiel für eine neue Anmeldung',
+  passwordsFailed: '„Passwörter“ lässt sich nicht öffnen.',
 };
 
 /** F-189: Web-Suche und Links aus dem Web. */

@@ -3,7 +3,8 @@
  * A479: Links mit neuem Fenster aus einer fremden Seite (`beiNeuemTab`) und „Überall abmelden“ (`abmelden`).
  * A480: tägliche Sicherung (`sicherung…`). Ordner und Dateinamen bestimmt allein die Hülle.
  * A481: Desk im eigenen Fenster (`deskZeigen`), „diese Seite verbietet das Einbetten“ (`beiEinbetten`).
- * Gilt allein für die eigenen Seiten; eingebettete fremde Seiten bekommen kein Preload (nodeIntegrationInSubFrames aus).
+ * A489: „Passwörter“, „Kontakt“ und „Kreditkarte“ von Apple (`beiAnmeldung`, `einsetzen`, `passwoerterOeffnen`). Eingesetztes kommt hier nie vorbei.
+ * Gilt allein für die eigenen Seiten; fremde Seiten bekommen nur `anmeldung.js`, in iframes gar nichts (nodeIntegrationInSubFrames aus).
  */
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -16,6 +17,9 @@ if (START && location.href.startsWith(START)) {
     beiNeuemTab: (f) => { ipcRenderer.on('neuer-tab', (_e, d) => f(d)); },
     beiEinbetten: (f) => { ipcRenderer.on('einbetten', (_e, d) => f(d)); },
     deskZeigen: (desk) => ipcRenderer.invoke('desk-zeigen', desk),
+    beiAnmeldung: (f) => { ipcRenderer.on('anmeldung', (_e, d) => f(d)); },
+    einsetzen: (id, art) => ipcRenderer.invoke('einsetzen', id, art),
+    passwoerterOeffnen: () => ipcRenderer.invoke('passwoerter-oeffnen'),
     abmelden: () => ipcRenderer.invoke('abmelden'),
     sicherungen: () => ipcRenderer.invoke('sicherungen'),
     sicherungBeginnen: () => ipcRenderer.invoke('sicherung-beginnen'),

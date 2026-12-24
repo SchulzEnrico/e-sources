@@ -522,6 +522,18 @@ export const EN: EnglishTerms = {
     inspectHead: 'The desktop app shows other sites in the developer tools.',
     inspectWhy: 'Elements, styles, source and console of the page open in a window of their own.',
     inspect: 'Open developer tools',
+    password: 'Fill in password …',
+    passwordTitle: 'Fill in password: opens Apple’s “Passwords” at the sign-in field (⌘⇧L)',
+    passwordNone: 'There is no sign-in field on this page.',
+    contact: 'Fill in contact details …',
+    contactTitle: 'Fill in contact details: opens Apple’s “Contact” at the field (⌘⇧E)',
+    contactNone: 'There is no contact form on this page.',
+    card: 'Fill in credit card …',
+    cardTitle: 'Fill in credit card: opens Apple’s “Credit Card” at the field (⌘⇧B)',
+    cardNone: 'There are no credit card fields on this page.',
+    passwords: 'Open Passwords',
+    passwordsHint: 'Apple’s “Passwords” app, for example for a new login',
+    passwordsFailed: '“Passwords” could not be opened.',
   },
 
   WEB_TEXT: {

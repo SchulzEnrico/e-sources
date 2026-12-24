@@ -4,7 +4,9 @@
  * vollständige Fassung vor (web/vite.config.ts, web/src/workspace/desktop.ts). Die Adresse bleibt dieselbe wie im
  * Browser, der Speicher liegt aber in der App.
  * A479 (Schritt 3): Fremde Seiten liegen im Portal je als eigener kleiner Browser (`<webview>`, web/src/workspace/webPage.ts)
- * in einem getrennten Speicher. Sie bekommen kein Preload und keine Rechte außer Vollbild und „Kopieren“.
+ * in einem getrennten Speicher. Sie bekommen keine Rechte außer Vollbild und „Kopieren“.
+ * A489 (F-288): Der einzige Baustein in ihnen ist anmeldung.js. Er erkennt Felder für Anmeldung, Kontakt und
+ * Kreditkarte, damit sich Apples Fenster dazu von selbst öffnen. E-Sources liest und speichert nichts davon.
  * A481 (Schritt 5): Jeder Desk hat ein eigenes Fenster und kommt auf seinen Bildschirm zurück (lagen.js).
  */
 const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, shell, webContents } = require('electron');
@@ -26,6 +28,8 @@ const URSPRUNG = new URL(START).origin;
 const OFFLINE = pathToFileURL(path.join(__dirname, 'offline.html')).href;
 /** Speicher der fremden Seiten, getrennt von E-Sources. Wie PAGES_STORE in web/src/workspace/webPage.ts. */
 const SEITEN = 'persist:portale';
+/** Einziger Baustein in fremden Seiten (A489) */
+const ANMELDUNG = path.join(__dirname, 'anmeldung.js');
 const FASSUNG = require('./package.json').version;
 
 const lies = (url) => { try { return new URL(url); } catch { return null; } };
@@ -139,8 +143,8 @@ app.on('web-contents-created', (_e, wc) => {
   if (wc.getType() === 'webview') return fremdeSeite(wc);
 
   wc.on('will-attach-webview', (ev, prefs, p) => {
-    delete prefs.preload;
-    Object.assign(prefs, { nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false });
+    delete prefs.preload; // was die Seite mitgibt, zählt nie
+    Object.assign(prefs, { preload: ANMELDUNG, nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false });
     if (!eigen(wc.getURL()) || p.partition !== SEITEN || !webseite(p.src)) ev.preventDefault();
   });
 
@@ -247,6 +251,65 @@ ipcMain.handle('abmelden', async (e) => {
   return true;
 });
 
+/* ---------- „Passwörter“, „Kontakt“ und „Kreditkarte“ von Apple (A489, F-288 Option D, F-289) ----------
+ * Die Befehle gehören zu „Bearbeiten › Automatisch ausfüllen“, das macOS selbst einfügt. Apple beschreibt sie nicht öffentlich:
+ * Tut einer nach einem Update von macOS nichts mehr, bleibt der Weg über das Menü. Die Namen für „Kontakt“ und „Kreditkarte“ liest
+ * die Startdatei beim Bauen vom Mac ab (befehle.json), die Werte hier gelten nur ohne diese Datei. */
+const BEFEHL = { passwort: '_handleInsertFromPasswordsCommand:', kontakt: '_handleInsertFromContactsCommand:', karte: '_handleInsertFromCreditCardsCommand:' };
+try {
+  const vomMac = JSON.parse(fs.readFileSync(path.join(__dirname, 'befehle.json'), 'utf8'));
+  for (const art of ['kontakt', 'karte']) if (/^_handleInsertFrom\w+:$/.test(vomMac[art])) BEFEHL[art] = vomMac[art];
+} catch { /* nicht mit der Startdatei gebaut */ }
+const NOCHMAL = 700; // so lange darf das Fenster brauchen, danach folgt ein zweiter Versuch
+const fensterDer = (wc) => BrowserWindow.fromWebContents(wc.hostWebContents ?? wc);
+function sende(art) {
+  if (TEST) fs.appendFileSync(path.join(TEST.speicher, `${art}.txt`), 'auf\n');
+  else if (process.platform === 'darwin') Menu.sendActionToFirstResponder(BEFEHL[art]);
+}
+/** Geht das Fenster auf, verliert unseres den Fokus. Bleibt er, einmal nachfassen – aber nie, wenn schon getippt wurde. */
+function zeigeFenster(wc, art) {
+  const f = fensterDer(wc);
+  if (!f || (!f.isFocused() && !TEST)) return;
+  let fertig = false;
+  const ende = () => { fertig = true; };
+  f.once('blur', ende);
+  wc.once('before-input-event', ende);
+  wc.once('did-start-navigation', ende);
+  sende(art);
+  setTimeout(() => {
+    if (!f.isDestroyed()) f.removeListener('blur', ende);
+    if (!wc.isDestroyed()) { wc.removeListener('before-input-event', ende); wc.removeListener('did-start-navigation', ende); }
+    if (!fertig && !TEST && !f.isDestroyed() && !wc.isDestroyed() && f.isFocused()) sende(art);
+  }, NOCHMAL);
+}
+/** Knopf und Kurzbefehl: Cursor ins passende Feld, dann das Fenster. false = auf der Seite ist keins. */
+function setzeEin(wc, art) {
+  wc.focus();
+  return new Promise((ok) => {
+    const zu = setTimeout(() => fertig(false), 800);
+    const fertig = (da) => { clearTimeout(zu); wc.ipc.removeAllListeners('anmeldefeld-bereit'); if (da) zeigeFenster(wc, art); ok(da); };
+    wc.ipc.removeAllListeners('anmeldefeld-bereit');
+    wc.ipc.once('anmeldefeld-bereit', (_e, da) => fertig(da === true));
+    wc.send('anmeldefeld-fokus', art);
+  });
+}
+const istArt = (art) => typeof art === 'string' && Object.hasOwn(BEFEHL, art);
+const ausSeite = (e) => !e.sender.isDestroyed() && e.sender.getType() === 'webview' && e.senderFrame?.parent === null;
+ipcMain.on('anmeldefeld', (e, art) => { if (ausSeite(e) && istArt(art)) zeigeFenster(e.sender, art); });
+ipcMain.on('anmeldung-da', (e, art) => { if (ausSeite(e)) e.sender.hostWebContents?.send('anmeldung', { von: e.sender.id, art: istArt(art) ? art : '' }); });
+ipcMain.handle('einsetzen', (e, id, art) => {
+  const wc = vonUns(e) && Number.isInteger(id) && istArt(art) ? webContents.fromId(id) : null;
+  return wc && wc.getType() === 'webview' && wc.hostWebContents === e.sender ? setzeEin(wc, art) : false;
+});
+ipcMain.handle('passwoerter-oeffnen', async (e) => vonUns(e) && (await shell.openPath('/System/Applications/Passwords.app')) === '');
+/** Menü und Kurzbefehl: in einer fremden Seite wie der Knopf, in E-Sources selbst nur das Fenster zum gewählten Feld. */
+const imMenue = (art) => () => {
+  const wc = webContents.getFocusedWebContents();
+  if (!wc) return;
+  if (wc.getType() === 'webview') void setzeEin(wc, art);
+  else zeigeFenster(wc, art);
+};
+
 /** A481 (F-07): einen Desk im eigenen Fenster zeigen */
 ipcMain.handle('desk-zeigen', (e, desk) => {
   if (!vonUns(e) || typeof desk !== 'string' || !/^[\w-]{0,40}$/.test(desk)) return false;
@@ -316,7 +379,10 @@ function menueleiste() {
     { label: 'Bearbeiten', submenu: [
       { role: 'undo', label: 'Widerrufen' }, { role: 'redo', label: 'Wiederholen' }, { type: 'separator' },
       { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einfügen' },
-      { role: 'pasteAndMatchStyle', label: 'Einfügen und Stil anpassen' }, { role: 'selectAll', label: 'Alles auswählen' },
+      { role: 'pasteAndMatchStyle', label: 'Einfügen und Stil anpassen' }, { role: 'selectAll', label: 'Alles auswählen' }, { type: 'separator' },
+      { label: 'Passwort einsetzen …', accelerator: 'CmdOrCtrl+Shift+L', click: imMenue('passwort') },
+      { label: 'Kontaktdaten einsetzen …', accelerator: 'CmdOrCtrl+Shift+E', click: imMenue('kontakt') },
+      { label: 'Kreditkarte einsetzen …', accelerator: 'CmdOrCtrl+Shift+B', click: imMenue('karte') },
     ] },
     { label: 'Darstellung', submenu: [
       // Die eingebaute Rolle tut nichts, solange kein Fenster von E-Sources vorn ist.

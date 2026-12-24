@@ -22,10 +22,15 @@ type View = HTMLElement & {
   loadURL(url: string): Promise<void>;
   openDevTools(): void;
 };
+/** A489: welches Fenster von Apple zum Feld passt – „Passwörter“ (F-288), „Kontakt“ oder „Kreditkarte“ (F-289) */
+export type FillKind = 'passwort' | 'kontakt' | 'karte';
 interface Shell {
   beiNeuemTab?: (f: (d: { von: number; url: string }) => void) => void;
   beiEinbetten?: (f: (d: { von: number; verboten: boolean }) => void) => void;
   abmelden?: () => Promise<boolean>;
+  beiAnmeldung?: (f: (d: { von: number; art: FillKind | '' }) => void) => void;
+  einsetzen?: (id: number, art: FillKind) => Promise<boolean>;
+  passwoerterOeffnen?: () => Promise<boolean>;
 }
 const shell = (): Shell | undefined => (typeof window === 'undefined' ? undefined : (window as { esApp?: Shell }).esApp);
 
@@ -53,6 +58,8 @@ export interface PageState {
   back: boolean;
   fwd: boolean;
   fault: null | 'load' | 'gone';
+  /** A489: Die Seite zeigt ein Anmeldefeld (F-288), ein Kontaktformular oder Kartenfelder (F-289) */
+  fill?: FillKind | '';
 }
 export interface Page {
   /** Hülle für das Portal: Seite und, wenn nötig, die Meldung darüber */
@@ -108,6 +115,19 @@ function wire() {
     }
   });
   shell()?.beiEinbetten?.(({ von, verboten }) => barred.set(von, verboten));
+  shell()?.beiAnmeldung?.(({ von, art }) => {
+    for (const p of pages.values()) {
+      let id = 0;
+      try {
+        id = p.view.getWebContentsId();
+      } catch {
+        /* noch nicht bereit */
+      }
+      if (id !== von || (p.state.fill ?? '') === art) continue;
+      p.state = { ...p.state, fill: art };
+      changed();
+    }
+  });
   // Ohne Internet geöffnet: sobald es wieder da ist, laden die Seiten von selbst
   window.addEventListener('online', () => pages.forEach((p, key) => p.state.fault === 'load' && reloadPage(key)));
 }
@@ -219,6 +239,22 @@ export function reloadPage(key: string): boolean {
   return true;
 }
 export const inspectPage = (key: string) => pages.get(key)?.view.openDevTools();
+
+/** A489 (F-288, F-289): Kann diese App Apples „Passwörter“, „Kontakt“ und „Kreditkarte“ öffnen? Ab Fassung 1.4.0. */
+export const fillsFields = (): boolean => showsPages() && typeof shell()?.einsetzen === 'function';
+/** Apples Fenster am passenden Feld dieser Seite öffnen. false = kein solches Feld. E-Sources sieht das Eingesetzte nie. */
+export async function fillField(key: string, kind: FillKind): Promise<boolean> {
+  const view = pages.get(key)?.view;
+  if (!view) return false;
+  view.focus();
+  try {
+    return (await shell()?.einsetzen?.(view.getWebContentsId(), kind)) ?? false;
+  } catch {
+    return false;
+  }
+}
+/** Das Programm „Passwörter“ öffnen, zum Beispiel um eine neue Anmeldung einzutragen (K6) */
+export const openPasswords = async (): Promise<boolean> => (await shell()?.passwoerterOeffnen?.().catch(() => false)) ?? false;
 
 /** Entscheidung 2: Knopf „Im Browser öffnen“ – die App gibt fremde Adressen an den Standard-Browser weiter. */
 export function openInBrowser(url: string) {

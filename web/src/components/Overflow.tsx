@@ -126,7 +126,7 @@ function labelText(t: HTMLElement, k: HTMLElement): string {
   return shortLabel(t.getAttribute('aria-label') || t.getAttribute('title') || k.getAttribute('aria-label') || k.getAttribute('title'));
 }
 
-export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: string; keepActive?: boolean; keep?: string; off?: boolean; /** Reiter: offen als Liste nach unten (Enrico: „Am besten nach unten“) */ drop?: boolean; /** knapp erzwingen (z. B. Reiter in einer schwebenden Kopfleiste) */ forceTight?: boolean; /** V158: knapp heißt nicht „alles weg“ – vorn bleibt, was passt (Kopfleiste) */ fill?: boolean }): OverflowState {
+export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: string; keepActive?: boolean; keep?: string; off?: boolean; /** Reiter: offen als Liste nach unten (Enrico: „Am besten nach unten“) */ drop?: boolean; /** knapp erzwingen (z. B. Reiter in einer schwebenden Kopfleiste) */ forceTight?: boolean; /** V158: knapp heißt nicht „alles weg“ – vorn bleibt, was passt (Kopfleiste) */ fill?: boolean; /** A489: mit `fill` – was zuerst stehen bleibt, unabhängig von der Reihenfolge (Portal-Kopf) */ first?: readonly string[] }): OverflowState {
   const [tight, setTight] = useState(false);
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(0);
@@ -186,6 +186,31 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     setTight(t);
     if (!t) setOpen(false);
     const kids = (Array.from(el.children) as HTMLElement[]).filter((c) => !c.hasAttribute('data-ovf-keep') && !c.classList.contains('ovf__knob') && !c.classList.contains('sr-only') && !c.classList.contains('ovf-ph') && !c.hidden && c.getAttribute('aria-hidden') !== 'true' && c.tagName !== 'INPUT');
+    if (opts.fill && opts.first && t) {
+      // A489 (Enrico 24.12. 08:42 „erst das Menü öffnen … Das sind zu viele Klicks“): Es verschwindet nur, was wirklich nicht
+      // passt; in dieser Rangfolge bleibt es stehen. Feste Teile mit `data-ovf-base` zählen mit ihrer kleinsten Breite.
+      const first = opts.first;
+      const rank = (c: HTMLElement) => { const i = first.findIndex((q) => c.matches(q)); return i < 0 ? first.length : i; };
+      const fix = (c: HTMLElement) => c.hasAttribute('data-ovf-keep');
+      // feste Teile, die sich schmal machen können: Leiste ohne ihre beweglichen Knöpfe, Knopf ohne sein Wort
+      const slim = (c: HTMLElement) => fix(c) && (c.classList.contains('kbar') || !!c.dataset.ovfSlimw);
+      const small = (c: HTMLElement) => Number(c.dataset.ovfSlimw) || 30;
+      let used = 56 + parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight);
+      all.forEach((c, i) => {
+        if (fix(c)) used += (slim(c) ? small(c) : Math.min(widths[i], Number(c.dataset.ovfBase) || widths[i])) + gap;
+        c.removeAttribute('data-ovf-slim');
+      });
+      let out = 0;
+      all.map((c, i) => ({ c, w: widths[i], i })).filter((x) => !fix(x.c) || slim(x.c)).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i).forEach(({ c, w }) => {
+        const add = slim(c) ? w - small(c) : w + gap;
+        if (used + add <= avail) return void (used += add);
+        c.setAttribute(slim(c) ? 'data-ovf-slim' : 'data-ovf-out', '');
+        if (c.dataset.ovfSlimw) return;
+        out += c.classList.contains('kbar') ? Array.from(c.children).filter((x) => !x.hasAttribute('data-ovf-keep')).length : 1;
+      });
+      setHidden(out);
+      return;
+    }
     if (opts.fill && t) {
       // vorn bleibt, was passt – Reihenfolge bleibt; „»“ (≈ 56 px) und die festen Elemente haben Vorrang
       const room = avail - 56;

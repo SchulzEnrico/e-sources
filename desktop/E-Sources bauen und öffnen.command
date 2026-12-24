@@ -41,6 +41,9 @@ ditto node_modules/electron/dist/Electron.app "$APP" || ende "Kopieren"
 INHALT="$APP/Contents"
 rm -f "$INHALT/Resources/default_app.asar"
 ditto "$QUELLE" "$INHALT/Resources/app" || ende "Dateien der App kopieren"
+# A489 (F-289): Wie die Befehle hinter „Automatisch ausfüllen › Kontakt …“ und „Kreditkarte …“ heißen, steht nur in macOS selbst. Hier wird nur gelesen.
+BEFEHLE="$(osascript -l JavaScript -e 'ObjC.import("AppKit"); var t = ""; try { t = ObjC.unwrap($.NSApplication.performSelector("_methodDescription")) || ""; } catch (e) {} var n = t.match(/_handleInsertFrom[A-Za-z]+:/g) || []; ["Contacts", "Contact", "CreditCards", "CreditCard", "PaymentCards", "Cards", "Passwords"].forEach(function (x) { var s = "_handleInsertFrom" + x + "Command:"; if ($.NSApplication.instancesRespondToSelector(s)) n.push(s); }); n = n.filter(function (x, i) { return n.indexOf(x) === i; }); JSON.stringify({ kontakt: n.filter(function (x) { return /Contact/.test(x); })[0] || "", karte: n.filter(function (x) { return /Card/.test(x); })[0] || "", alle: n })' 2>>"$ORDNER/protokoll/befehle.log" || true)"
+[ -n "$BEFEHLE" ] && printf '%s\n' "$BEFEHLE" | tee "$ORDNER/protokoll/befehle.json" > "$INHALT/Resources/app/befehle.json"
 cp e-sources/symbol.icns "$INHALT/Resources/symbol.icns"
 mv "$INHALT/MacOS/Electron" "$INHALT/MacOS/$NAME" || ende "Programm umbenennen"
 setze() { plutil -replace "$1" -string "$2" "$INHALT/Info.plist" || ende "Info.plist $1"; }

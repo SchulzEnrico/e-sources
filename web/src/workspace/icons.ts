@@ -255,6 +255,8 @@ export const ICONS = {
   catCloud: { d: ['M4.5 12.5h7.2a2.8 2.8 0 0 0 .3-5.6 4 4 0 0 0-7.7-.3 3 3 0 0 0 .2 5.9z'] },
   catFolder: { d: ['M1.8 4v8.5a1 1 0 0 0 1 1h10.4a1 1 0 0 0 1-1V5.8a1 1 0 0 0-1-1H8L6.5 3H2.8a1 1 0 0 0-1 1z'] },
   catLock: { d: ['M3.5 7.5h9v6.5h-9z', 'M5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5'] },
+  card: { d: ['M1.5 4h13v8.5h-13z', 'M1.5 7h13', 'M4 10h3'] },
+  key: { d: [ring(5, 8, 3), 'M8 8h6.5', 'M12 8v2.5', 'M14.5 8v2'] },
   catChart: { d: ['M2 14h12', 'M4 11V8', 'M7 11V5', 'M10 11V7', 'M13 11V3'] },
   catTodo: { d: ['M2 4l1.2 1.2L5.5 3', 'M2 9.5l1.2 1.2L5.5 8.5', 'M7.5 4.2h6.5', 'M7.5 9.7h6.5', 'M7.5 13h6.5'] },
   catClock: { d: [ring(8, 8, 6.2), 'M8 4.5V8l2.5 1.5'] },
@@ -292,7 +294,7 @@ export const HELP_ICON: Record<string, IconName> = {
   design: 'design', contentWidth: 'ruler', colorRules: 'category', rules: 'rules', colors: 'colors',
   adjust: 'adjust', focusRule: 'sliders', restore: 'restore', closed: 'closed', layouts: 'layouts', cases: 'layouts', limits: 'maximize',
   nextTab: 'next', nextPortal: 'next', distribute: 'distribute', swap: 'swap', rename: 'rename', stackDelete: 'remove', ruler: 'ruler', colorPicker: 'pipette', pause: 'pause', zoom: 'zoom', autoReload: 'reload', sourceMap: 'source', stackEq: 'stack', webSearch: 'search', sendTo: 'send',
-  guestMode: 'catLock', importBookmarks: 'import', sortHelp: 'sort', exportBookmarks: 'export', profile: 'profile', reload: 'reload', exportDesks: 'send', loadDesks: 'import', syncDesks: 'sync', saveSlot: 'transfer', loadSlot: 'import',
+  guestMode: 'catLock', passwords: 'key', importBookmarks: 'import', sortHelp: 'sort', exportBookmarks: 'export', profile: 'profile', reload: 'reload', exportDesks: 'send', loadDesks: 'import', syncDesks: 'sync', saveSlot: 'transfer', loadSlot: 'import',
 };
 
 /** F-183 Stufe 2: Zeichen zur Wahl für Kategorien, in dieser Reihenfolge im Dialog „Farben“. */

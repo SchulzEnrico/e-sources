@@ -14452,6 +14452,9 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .win__bar > .win__address { min-width: 6em; flex: 1 1 10em; }
 .win__address input { font-size: 0.82em; height: 22px; box-sizing: border-box; padding: 1px 8px; border-radius: 7px; }
 .win__address:has(.win__star) input { padding-right: 24px; }
+/* A489 (F-288): Schlüssel links neben dem Stern */
+.win__bar .win__key { right: 25px; color: var(--strong); }
+.win__address:has(.win__key) input { padding-right: 48px; }
 @container winbar (max-width: 520px) {
   .win__bar { position: relative; }
   .win__bar > .win__address { order: 0; flex: 0 1 7em; min-width: 4.5em; max-width: 10em; }
@@ -14462,7 +14465,7 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 @media (pointer: coarse) { .win__address input { height: 30px; font-size: 0.9em; } }
 /* V309: in der knappen Leiste (is-ovf-tight) bleibt die Adresszeile ein kurzes Feld und klappt beim Fokus auf */
 .win__bar.is-ovf-tight:not(.is-ovf-open) { position: relative; }
-.win__bar.is-ovf-tight:not(.is-ovf-open) > .win__address { flex: 0 1 7em; min-width: 4.5em; max-width: 10em; order: 0; }
+.win__bar.is-ovf-tight:not(.is-ovf-open) > .win__address { flex: 1 1 7em; min-width: 4.5em; order: 0; } /* A489: nimmt den freien Platz */
 .win__bar.is-ovf-tight:not(.is-ovf-open) > .win__address:focus-within { position: absolute; left: 4px; right: 4px; top: 50%; transform: translateY(-50%); max-width: none; z-index: 30; }
 .win__bar.is-ovf-tight:not(.is-ovf-open) > .win__address:focus-within input { height: 26px; font-size: 0.9em; background: var(--panel); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55), 0 8px 22px rgba(0, 0, 0, 0.55); }
 
@@ -14950,7 +14953,10 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .pad__head:is(:not(.is-ovf-tight), .is-ovf-open):not(.is-ovf-vertical) > .menu:has(+ .pad__full) > .pad__more { border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
 .pad__head:is(:not(.is-ovf-tight), .is-ovf-open):not(.is-ovf-vertical) > .menu:has(> .pad__more) + .pad__full { border-start-start-radius: 0 !important; border-end-start-radius: 0 !important; }
 /* schmales Portal im Entwickler-Modus: von der Leiste „Ansicht“ bleibt nur der Knopf zum Ausschalten */
-.is-ovf-tight:not(.is-ovf-open) > .kbar > :not([data-ovf-keep]) { display: none !important; }
+.is-ovf-tight:not(.is-ovf-open):not(.ovf-fill) > .kbar > :not([data-ovf-keep]) { display: none !important; }
+/* A489: feste Knopfleiste ohne Platz für alle – nur ihre festen Knöpfe (Entwickler-Modus) */
+.is-ovf-tight.ovf-fill:not(.is-ovf-open) > .kbar[data-ovf-slim] > :not([data-ovf-keep]) { display: none !important; }
+.is-ovf-tight.ovf-fill:not(.is-ovf-open) > .win__newnote[data-ovf-slim] > .win__newnote-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Kopfleiste (Enrico 05:51: „alle … die gleiche Höhe haben“): 30 px für Knöpfe und Räder. Die Räder waren innen nur 22 px hoch. */
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-distribute, .tb-home, .tb-switchdesk, .tb-sync, .tb-bell, .tb-launcher, .tb-gear, .tb-zen, .tb-fit, .dpj__x, .dpj__chip, .focus-meter) { height: 30px; }

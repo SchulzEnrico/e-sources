@@ -1,0 +1,99 @@
+/**
+ * A489 (F-288, F-289, Doc „A489 – Passwörter speichern“, Option D): der einzige eigene Baustein in fremden Seiten.
+ * Er erkennt Felder zum Anmelden, für Kontaktdaten und für Kreditkarten und meldet der App zwei Dinge: „hier gibt es eins“ und „es wurde eins
+ * angeklickt“. Gelesen wird nur die Art des Feldes und ob es leer ist. Kein Inhalt und keine Adresse verlassen die Seite;
+ * ausfüllen tun Apples Fenster „Passwörter“, „Kontakt“ und „Kreditkarte“. Läuft abgeschirmt von der Seite (contextIsolation, sandbox) und nur in der Hauptseite, nicht in iframes.
+ */
+const { ipcRenderer } = require('electron');
+
+const zuSehen = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+const vorgabe = (el) => (el.getAttribute('autocomplete') ?? '').toLowerCase();
+const NAME = /user|mail|log.?in|benutzer|kennung|konto|account|anmeld|nutzer|identi|kunden/i;
+const SUCHE = /such|search|query/i;
+
+/** Ist das ein Feld zum Anmelden? Neue Passwörter (Registrieren, Ändern), Codes, Karten und Suchfelder zählen nicht. */
+function anmeldefeld(el) {
+  if (!(el instanceof HTMLInputElement) || el.disabled || el.readOnly || !zuSehen(el)) return false;
+  const v = vorgabe(el);
+  if (/new-password|one-time-code|\bcc-/.test(v)) return false;
+  const kreis = el.form ?? document;
+  const alle = [...kreis.querySelectorAll('input[type=password]')].filter(zuSehen);
+  if (istKarte(el)) return false; // Prüfziffern sind oft als Passwortfeld gebaut
+  if (el.type === 'password') return /current-password/.test(v) || alle.length === 1;
+  if (!['text', 'email', 'tel'].includes(el.type)) return false;
+  const worte = [el.name, el.id, el.placeholder, el.getAttribute('aria-label'), ...[...(el.labels ?? [])].map((l) => l.textContent)].join(' ');
+  if (el.getAttribute('role') === 'searchbox' || el.inputMode === 'search' || SUCHE.test(worte)) return false;
+  if (alle.length > 1 || alle.some((p) => /new-password/.test(vorgabe(p)))) return false;
+  if (/\busername\b/.test(v)) return true;
+  return alle.length === 1 && (el.type === 'email' || /\bemail\b/.test(v) || NAME.test(worte));
+}
+
+const KONTAKT = /\b(name|given-name|family-name|email|tel|tel-national|street-address|address-line[1-3]|address-level[12]|postal-code|country-name|organization)\b/;
+const KONTAKT_WORT = /vorname|nachname|familienname|\bname\b|first.?name|last.?name|surname|stra(ß|ss)e|street|hausn|\bplz\b|postleit|zip|postal|\bort\b|wohnort|stadt|\bcity\b|telefon|phone|mobil|handy|e-?mail|anschrift|adresse|address/i;
+const NIE = /iban|\bbic\b|karten|card|cvc|cvv|steuer|ausweis|sozialv|geburt|birth|captcha/i;
+const istKontakt = (el) => {
+  if (!(el instanceof HTMLInputElement) || el.disabled || el.readOnly || !['text', 'email', 'tel'].includes(el.type) || !zuSehen(el)) return false;
+  const v = vorgabe(el);
+  const w = [el.name, el.id, el.placeholder, el.getAttribute('aria-label'), ...[...(el.labels ?? [])].map((l) => l.textContent)].join(' ');
+  if (/one-time-code|\bcc-|username/.test(v) || NIE.test(w) || SUCHE.test(w) || el.getAttribute('role') === 'searchbox') return false;
+  return KONTAKT.test(v) || KONTAKT_WORT.test(w);
+};
+/** Kontaktformular: mindestens zwei solche Felder zusammen. Ein einzelnes (Newsletter, „Ort“ in einer Jobsuche) zählt nicht. */
+function kontaktfeld(el) {
+  if (!istKontakt(el) || el.closest('[role=search]')) return false;
+  const kreis = el.form ?? document;
+  return !kreis.querySelector('input[type=search]') && [...kreis.querySelectorAll('input')].filter(istKontakt).length > 1;
+}
+
+const KARTE_WORT = /karten.?(nummer|nr|inhaber)|card.?(number|no\b|holder|name)|cardnumber|\bcvc\b|\bcvv2?\b|\bcsc\b|prüfziffer|prüfnummer|gültig bis|ablaufdatum|expir|security.?code/i;
+const istKarte = (el) => el instanceof HTMLInputElement && !el.disabled && !el.readOnly && ['text', 'tel', 'password'].includes(el.type) && zuSehen(el)
+  && (/\bcc-/.test(vorgabe(el)) || KARTE_WORT.test([el.name, el.id, el.placeholder, el.getAttribute('aria-label'), ...[...(el.labels ?? [])].map((l) => l.textContent)].join(' ')));
+/** Kreditkarte: Die Seite kennzeichnet das Feld selbst, oder Nummer und Ablauf bzw. Prüfziffer stehen zusammen (eine „Kartennummer“ allein kann auch die der Krankenkasse sein). */
+const kartenfeld = (el) => istKarte(el) && (/\bcc-/.test(vorgabe(el)) || [...(el.form ?? document).querySelectorAll('input')].filter(istKarte).length > 1);
+
+const ART = { passwort: anmeldefeld, kontakt: kontaktfeld, karte: kartenfeld };
+const erstes = (art) => {
+  const alle = [...document.querySelectorAll('input')].filter(ART[art]);
+  return alle.find((el) => !el.value) ?? alle[0];
+};
+
+/* „Hier gibt es ein Anmeldefeld“ (oder ein Kontaktformular): für den Knopf am Portal. Viele Seiten bauen ihr Formular erst nach dem Laden auf. */
+let gemeldet = null;
+function melde() {
+  const da = erstes('passwort') ? 'passwort' : erstes('karte') ? 'karte' : erstes('kontakt') ? 'kontakt' : '';
+  if (da !== gemeldet) ipcRenderer.send('anmeldung-da', (gemeldet = da));
+}
+let bald = 0;
+const spaeter = () => { bald ||= setTimeout(() => { bald = 0; melde(); }, 400); };
+addEventListener('DOMContentLoaded', () => {
+  melde();
+  new MutationObserver(spaeter).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'hidden', 'style', 'class'] });
+});
+
+/* K3: beim ersten Klick in ein leeres Feld, je Feld einmal. Nur echte Klicks, nichts, was die Seite selbst auslöst. */
+const schon = new WeakSet();
+const getippt = new WeakSet();
+let letztes = null;
+let stumm = false;
+addEventListener('click', (e) => {
+  const el = e.composedPath()[0];
+  if (!e.isTrusted || !(el instanceof HTMLInputElement) || el.value || schon.has(el)) return;
+  if (anmeldefeld(el)) { schon.add(el); ipcRenderer.send('anmeldefeld', 'passwort'); return; }
+  const art = kartenfeld(el) ? 'karte' : kontaktfeld(el) ? 'kontakt' : '';
+  if (stumm || !art) return;
+  // F-289: Blieb das letzte Fenster ungenutzt (Feld leer oder von Hand getippt), stört es auf dieser Seite nicht weiter.
+  if (letztes && (!letztes.value || getippt.has(letztes))) { stumm = true; return; }
+  schon.add(el);
+  letztes = el;
+  ipcRenderer.send('anmeldefeld', art);
+}, true);
+addEventListener('keydown', (e) => { if (e.isTrusted && e.key.length === 1 && !e.metaKey && !e.ctrlKey) getippt.add(e.composedPath()[0]); }, true);
+
+/* Knopf am Portal: Steht der Cursor noch in keinem Feld, kommt er in das erste leere passende. */
+ipcRenderer.on('anmeldefeld-fokus', (_e, art) => {
+  const a = document.activeElement;
+  const drin = a instanceof HTMLInputElement || a instanceof HTMLIFrameElement;
+  const el = drin ? a : erstes(art);
+  if (el && !drin) { el.focus(); schon.add(el); }
+  ipcRenderer.send('anmeldefeld-bereit', !!el);
+});

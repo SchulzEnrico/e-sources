@@ -1100,7 +1100,7 @@ export function Overview(p: OverviewProps) {
             );
           })()}
         {namedOn && p.dispatch && p.onNamedPortal ? (
-          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} onCase={(id) => p.onCase?.(id)} win={p.win} say={setSaid} />
+          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} onCase={(id) => p.onCase?.(id)} win={p.win} call={p.layoutOps?.caseCall} say={setSaid} />
         ) : decisions && p.dispatch ? (
           <Decisions ws={p.ws} dispatch={p.dispatch} say={setSaid} open={p.openDecision} />
         ) : feedback && p.dispatch ? (

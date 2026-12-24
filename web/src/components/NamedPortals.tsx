@@ -6,7 +6,7 @@ import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { groups } from '../workspace/bookmarks';
 import { opensOutside } from '../workspace/sourceOpen';
 import * as SS from '../workspace/portalSets';
-import { casesOfSet, setsOfCase } from '../workspace/caseSets';
+import { type CaseCall, casesOfSet, setsOfCase } from '../workspace/caseSets';
 import { CASE_SET_TEXT as ST, CATEGORY_TEXT, NAMED_TEXT as T } from '../workspace/terms';
 import type { PortalSet, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
@@ -17,7 +17,7 @@ import { FoldButton, useFold } from './Fold';
 import { Icon } from './Icon';
 import { SiteIcon, useDisplay } from './SiteIcon';
 
-export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; deskName: (win: string) => string; onOpen: (id: string) => void; /** A504 (S9): Case mit allen seinen Portalen aufrufen */ onCase: (id: string) => void; win: string; say: (t: string) => void }) {
+export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; deskName: (win: string) => string; onOpen: (id: string) => void; /** A504 (S9): Case mit allen seinen Portalen aufrufen */ onCase: (id: string) => void; win: string; call?: () => CaseCall; say: (t: string) => void }) {
   const { ws } = p; const [dialog, setDialog] = useState(false); const sets = ws.portalSets ?? []; const top = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(''); const [pick, setPick] = useState<string | null>(null);
   const [gone, setGone] = useState<{ set: PortalSet; at: number } | null>(null);
@@ -48,7 +48,7 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
           </li>
         ); })}</ul>}
       </section>
-      {dialog && <CasesDialog ws={ws} dispatch={p.dispatch} say={p.say} win={p.win} onClose={() => setDialog(false)} />}
+      {dialog && <CasesDialog ws={ws} dispatch={p.dispatch} say={p.say} win={p.win} call={p.call} onClose={() => setDialog(false)} />}
       {!sets.length && <p className="overview__empty">{T.empty}</p>}
       <div className="sset__list">
         {sets.map((s, i) => (

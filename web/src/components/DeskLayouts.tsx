@@ -25,7 +25,7 @@ import { ARRANGE_TEXT as AT, DESK_LAYOUT_TEXT as LT, DIALOG_TEXT, NOTES_LAYOUT_T
 import { DialogFoot } from './DialogFoot';
 import type { Workspace } from '../workspace/types';
 import * as Cs from '../workspace/cases';
-import type { Called } from '../workspace/caseSets';
+import type { CaseCall, Called } from '../workspace/caseSets';
 import { CASE_TEXT as CT } from '../workspace/terms';
 import { CasePicker, CasesDialog, Dot, LayoutCases } from './Cases';
 import type { Action } from '../workspace/useWorkspace';
@@ -53,6 +53,8 @@ export interface LayoutOps {
   onResetUndo: () => void;
   /** F-116: Case wählen (App wechselt bei genau einem Layout und sagt es an). */
   onPickCase: (caseId: string | null, layout?: string) => Called;
+  /** A505: Angaben zum Aufrufen benannter Portale auf diesem Desk (für Case-Vorlagen). */
+  caseCall: () => CaseCall;
 }
 
 interface Props {
@@ -754,7 +756,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
       )}
       {/* V88 (BL1): Board-Vorlagen als eigene Gruppe unter den Desk-Layouts – dieselben Werkzeuge an denselben Stellen */}
       <BoardTemplateGroup ws={ws} win={win} dispatch={dispatch} say={say} onNewBoard={onNewBoard} />
-      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={say} onClose={() => setCasesOpen(false)} />}
+      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={say} onClose={() => setCasesOpen(false)} win={win} call={ops.caseCall} />}
       {stdOpen && (
         <StandardLayout
           ws={ws}

@@ -13956,6 +13956,7 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .docdlg__stage + .docdlg__space { margin-top: 4px; }
 
 /* V265 (F-116 Schritt 3): Case-Vorlagen im Dialog „Spaces und Cases“ */
+.cases__tpl .cases__row { flex-wrap: wrap; } .cases__tpl .cases__name { display: block; flex: 1 1 200px; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: none; } /* A505: Namen nie mitten im Wort */
 .cases__tplmeta { color: var(--muted); font-weight: normal; }
 .cases__tplshow { margin: 4px 0 8px 12px; padding: 6px 10px; border-left: 2px solid var(--line); }
 .cases__tplshow ul { margin: 2px 0 6px; padding-left: 18px; }

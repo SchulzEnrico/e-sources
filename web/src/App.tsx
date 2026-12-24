@@ -158,7 +158,7 @@ import { Colors } from './components/Colors';
 import { Closed as ClosedDialog } from './components/Closed';
 import type { LayoutOps } from './components/DeskLayouts';
 import { type DeletedLayout, type LayoutContent, activeLayout, deleteLayout, findLayout, layoutsOf, resetToStandard, standardContent } from './workspace/deskLayouts';
-import { type Called, callCase } from './workspace/caseSets';
+import { type CaseCall, type Called, callCase } from './workspace/caseSets';
 import { CasesDialog, caseSaid } from './components/Cases';
 import { PORTAL_MIN_PX, setStandardRef } from './workspace/device';
 import { FocusRule as FocusRuleDialog } from './components/FocusRule';
@@ -3427,8 +3427,9 @@ function DeskApp(props: DeskProps) {
     return text;
   };
   /** A504 (F-290 S9): Case wählen, dazu seine benannten Portale. Gehören mehrere Layouts dazu, kommen sie mit dem gewählten (`layout`). */
+  const caseCall = (): CaseCall => ({ setup, max: rec, near: shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()))?.id });
   const callCaseHere = (caseId: string | null, layout?: string): Called => {
-    const call = { setup, max: rec, near: shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()))?.id, ...(layout ? { layout } : {}) };
+    const call = { ...caseCall(), ...(layout ? { layout } : {}) };
     const res = callCase(ws, here, caseId, call);
     dispatch({ type: 'casePick', win: here, caseId, call });
     if (res.switched || res.sets.length) setMode({ kind: 'area' });
@@ -3451,6 +3452,7 @@ function DeskApp(props: DeskProps) {
   const layoutOps: LayoutOps = {
     evenCount: screenClass(setup.cls).capacity,
     onPickCase: callCaseHere,
+    caseCall,
     onSwitch: (id) => {
       dispatch({ type: 'layoutSwitch', win: here, id });
       setMode({ kind: 'area' });
@@ -7279,7 +7281,7 @@ function DeskApp(props: DeskProps) {
         />
       )}
       {update.found && !asGuest() && <UpdateNotice onReload={() => window.location.reload()} onLater={update.later} />}
-      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} win={win} />}
+      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} win={win} call={caseCall} />}
       {transferPick && (
         <TransferPick
           ws={ws}

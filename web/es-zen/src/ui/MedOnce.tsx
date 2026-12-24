@@ -24,8 +24,8 @@ import { APPLY, ApplyChanges } from './Apply';
 import { useRenamed } from './Renamed';
 import { Sheet } from './Sheet';
 import { MedAbout } from './MedAbout';
-import { askSame } from '../model/medSame';
 import { SameAsk, SamePart } from './MedSame';
+import { askSame, doseShow, lastKey, lastsOf } from '../model/medSame';
 import * as O from '../model/often';
 import { PinMark, pinSay } from './Often';
 
@@ -284,6 +284,9 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
   const others = useMixUses(props.state, p).filter((u) => u.id !== x?.id);
   const mix = group && !M.NOT_MIXED.includes(group) ? R.mixOf(others, day, { group: group as GroupId, rx }) : null;
   const pick = (r: M.OnceRecent) => { setName(r.name); const w = M.mergeStr([], r.str); setWirks(w); setStr(w.length ? '' : r.str ?? ''); setLoose(!w.length && !!r.str?.trim()); setDose(r.dose ?? ''); setRx(!!r.rx); };
+  /** A505: dasselbe Mittel, wie es schon genommen wurde. Antippen setzt Stärke und Menge, die Namen der Wirkstoffe bleiben */
+  const lasts = useMemo(() => (group && name.trim() ? lastsOf(p, { name: name.trim(), group, str: strNow }, x) : []), [group, name, strNow, x, p.meds, p.habits]); // eslint-disable-line react-hooks/exhaustive-deps
+  const again = (l: { str: string; dose: string }) => { if (lastKey(l.str, '') !== lastKey(strNow, '')) { const w = M.mergeStr(wirks.map(({ menge: _, unit: __, ...r }) => r), l.str); const read = !!M.strOfWirks(w); setWirks(w); setStr(read ? '' : l.str); setLoose(!read && !!l.str); } setDose(l.dose); };
   const undo = () => { if (group) edit(p.id, (y) => M.showOnceRecent(y, group, gone)); setGone(''); };
   const save = () => {
     if (done) return; if (!group) { setMiss(true); setArtOpen(true); window.setTimeout(() => document.querySelector<HTMLElement>('[data-fb="Art des Mittels"] button')?.focus(), 0); return; }
@@ -307,8 +310,12 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
       </details>
       <ArtHint group={group} />
       {miss && <p className="err" role="alert">Bitte zuerst die Art wählen. Mehr braucht es nicht, alles Weitere ist freiwillig.</p>}
-      {recent.length > 0 && <fieldset className="chips habit__recent" data-fb="Zuletzt genommen"><legend>Zuletzt genommen: antippen übernimmt Name, Stärke und Menge</legend>
-        {recent.map((r, i) => { const t = M.onceTitle(r); const on = name.trim() === r.name && strNow === (r.str ?? ''); return <span key={t} className="recent__item"><button type="button" className={i ? 'chip' : 'chip is-last'} aria-pressed={on} onClick={() => pick(r)}>{tileTitle(r)}{r.dose ? <small>{/^[\d.,]+$/.test(r.dose) ? `Menge ${r.dose}` : r.dose}</small> : null}{!i && <small className="is-last__say">zuletzt</small>}</button><button type="button" className="recent__drop" aria-label={`„${t}“ aus „Zuletzt genommen“ entfernen`} title="Aus der Auswahl entfernen – deine Einträge bleiben" onClick={() => { if (group) edit(p.id, (y) => M.hideOnceRecent(y, group, t)); setGone(t); window.clearTimeout(goneT.current); goneT.current = window.setTimeout(() => setGone(''), 2000); }}><Icon name="close" size={14} /></button></span>; })}
+      {lasts.length > 0 && <fieldset className="chips once__last" data-fb="Letztes Mal"><legend>{name.trim()}, wie zuletzt: antippen übernimmt Stärke und Menge</legend>
+        <div className="mixes">{lasts.map((l, i) => <button key={lastKey(l.str, l.dose)} type="button" className={`chip mixes__it${i ? '' : ' is-last'}`} aria-pressed={lastKey(l.str, l.dose) === lastKey(strNow, dose)} onClick={() => again(l)}><span>{!i && <small>Letztes Mal</small>}{[l.str.replace(/ /g, '\u00a0'), doseShow(l.dose).replace(/^Menge /, 'Menge\u00a0')].filter(Boolean).join(' · ')}<small>{D.dayLower(l.day, props.today)}</small></span></button>)}</div>
+      </fieldset>}
+      {/* A505: Steht das Mittel durch Kachel oder Plan fest, sind andere Mittel hier fehl am Platz */}
+      {!forTile && !forPlan && recent.length > 0 && <fieldset className="chips habit__recent" data-fb="Zuletzt genommen"><legend>Zuletzt genommen: antippen übernimmt Name, Stärke und Menge</legend>
+        {recent.map((r) => { const t = M.onceTitle(r); const on = name.trim() === r.name && strNow === (r.str ?? ''); return <span key={t} className="recent__item"><button type="button" className="chip" aria-pressed={on} onClick={() => pick(r)}>{tileTitle(r)}{r.dose ? <small>{/^[\d.,]+$/.test(r.dose) ? `Menge ${r.dose}` : r.dose}</small> : null}</button><button type="button" className="recent__drop" aria-label={`„${t}“ aus „Zuletzt genommen“ entfernen`} title="Aus der Auswahl entfernen – deine Einträge bleiben" onClick={() => { if (group) edit(p.id, (y) => M.hideOnceRecent(y, group, t)); setGone(t); window.clearTimeout(goneT.current); goneT.current = window.setTimeout(() => setGone(''), 2000); }}><Icon name="close" size={14} /></button></span>; })}
         {goneNote}
       </fieldset>}
       {recent.length === 0 && goneNote}

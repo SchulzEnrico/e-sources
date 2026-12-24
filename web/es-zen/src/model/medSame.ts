@@ -105,6 +105,27 @@ export function namesOf(p: P): Named[] {
   return [...m].map(([key, l]) => ({ key, name: nameOf(l), group: l.at(-1)!.group, days: [...new Set(l.map((x) => x.day))].sort() })).sort((a, b) => b.days.at(-1)!.localeCompare(a.days.at(-1)!) || a.name.localeCompare(b.name, 'de'));
 }
 
+/** A505: Stärke und Menge, wie dasselbe Mittel schon genommen wurde */
+export interface Last { str: string; dose: string; day: string }
+/**
+ * A505 (Enrico 24.12. 19:01 „nicht das letzte was ich eingenommen habe aus allen, sondern das letzte mal des selben Medikaments in seiner
+ * Menge, Dosirung“): Stärken und Mengen dieses Mittels, das letzte Mal zuerst, jede Verbindung einmal – aus einmal Genommenem und dem Plan,
+ * auch unter einem Namen, der dazugehört (`same`). Ohne Namen und ohne jede Angabe nichts. `before`: beim Ändern nur, was davor war.
+ */
+export function lastsOf(p: P, x: { name: string; group: string; str?: string }, before?: { day: string; time: string }, max = 5): Last[] {
+  const own = nameKey(x.name, x.group, x.str); if (own.startsWith('~') || !medsOk(p as never)) return [];
+  const same = samesOf(p); const goal = goalOf(same, own).key; const at = (y: { day: string; time: string }) => y.day + (y.time || '99'); const seen = new Set<string>(); const out: Last[] = [];
+  const mine = dosesOf(p).reverse().filter((y) => goalOf(same, y.key).key === goal && !(before && at(y) >= at(before)));
+  // „400“ ist „400 mg“, wenn es genau eine Stärke mit dieser Zahl gibt (wie im Bericht)
+  const full = new Map<string, string>(); for (const s of strsOf(mine)) for (const y of s.l) full.set(strKey(y.str), s.str);
+  for (const y of mine) {
+    const str = strShow(full.get(strKey(y.str)) ?? y.str); const dose = plain(y.dose); const k = lastKey(str, dose); if ((!str && !dose) || seen.has(k)) continue;
+    seen.add(k); out.push({ str, dose, day: y.day }); if (out.length >= max) break;
+  }
+  return out;
+}
+export const lastKey = (str: string, dose: string): string => `${strKey(str)}|${plain(dose).toLocaleLowerCase('de')}`;
+
 // ---------------------------------------------------------------- Bericht
 const nDays = (n: number): string => `${n} ${n === 1 ? 'Tag' : 'Tagen'}`;
 /** Eine bloße Zahl als Menge ist sonst nicht zu lesen */

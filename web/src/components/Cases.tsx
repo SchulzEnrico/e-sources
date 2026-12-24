@@ -10,7 +10,7 @@ import * as Cs from '../workspace/cases';
 import type { DeskLayout } from '../workspace/deskLayouts';
 import { activeLayout } from '../workspace/deskLayouts';
 import { newId } from '../workspace/workspace';
-import { type Called, setsOfCase } from '../workspace/caseSets';
+import { type CaseCall, type Called, setsOfCase } from '../workspace/caseSets';
 import { AFTER_WORK_TEXT as AT, CASE_SET_TEXT as ST, CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
 import * as AW from '../workspace/afterWork';
 import * as CTpl from '../workspace/caseTemplates';
@@ -169,7 +169,7 @@ function RemoveButton({ name, ask, onRemove }: { name: string; ask: string; onRe
   );
 }
 
-export function CasesDialog({ ws, dispatch, say, onClose, win = '' }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void; /** V265: Desk, auf dem Vorlagen angelegt werden */ win?: string }) {
+export function CasesDialog({ ws, dispatch, say, onClose, win = '', call }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void; /** V265: Desk, auf dem Vorlagen angelegt werden */ win?: string; /** A505: damit eine Vorlage ihre benannten Portale gleich aufruft */ call?: () => CaseCall }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [start] = useState(() => Cs.snapCases(ws));
   const [undo, setUndo] = useState<{ snap: Cs.CasesSnap; name: string } | null>(null);
@@ -340,7 +340,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '' }: { ws: Work
           );
         })}
         {spaces.length > 0 && <AfterWorkPart ws={ws} dispatch={dispatch} say={say} />}
-        <TemplatesPart ws={ws} dispatch={dispatch} say={say} win={win} />
+        <TemplatesPart ws={ws} dispatch={dispatch} say={say} win={win} call={call} />
         <section className="cases__space cases__space--new" aria-label={CT.newSpace}>
           <AddForm label={CT.newSpace} hint={CT.newSpaceHint} disabled={spaces.length >= Cs.SPACE_MAX ? CT.fullSpaces(Cs.SPACE_MAX) : undefined} onAdd={addSpace} />
         </section>
@@ -620,7 +620,7 @@ const TPL_SAVE = 'esource:casetplsave';
  * V265 (F-116 Schritt 3, FS9/FS10): Case-Vorlagen – eigene (V1, „Als Vorlage“ am Case) und mitgelieferte (V2).
  * Inhalt vor dem Anlegen zeigen; Anlegen auf dem Desk, aus dem der Dialog geöffnet wurde; Meldungen mit Rückgängig am Ort.
  */
-function TemplatesPart({ ws, dispatch, say, win }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; win: string }) {
+function TemplatesPart({ ws, dispatch, say, win, call }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; win: string; call?: () => CaseCall }) {
   const [open, setOpen] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; undo?: Workspace; focus?: string; act?: { label: string; run: () => void } } | null>(null);
   const box = useRef<HTMLElement>(null);
@@ -634,11 +634,11 @@ function TemplatesPart({ ws, dispatch, say, win }: { ws: Workspace; dispatch: (a
   /** Case als Vorlage speichern; `before` = Stand für „Rückgängig“ (falls vorher noch ein Layout zugeordnet wurde). */
   const saveCase = (w: Workspace, id: string, name: string, before: Workspace) => {
     const t = CTpl.templateFromCase(w, id, name, newId);
-    if (!t || !t.layouts.length) return false;
+    if (!t || !CTpl.hasContent(t)) return false;
     const next = CTpl.saveTemplate(w, t);
     if (!next) return tell(TT.full(CTpl.TEMPLATE_MAX)), true;
     dispatch({ type: 'replace', ws: next });
-    tell(TT.saved(t.name, t.layouts.length), before);
+    tell(TT.saved(t.name, t.layouts.length, t.sets?.length ?? 0), before);
     box.current?.scrollIntoView({ block: 'nearest' });
     return true;
   };
@@ -662,11 +662,11 @@ function TemplatesPart({ ws, dispatch, say, win }: { ws: Workspace; dispatch: (a
     return () => window.removeEventListener(TPL_SAVE, on);
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const apply = (t: CTpl.CaseTemplate) => {
-    const r = CTpl.applyTemplate(ws, t, win, newId);
+    const r = CTpl.applyTemplate(ws, t, win, newId, undefined, call?.());
     if (!r) return tell(TT.cannot);
     dispatch({ type: 'replace', ws: r.ws });
     const name = Cs.casesOf(r.ws).find((x) => x.id === r.caseId)?.name ?? t.name;
-    tell(TT.applied(name, deskName, r.skipped.filter((x) => x !== 'group'), r.skipped.includes('group')), ws);
+    tell(TT.applied(name, deskName, r.skipped.filter((x) => x !== 'group'), r.skipped.includes('group'), { all: r.sets, fresh: r.newSets, away: r.away }), ws);
   };
   const remove = (t: CTpl.CaseTemplate) => {
     dispatch({ type: 'replace', ws: CTpl.removeTemplate(ws, t.id) });
@@ -733,6 +733,19 @@ function TemplatesPart({ ws, dispatch, say, win }: { ws: Workspace; dispatch: (a
                       </ul>
                     </div>
                   ))}
+                  {pv.sets.length > 0 && (
+                    <div className="cases__tpllayout">
+                      <span className="cases__tplhead">{TT.setsLine(pv.sets.length)}</span>
+                      <ul>
+                        {pv.sets.map((s) => (
+                          <li key={s.name}>
+                            {s.name}
+                            <span className="cases__tplurl">{s.urls.length ? ` – ${s.urls.join(', ')}` : ` – ${TT.noPages}`}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <p className="help__text cases__tplnot">{TT.notIncluded}</p>
                 </div>
               )}

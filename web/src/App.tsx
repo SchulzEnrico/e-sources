@@ -1,3 +1,5 @@
+import { panelsOfSet, planOpen, setOf } from './workspace/portalSets';
+import { NAMED_TEXT } from './workspace/terms';
 import { isSeat, keepsDetails, keepsPasswords, showsPages, signOutPages, whenBarred, whenDetails } from './workspace/webPage';
 import { PasswordsDialog } from './components/Passwords';
 import { MyDetailsDialog } from './components/MyDetails';
@@ -4347,6 +4349,22 @@ function DeskApp(props: DeskProps) {
     holdProjectLink(t);
     window.dispatchEvent(new CustomEvent(STEER_EVENT));
   };
+  /** A503 (F-290, S3): benanntes Portal aufrufen – gezeigt wird es, sobald es da ist */
+  const [setCall, setSetCall] = useState<string | null>(null);
+  const callPortal = (id: string) => {
+    const plan = planOpen(ws, id, win); const name = setOf(ws, id)?.name ?? '';
+    setOverview(false);
+    toSources(); // aus dem Notes & Docs Desk zurück zu den Portalen
+    dispatch({ type: 'portalSetOpen', setup, id, max: rec, near: shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()))?.id });
+    notify(NAMED_TEXT.opened(name, plan.missing.length, plan.live.length > 0, plan.out), 2000);
+    setSetCall(id);
+  };
+  useEffect(() => {
+    if (!setCall) return;
+    const at = panelsOfSet(ws, setCall, win)[0] ?? panelsOfSet(ws, setCall)[0];
+    setSetCall(null);
+    if (at) showPanel(at.id);
+  }, [setCall]); // eslint-disable-line react-hooks/exhaustive-deps
   const showPanel = (id: string, tabId?: string) => {
     // F-27: Liegt das Panel in einem anderen Fenster, holt jenes es nach vorn.
     const other = ws.panels.find((x) => x.id === id && (x.win ?? '') !== win);
@@ -7411,6 +7429,7 @@ function DeskApp(props: DeskProps) {
           win={win}
           open={windows.open}
           onShow={showPanel}
+          onNamedPortal={callPortal}
           onFetch={(id) => fetchHere([id])}
           onFetchAll={(from) => fetchHere(ws.panels.filter((x) => (x.win ?? '') === from).map((x) => x.id))}
           onOpenWindow={(target) => {

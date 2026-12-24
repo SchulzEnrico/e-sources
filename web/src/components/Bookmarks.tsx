@@ -1,4 +1,5 @@
 import { SourceNotes, noteName, openNote, setDragUrl } from './SourceChips';
+import { FoldButton, useFold } from './Fold';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { LibraryWheel, NoteLibrary, notesOfPanel, useLibMode } from './LibraryNotes';
@@ -384,6 +385,7 @@ export function CollectionDrawer(props: {
   const [catSaid, setCatSaid] = useState('');
   const total = list.reduce((n, g) => n + g.items.length, 0);
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
+  const fold = useFold(!!query.trim() || !!fromIds); // A503: eine lange Kategorie schiebt die anderen nicht mehr aus dem Bild
   const togglePick = (id: string) => setPicked((old) => togglePicked(old, id));
   // V97 (L1–L4): Library-Rad „Sources · Notizen“ – Wahl je Portal gemerkt
   const [libMode, setLibModeRaw] = useLibMode(panelId);
@@ -622,7 +624,7 @@ export function CollectionDrawer(props: {
             </div>
             <CatPick name={g.category?.name ?? CATEGORY_TEXT.none} ids={g.items.map((b) => b.id)} picked={picked} setPicked={setPicked} />
             <ul className="bm-list">
-              {g.items.map((b) => {
+              {fold.cut(key, g.items).map((b) => {
                 const mine = b.panels.includes(panelId);
                 return (
                   <li
@@ -682,6 +684,7 @@ export function CollectionDrawer(props: {
               })}
               {g.items.length === 0 && <li className="bm-empty">{LIB_TEXT.emptyCategory}</li>}
             </ul>
+            <FoldButton fold={fold} id={key} name={g.category?.name ?? CATEGORY_TEXT.none} ids={g.items.map((b) => b.id)} picked={picked} />
           </section>
         );
       })}

@@ -13,6 +13,8 @@ describe('A453 Räder in langen Fenstern', () => {
     for (const n of ['Aims', 'Energy', 'Books']) expect(of(n)).toContain('{GUARD_HINT}');
   });
   it('kurze Eintragsfenster bleiben ohne Sperre – dort ist das Rad die Eingabe selbst', () => {
-    for (const n of ['EntrySheet', 'WeightSheet', 'Body', 'Habits']) expect(of(n)).not.toMatch(/<Wheel guard/);
+    for (const n of ['WeightSheet', 'Body', 'Habits']) expect(of(n)).not.toMatch(/<Wheel guard/);
+    // A503: Die Frage am Morgen ist lang, und ihre Zeiten stehen schon fest – nur dort gesperrt
+    expect(count(of('EntrySheet'), /<Wheel guard=\{props\.guard\}/g)).toBe(2); expect(count(of('EntrySheet'), /<Clock guard=\{!!night\}/g)).toBe(2); expect(of('EntrySheet')).not.toMatch(/<Wheel guard /);
   });
 });

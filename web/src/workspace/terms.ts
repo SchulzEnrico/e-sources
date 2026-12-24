@@ -7340,6 +7340,52 @@ export const TIME_TEXT = {
   estAdopted: (h: string) => `Plan-Aufwand auf ${h} gesetzt – Quelle steht im Text.`,
 } as const;
 
+/** A503 (F-35): lange Kategorien auf- und zuklappen */
+export const FOLD_TEXT = {
+  more: (n: number) => `Alle ${n} zeigen`,
+  moreOf: (name: string, n: number) => `Alle ${n} in „${name}“ zeigen`,
+  less: 'Weniger zeigen',
+  lessOf: (name: string) => `In „${name}“ weniger zeigen`,
+  picked: (n: number) => `${n} davon verdeckt gewählt`,
+};
+
+/** A503 (F-290): Ansicht „Benannte Portale“ im Cockpit */
+export const NAMED_TEXT = {
+  mode: 'Benannte Portale',
+  modeOn: 'Benannte Portale: alle Portale mit eigenem Namen und die Seiten, die darin aufgehen.',
+  intro: 'Jedes Portal mit eigenem Namen steht hier mit seinen Seiten. „Aufrufen“ öffnet alle als Tabs. Seiten, die du später in diesem Portal öffnest, merkt es sich.',
+  newLabel: 'Neues benanntes Portal',
+  newHint: 'z. B. Jobsuche',
+  add: 'Anlegen',
+  added: (n: string) => `„${n}“ angelegt. Ordne jetzt Lesezeichen zu.`,
+  taken: 'Diesen Namen gibt es schon.',
+  empty: 'Noch kein Portal mit eigenem Namen. Leg oben eins an oder gib einem Portal auf dem Desk einen Namen.',
+  card: (n: string, k: number) => `Portal „${n}“, ${k} ${k === 1 ? 'Seite' : 'Seiten'}`,
+  pages: (k: number) => `${k} ${k === 1 ? 'Seite' : 'Seiten'}`,
+  pagesOf: (n: string) => `Seiten in „${n}“`,
+  on: (desks: string) => `Liegt auf: ${desks}`,
+  off: 'Liegt auf keinem Desk',
+  open: 'Aufrufen',
+  assign: 'Lesezeichen zuordnen\u00a0…',
+  assignTo: (n: string) => `Lesezeichen zu „${n}“ zuordnen`,
+  done: 'Fertig',
+  find: 'Lesezeichen suchen',
+  none: 'Kein Lesezeichen gefunden.',
+  noSources: 'Die Library ist noch leer. Speichere zuerst eine Seite als Lesezeichen.',
+  noPages: 'Noch keine Seiten zugeordnet.',
+  seen: 'gemerkt',
+  seenHint: 'Diese Seite war in diesem Portal offen und geht künftig mit auf. Mit dem X nimmst du sie heraus.',
+  out: 'nur außerhalb',
+  outHint: 'Diese Seite lässt sich nicht in einem Portal zeigen. „Aufrufen“ lässt sie aus.',
+  drop: (t: string) => `„${t}“ aus diesem Portal nehmen`,
+  dropped: (t: string) => `„${t}“ geht hier nicht mehr mit auf.`,
+  colorOf: (n: string) => `Farbe von „${n}“`,
+  remove: (n: string) => `„${n}“ aus der Übersicht löschen, offene Portale bleiben`,
+  deleted: (n: string) => `„${n}“ gelöscht. Offene Portale bleiben.`,
+  undo: 'Rückgängig',
+  opened: (n: string, k: number, live: boolean, out: number) => `„${n}“: ${k ? `${k} ${k === 1 ? 'Seite' : 'Seiten'} geöffnet` : live ? 'alles schon offen' : 'geöffnet, noch ohne Seiten'}${out ? `, ${out} nur außerhalb` : ''}`,
+};
+
 /** F-35 (V199): Gesamtübersicht der Sources im Cockpit „Library“ (Nachfolger der Sitemap). */
 export const SOURCE_MAP_TEXT = {
   summary: (cats: number, total: number, open: number) => `${cats} ${cats === 1 ? 'Kategorie' : 'Kategorien'} · ${total} ${total === 1 ? 'Source' : 'Sources'} · davon ${open} gerade in einem Portal`,

@@ -19,6 +19,7 @@ import { CONSENT, type Habit, type HabitSet, cleanHabits, cleanSet, takeHabits }
 import { type Extra, cleanExtra, sumExtras } from './extras';
 import { type Shift, cleanWork, mergeWork } from './work';
 import { type Tips, cleanTips } from './tips';
+import { type Night, cleanNight } from './night';
 import { type TrainArea, cleanTrain, mergeTrain } from './training';
 import { type EnergySet, cleanEnergy, inHalt } from './energy';
 import { type MoveSet, cleanMove } from './move';
@@ -57,7 +58,7 @@ const DATIVE: Record<string, string> = { 'ein kleiner Schuss': 'einem kleinen Sc
 export const partMl = (part: number, total: number | null | undefined): string => (total ? `etwa ${Math.max(5, Math.round((total * part) / 500) * 5)} ml` : '');
 export const addText = (a: Add, total?: number | null): string => (a.part !== undefined ? `${DATIVE[partName(a.part)] ?? partName(a.part).replace(/^ein /, 'einem ')} ${a.name}${total ? ` (${partMl(a.part, total)})` : ''}` : `${a.name} (${qty(a.amount, a.unit ?? '')})`);
 export const addsText = (l: Add[], total?: number | null): string => `mit ${l.map((a) => addText(a, total)).join(' und ')}`;
-export interface Sleep { to: string; up: string; how?: string }
+export interface Sleep { to: string; up: string; how?: string; /** A503: Antworten, mehrere zugleich – der Text steht zusätzlich in `Entry.how` */ was?: string[]; /** so oft zur Toilette */ wc?: number; /** nachts wach (Uhrzeiten aus „Noch Nacht“) */ woke?: string[] }
 export interface Entry {
   id: string; day: string; cat: Cat; name: string; unit: string; amount: number | null; time: string;
   /** Tageszeit in Worten statt Uhrzeit (aus dem Prototyp) und ihre Sortierung */
@@ -122,6 +123,8 @@ export interface Profile {
   train?: TrainArea;
   /** A392 (Doc A390 E1–E12): Energieziel – Anzeige, eigenes Ziel, Schwangerschaft, Ausnahmesituation (energy.ts). Nie in Datei oder Ordner */
   energy?: EnergySet;
+  /** A503: die laufende oder letzte Nacht (night.ts) – im Abgleich ja, nie in einer Datei */
+  night?: Night;
   /** A396 (Stufe 4, Doc A396 B4–B9): Wochenziele, Kräftigen, Strecke, Schlafziel, Serien, Pause (move.ts). Nie in den Ordner */
   move?: MoveSet;
   /** A425 (Doc A424b O1–O12): „Oft genutzt“ – angeheftete und ausgeblendete Kacheln (often.ts). Abgleich und Datei ja, nie in den Ordner, geteilte Kacheln oder Berichte */
@@ -189,6 +192,21 @@ export function lastOf(p: Profile, tile: Pick<Tile, 'name' | 'cat' | 'ref' | 'wa
   let last: Entry | null = null;
   for (const e of p.entries) if (e.cat === tile.cat && (e.ref ? refs.has(e.ref) || (!refs.size && e.name === tile.name) : e.name === tile.name) && e.amount != null && (!last || e.created > last.created)) last = e;
   return last;
+}
+/** Gleiche Kombination: dieselben Zutaten, egal in welcher Reihenfolge und Menge */
+const mixKey = (l: Add[]): string => l.map((a) => (a.ref ?? a.name).toLocaleLowerCase('de')).sort().join('|');
+/** Genau dieselbe Kombination, auch in der Menge – dann ist der Knopf gedrückt */
+export const sameMix = (a: Add[], b: Add[]): boolean => { const k = (l: Add[]) => l.map((x) => [x.ref ?? x.name, x.part ?? '', x.amount ?? '', x.unit ?? ''].join('~')).sort().join('|'); return k(a) === k(b); };
+/**
+ * A503 (Enrico 24.12. 17:59 „die letzte Kombination soll immer angezeigt werden … dann wie gehabt eine Liste von Vorschlägen, wie es schonmal
+ * gemischt wurde“): womit diese Kachel eingetragen wurde, das Neueste zuerst, jede Kombination einmal mit ihrer letzten Menge. Leere Liste = pur.
+ * `but` = der Eintrag, der gerade geändert wird.
+ */
+export function mixesOf(p: Profile, tile: Pick<Tile, 'name' | 'cat' | 'ref' | 'was'>, but?: string, max = 6): Add[][] {
+  const refs = new Set([...(tile.ref ? [tile.ref] : []), ...(tile.was ?? [])]); const seen = new Set<string>(); const out: Add[][] = [];
+  const mine = p.entries.filter((e) => e.id !== but && e.cat === tile.cat && (e.ref ? refs.has(e.ref) || (!refs.size && e.name === tile.name) : e.name === tile.name)).sort((a, b) => b.created - a.created);
+  for (const e of mine) { const l = e.adds ?? []; const k = mixKey(l); if (seen.has(k)) continue; seen.add(k); out.push(l); if (out.length >= max) break; }
+  return out;
 }
 /** A379: Wie viel davon zuletzt unter „Dazu“ oder als Zutat eines Eintrags – Einheit und Menge bzw. Anteil fürs nächste Mal */
 export function lastAdd(p: Profile, ref: string): Add | null {
@@ -473,7 +491,7 @@ export interface ZenFile { app: 'es-zen'; v: 1; saved: string; profile: Profile;
 export const fileOf = (s: State, p: Profile, at = new Date()): ZenFile => {
   const refs = new Set([...p.tiles.map((t) => t.ref), ...p.entries.map((e) => e.ref), ...p.entries.flatMap((e) => [...(e.adds ?? []), ...(e.dish?.parts ?? [])].map((a) => a.ref))]);
   for (const f of s.foods) if (refs.has(f.id)) for (const a of f.dish?.parts ?? []) refs.add(a.ref); // Zutaten müssen mit, sonst fehlen drüben die Werte
-  return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: { ...p, post: undefined, friends: undefined }, foods: s.foods.filter((f) => refs.has(f.id)) };
+  return { app: 'es-zen', v: 1, saved: at.toISOString(), profile: { ...p, post: undefined, friends: undefined, night: undefined }, foods: s.foods.filter((f) => refs.has(f.id)) };
 };
 export const fileName = (p: Profile, at = new Date()): string => `ES-zen_${p.name.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'Profil'}_${dayKey(at)}.json`;
 
@@ -485,6 +503,8 @@ const isTime = (x: unknown): x is string => typeof x === 'string' && /^([01]\d|2
 
 const cleanAdds = (x: unknown): Add[] | undefined => { const l = (Array.isArray(x) ? x : []).filter((a) => isObj(a) && str(a.name) && (a.part === undefined ? typeof a.amount === 'number' && str(a.unit) : Number(a.part) > 0 && Number(a.part) < 100)).map((a) => { const { per, ...rest } = a as Add & { per?: unknown }; return (typeof per === 'number' && per > 0 && per <= 10000 ? { ...rest, per } : rest) as Add; }); return l.length ? l : undefined; }; // A420: `per` nur als Zahl über 0
 export const cleanDish = (x: unknown): Dish | undefined => { const parts = isObj(x) ? cleanAdds(x.parts)?.filter((a) => a.part === undefined && a.amount! > 0) : undefined; const n = isObj(x) ? Number(x.makes) : 0; return parts?.length ? { parts, makes: n > 0 && Number.isFinite(n) ? n : 1 } : undefined; };
+/** A503: Antworten zum Schlaf nur als Text, Anzahl nur als Zahl */
+const cleanSleep = (x: Record<string, unknown>): Sleep => { const { was, wc, woke, ...rest } = x; const w = Array.isArray(was) ? was.filter((t): t is string => typeof t === 'string' && !!t.trim()) : []; const k = Array.isArray(woke) ? woke.filter(isTime) : []; const n = Number(wc); return { ...(rest as unknown as Sleep), ...(w.length ? { was: w } : {}), ...(Number.isInteger(n) && n > 1 && n <= 20 ? { wc: n } : {}), ...(k.length ? { woke: k } : {}) }; };
 const cleanKenn = (x: unknown): Kenn => { const k = parseProfile(x); return { color: k?.color ?? 5, ...(k?.hex ? { hex: k.hex } : {}), ...(k?.photo ? { photo: k.photo } : {}) }; };
 /** Profil aus Datei oder Speicher prüfen: Unlesbares fällt weg, nichts stürzt ab */
 export function cleanProfile(x: unknown): Profile | null {
@@ -502,9 +522,9 @@ export function cleanProfile(x: unknown): Profile | null {
     tiles: list(x.tiles).filter((t) => str(t.id) && str(t.name) && CAT_IDS.includes(str(t.cat)) && Array.isArray(t.units) && t.units.length > 0) as unknown as Tile[],
     entries: list(x.entries).filter((e) => str(e.id) && isDay(e.day) && CAT_IDS.includes(str(e.cat)) && str(e.name)
       && (e.sleep === undefined || (isObj(e.sleep) && isTime(e.sleep.to) && isTime(e.sleep.up))))
-      .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
+      .map((e) => ({ ...e, adds: cleanAdds(e.adds), ...(e.dish === undefined ? {} : { dish: cleanDish(e.dish) }), ...(isObj(e.sleep) ? { sleep: cleanSleep(e.sleep) } : {}), per: Number(e.per) > 0 ? Number(e.per) : undefined, unit: str(e.unit), amount: typeof e.amount === 'number' ? e.amount : null, time: isTime(e.time) ? e.time : '', created: Number(e.created) || 0 })) as unknown as Entry[],
     aims: cleanAims(x.aims), soll: cleanSoll(x.soll, habitSet?.ok?.v === CONSENT), vitals: cleanVitals(x.vitals), body: cleanBody(x.body), work: cleanWork(x.work), tips: cleanTips(x.tips), habitSet, habits: cleanHabits(x.habits, habitSet),
-    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), mind: cleanMind(x.mind), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends), train: cleanTrain(x.train), energy: cleanEnergy(x.energy), move: cleanMove(x.move), often: cleanOften(x.often),
+    post: cleanPost(x.post), pin: cleanPin(x.pin), meds: cleanMeds(x.meds), mind: cleanMind(x.mind), praxen: cleanPraxen(x.praxen), rats: cleanRats(x.rats), good: cleanGood(x.good), friends: cleanFriends(x.friends), train: cleanTrain(x.train), energy: cleanEnergy(x.energy), move: cleanMove(x.move), often: cleanOften(x.often), night: cleanNight(x.night),
     off: Array.isArray(x.off) && x.off.length ? [...new Set(x.off.filter((g): g is string => typeof g === 'string' && !!g))].slice(-500) : undefined,
     got: Array.isArray(x.got) ? x.got.filter((g): g is string => typeof g === 'string') : undefined,
     books: cleanBooks(x.books), pages: cleanPages(x.pages), rules: cleanRules(x.rules), view: isObj(x.view) ? (x.view as Profile['view']) : undefined,
@@ -543,7 +563,7 @@ export function loadFile(s: State, f: ZenFile, how: 'add' | 'replace'): State {
   const old = s.profiles.find((p) => p.id === f.profile.id);
   const foods = mergeBy(s.foods, f.foods, (y, x) => age(y) > age(x));
   if (!old) return touch(s, { foods, profiles: [...s.profiles, f.profile], active: f.profile.id });
-  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? { ...takeHabits(f.profile, old, f.profile), post: old.post, friends: old.friends } : p)), active: old.id });
+  if (how === 'replace') return touch(s, { foods, profiles: s.profiles.map((p) => (p.id === old.id ? { ...takeHabits(f.profile, old, f.profile), post: old.post, friends: old.friends, night: old.night } : p)), active: old.id });
   const notes = { ...old.notes };
   for (const [d, t] of Object.entries(f.profile.notes)) {
     const mine = notes[d];

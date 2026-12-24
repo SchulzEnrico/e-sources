@@ -27,6 +27,7 @@ import { PAUSE_CHOICES, SHOWN_CHOICES } from './pause';
 import { ENGINE_DEFAULT, isEngine } from './websearch';
 import { parseProfile } from './profile';
 import { parseDevView } from './dev';
+import { parsePortalSets } from './portalSets';
 import { parseActiveCase, parseCases, parseLayoutCases, parseSpaces } from './cases';
 import { carrySpaces, parseAfterWork, parseDeskSpaces, parseWorkPlan, spaceField } from './afterWork';
 import { type FocusRule, fixRule } from './focus';
@@ -124,6 +125,7 @@ export function parsePanel(v: unknown): PanelMeta | null {
   if (typeof v.ruler === 'boolean') panel.ruler = v.ruler;
   if (v.dev === true) panel.dev = true;
   if (typeof v.areaName === 'string') panel.areaName = v.areaName;
+  if (typeof v.set === 'string') panel.set = v.set; // A503 (F-290)
   if (typeof v.win === 'string' && v.win) panel.win = v.win;
   const tint = parseTint(v.tint);
   if (tint) panel.tint = tint;
@@ -374,6 +376,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     const entry = { id: a.id, name: m ? `Slot ${m[1]}` : a.name };
     return tint ? { ...entry, tint } : entry;
   });
+  const portalSets = parsePortalSets(data.portalSets);
   const nameIds = new Set(areaNames.map((a) => a.id));
   for (const p of panels as PanelMeta[]) if (p.areaName && !nameIds.has(p.areaName)) delete p.areaName;
   // F-27: Panels in unbekannten Fenstern kommen ins Hauptfenster.
@@ -487,6 +490,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     nextNumber: isNum(data.nextNumber) ? (data.nextNumber as number) : panels.length + 1,
     spheres,
     scenarios,
+    ...(portalSets.length ? { portalSets } : {}),
     ...(layoutCases ? { layoutCases } : {}),
     ...(activeCase ? { activeCase } : {}),
     // V209 (F-64): Portal-Gruppen je Desk, hervorgehobene Gruppe (geräteeigen), Art des Zurücktretens

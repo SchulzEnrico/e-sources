@@ -51,7 +51,7 @@ export interface SlotFile {
 
 /** Felder, die nur auf diesem Gerät Sinn ergeben (Desk, Slot-Name, Space, Case, Merker des Entwickler-Modus). */
 function portable(p: PanelMeta): PanelMeta {
-  const { win: _w, areaName: _a, sphere: _s, scenario: _c, devKeep: _k, ...rest } = p;
+  const { win: _w, areaName: _a, set: _l, sphere: _s, scenario: _c, devKeep: _k, ...rest } = p;
   return rest;
 }
 

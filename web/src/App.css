@@ -15177,3 +15177,18 @@ form .mydet__f > :is(input, select) { width: 100%; min-width: 0; min-height: 36p
 .mydet__btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 0; }
 .mydet__btns button { min-height: 34px; padding: 4px 16px; font: inherit; }
 @media (max-width: 520px) { .mydet__f { grid-column: 1 / -1 !important; } }
+
+/* A503 (F-290): Ansicht „Benannte Portale“ im Cockpit */
+.sset__new { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; } .sset__new .srcc__filter-label { flex: 0 1 320px; }
+.sset__say, .sset__at { font-size: 12px; color: var(--muted); } .sset__at { margin: 0; }
+.sset__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: start; }
+.sset__do { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; } .sset__do button { min-height: 32px; }
+.sset__gone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
+.sset__row { cursor: default; } .sset__tag { flex: none; font-size: var(--fs-aside); color: var(--muted); }
+.sset__x { flex: none; display: inline-grid; place-items: center; min-width: 26px; min-height: 26px; padding: 0; }
+.sset__pick { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; padding: 8px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+
+/* A503 (F-35, Enrico 24.12. 18:20): lange Kategorien zugeklappt; aufgeklappt über die ganze Breite in Spalten, damit keine andere aus dem Bild fällt */
+.srcc__groups { grid-auto-flow: dense; align-items: start; }
+.srcc__group.is-wide { grid-column: 1 / -1; } .srcc__group.is-wide .srcc__list { columns: 260px; column-gap: 16px; } .srcc__group.is-wide .srcc__row { break-inside: avoid; }
+.fold { margin-top: 4px; min-height: 28px; font-size: 12px; }

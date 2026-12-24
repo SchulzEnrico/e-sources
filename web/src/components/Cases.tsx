@@ -37,7 +37,7 @@ const escape = (e: KeyboardEvent, run: () => void) => {
   run();
 };
 
-function ColorSelect({ value, label, onPick }: { value?: string; label: string; onPick: (c: string | null) => void }) {
+export function ColorSelect({ value, label, onPick }: { value?: string; label: string; onPick: (c: string | null) => void }) {
   return (
     <label className="cases__color" title={label}>
       <Dot color={value} />
@@ -55,7 +55,7 @@ function ColorSelect({ value, label, onPick }: { value?: string; label: string; 
 }
 
 /** Name mit „Umbenennen“ – Bearbeiten als kleines Formular mit sichtbarem Abschluss (F-191). */
-function NameRow(p: { id: string; name: string; color?: string; heading?: boolean; onRename: (name: string) => void; children?: ReactNode }) {
+export function NameRow(p: { id: string; name: string; color?: string; heading?: boolean; onRename: (name: string) => void; children?: ReactNode }) {
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState(p.name);
   const btn = useRef<HTMLButtonElement>(null);

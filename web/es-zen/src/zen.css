@@ -1034,3 +1034,20 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 :root[data-kb] .sheet [data-kb-go] { position: sticky; bottom: 0; z-index: 4; box-shadow: var(--main-lift), 0 0 0 100vmax var(--neu-bottom); clip-path: inset(-10px -20px -14px); } /* deckend wie die Fußleiste, nichts scheint darunter durch */
 :root[data-kb] :is(.totop, .runpill) { display: none; } :root[data-kb] .ttimer { bottom: calc(var(--kb-h) + 8px); }
 @media (min-width: 601px) { :root[data-kb] .sheet[open]:not(.sheet--side) { align-items: center; } :root[data-kb] .sheet--side[open] { margin-right: 0; } }
+
+/* A503 (F-282): Nacht – „Zu Bett gegangen“, Frage am Morgen, Antworten zum Schlaf */
+.night { margin: 8px 12px 12px; } .night--ask .btn { margin-top: 0; }
+.night:not(.night--ask) { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--well-b, transparent); box-shadow: var(--pressed); }
+.night__say { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; } .night__say .icon { flex: none; color: var(--accent-ink); }
+.night__go { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+.slept { margin-top: 14px; } .slept h3 { margin: 0; font-size: 17px; }
+.chips--even > .slept__at { grid-column: 1 / -1; margin: 0 0 4px; } .slept__wc { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; } .slept__wc b { min-width: 34px; text-align: center; }
+.slept__own { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .slept__own .btn { min-height: 48px; }
+/* A503 (Enrico 24.12. 17:59): zuletzt Genommenes und die letzte Kombination orange – fest, nicht die Akzentfarbe (bei Silber war es nicht zu sehen) */
+.chip.is-last { box-shadow: var(--key-lift), 0 0 0 2px var(--train); } .chip.is-last[aria-pressed='true'] { box-shadow: var(--pressed), 0 0 0 3px var(--train) !important; }
+.chip.is-last small { color: var(--train); font-weight: 700; }
+.mixes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.mixes__it { position: relative; justify-content: center; text-align: center; min-height: 48px; } 
+.mixes__it[aria-pressed='true']:not(.is-last) { box-shadow: var(--pressed), 0 0 0 2px color-mix(in srgb, var(--text) 70%, transparent) !important; } /* pur nie orange, auch bei oranger Akzentfarbe */
+.mixes__it small { display: block; font-size: 13px; }
+.chips.habit__recent > .recent__item > .chip { flex-direction: column; gap: 0; overflow-wrap: normal; word-break: normal; } .chips.habit__recent .chip small { display: block; font-size: 13px; }

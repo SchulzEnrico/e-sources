@@ -14,6 +14,7 @@ import { type ColorsSnap, type DesignSnap, restoreColors, restoreDesign } from '
 import { setPause, setPauseShown, setSourcesKeep, toggleKeep, toggleKeepTab } from './pause';
 import { setEngine } from './websearch';
 import { openInNewSlot } from './send';
+import * as SS from './portalSets';
 import { useEffect, useReducer, useRef } from 'react';
 import * as LU from './layoutUndo';
 import type { Lines, Orientation, ScreenClassId, ScreenSetup } from './screen';
@@ -158,6 +159,9 @@ export type Action =
   | ({ type: 'stackStep'; area: string; step: number } & S)
   /** F-128: Area umbenennen; Stapel ohne Namen benennen. */
   | ({ type: 'renameArea'; area: string; name: string } & S)
+  // A503 (F-290): benannte Portale
+  | ({ type: 'portalSetOpen'; id: string; near?: string; max: number } & S)
+  | { type: 'portalSet'; edit: SS.SetEdit }
   | ({ type: 'ensureAreas' } & S)
   | { type: 'setLines'; cls: ScreenClassId; orientation: Orientation; lines: Lines }
   /** F-30 bis F-32: Lesezeichen und Kategorien. */
@@ -691,7 +695,7 @@ export function reducer(ws: Workspace, a: Action): Workspace {
   // V328: gelöschte Prüfpunkte am Stand vermerken – nur bei Bedienung, nie beim Abgleich oder Laden eines Stands
   // F-278 (V333, Bauplan 1): Änderungszeit je Eintrag und Feld, Löschvermerke – nur bei Bedienung
   if (GONE_SKIP.has(a.type)) return kept;
-  const marked = PL.markPruefGone(ws, kept);
+  const marked = PL.markPruefGone(ws, SS.trackPortals(ws, kept)); // A503 (F-290): benannte Portale merken sich ihre Seiten
   return RR.carryRun(marked, stampChanges(ws, marked, Date.now())); // die Spur eines Knopf-/Regel-Laufs hängt am Stand
 }
 /** V328: Aktionen, die einen ganzen Stand übernehmen – dort fehlende Prüfpunkte sind nicht gelöscht. */
@@ -1430,6 +1434,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return W.stepStack(ws, a.setup, a.area, a.step);
     case 'renameArea':
       return W.renameArea(ws, a.setup, a.area, a.name);
+    case 'portalSetOpen':
+      return SS.openSet(ws, a.setup, a.id, a.max, a.near);
+    case 'portalSet':
+      return SS.editSet(ws, a.edit);
     case 'ensureAreas':
       return W.ensureAreaNames(ws, a.setup);
     case 'setLines':

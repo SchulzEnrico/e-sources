@@ -26,7 +26,7 @@ export function Weighed(props: { a: Pick<D.Add, 'per'>; unit: string; label: str
   );
 }
 interface Opt { name: string; ref: string; cat: Cat; units: string[]; group: string; own?: boolean; /** A419: aus dem BLS 4.0 */ bls?: true }
-export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; onChange: (a: D.Add[]) => void; onPhoto?: (cat: 'essen' | 'trinken') => void; /** Zutaten eines Gerichts (A369): Überschrift dazu, alles in eigener Menge, keine Gerichte darin */ dish?: string; /** die letzte Zutat bleibt */ keepOne?: boolean; /** eben neu angelegtes Produkt: Menge gleich einstellen */ fresh?: string; /** ganze Menge in ml */ total?: number | null; /** beim Öffnen schon aufgeklappt, z. B. der vorgeschlagene Anteil */ ask?: boolean; /** Übernehmen speichert gleich mit (beim Ändern) */ onTake?: () => void; numbers?: boolean }) {
+export function AddsEdit(props: { /** A503: frühere Kombinationen dieser Kachel, die letzte zuerst; leere Liste = pur */ mixes?: D.Add[][]; state: D.State; tile: D.Tile; adds: D.Add[]; onChange: (a: D.Add[]) => void; onPhoto?: (cat: 'essen' | 'trinken') => void; /** Zutaten eines Gerichts (A369): Überschrift dazu, alles in eigener Menge, keine Gerichte darin */ dish?: string; /** die letzte Zutat bleibt */ keepOne?: boolean; /** eben neu angelegtes Produkt: Menge gleich einstellen */ fresh?: string; /** ganze Menge in ml */ total?: number | null; /** beim Öffnen schon aufgeklappt, z. B. der vorgeschlagene Anteil */ ask?: boolean; /** Übernehmen speichert gleich mit (beim Ändern) */ onTake?: () => void; numbers?: boolean }) {
   const { adds, tile } = props;
   const mix = tile.cat === 'trinken' && !props.dish; // nur „Dazu“ beim Getränk rechnet in Anteilen
   const box = useRef<HTMLFieldSetElement>(null);
@@ -46,7 +46,7 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
   // eigene Produkte derselben Art zuerst (z. B. deine Hafermilch), dann übliche
   // Gericht: zuerst, was du ohnehin als Kachel hast
   const tiles: Opt[] = !props.dish ? [] : (D.activeProfile(props.state)?.tiles ?? []).filter((t) => t.ref !== tile.ref && (t.cat === 'essen' || (t.cat === 'trinken' && tile.cat === 'trinken'))).flatMap((t) => { const p = poolById(t.ref); return p ? pool([p]) : own.filter((o) => o.ref === t.ref); });
-  const quick = props.dish ? [...tiles, ...pool(suggestParts(tile.cat))].filter((o, i, l) => !has(o) && l.findIndex((x) => x.ref === o.ref) === i) : [...own.filter((o) => o.cat === 'trinken' || tile.cat === 'essen').slice(-4), ...pool(suggestAdds(tile.ref, tile.cat))].filter((o) => !has(o));
+  const quick = props.dish ? [...tiles, ...pool(suggestParts(tile.cat))].filter((o, i, l) => !has(o) && l.findIndex((x) => x.ref === o.ref) === i) : [...own.filter((o) => o.cat === 'trinken' || tile.cat === 'essen').slice(-4), ...pool(suggestAdds(tile.ref, tile.cat))].filter((o, i, l) => !has(o) && l.findIndex((x) => x.name.toLocaleLowerCase('de') === o.name.toLocaleLowerCase('de')) === i); // A503: „Mayonnaise“ stand zweimal da, einmal eigen, einmal aus der Liste
   // „Flüssigkeit wählen“: zuerst die eigenen Getränke und Kacheln, dann alles aus der Liste
   const wet = (l: Opt[]) => l.filter((o) => o.cat === 'trinken');
   const mine = (D.activeProfile(props.state)?.tiles ?? []).flatMap((t) => { const p = t.cat === 'trinken' ? poolById(t.ref) : undefined; return p?.base ? pool([p]) : []; });
@@ -70,9 +70,14 @@ export function AddsEdit(props: { state: D.State; tile: D.Tile; adds: D.Add[]; o
     setOpen((l) => (props.dish ? [o.ref] : [...l, o.ref])); setQ(''); setFind('');
   };
   const set = (i: number, a: D.Add) => props.onChange(adds.map((x, k) => (k === i ? a : x)));
+  // A503 (Enrico 24.12. 17:59): Die letzte Kombination steht immer da, orange – war es pur, ohne Orange. Danach, wie es sonst schon gemischt war
+  const mixes = props.mixes ?? []; const say = (l: D.Add[]) => (l.length ? D.addsText(l, props.total) : tile.cat === 'trinken' ? 'pur' : 'ohne etwas dazu');
+  const again = (l: D.Add[]) => { props.onChange(l.map((a) => ({ ...a }))); setOpen([]); setFind(''); };
+  const mixBtn = (l: D.Add[], last: boolean) => <button key={say(l)} type="button" className={`chip mixes__it${last && l.length ? ' is-last' : ''}`} aria-pressed={D.sameMix(adds, l)} onClick={() => again(l)}><span>{last && <small>Letztes Mal</small>}{say(l)}</span></button>;
   return (
     <fieldset ref={box} className={props.dish ? 'chips adds-edit adds-edit--dish' : 'chips adds-edit'}>
       <legend>{props.dish ?? `${tile.cat === 'trinken' ? 'Gemischt mit oder dazu' : 'Dazu'} (wenn du magst)`}</legend>
+      {mixes.length > 0 && <div className="mixes" role="group" aria-label="So war es schon" data-fb="So war es schon">{mixes.map((l, i) => mixBtn(l, i === 0))}</div>}
       {adds.map((a, i) => {
         const others = adds.reduce((s, x, k) => s + (k === i ? 0 : (x.part ?? 0)), 0);
         const parts = [...new Set([...D.PARTS.map(([p]) => p), a.part ?? 5])].filter((p) => p + others <= 95 || p === a.part).sort((x, y) => x - y);

@@ -14,6 +14,7 @@ import { CATEGORY_TEXT, DESK_LAYOUT_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_MAP_TEXT 
 import type { Action } from '../workspace/useWorkspace';
 import type { Workspace } from '../workspace/types';
 import { useNoticeTimer } from './useNoticeTimer';
+import { FoldButton, isLong, useFold } from './Fold';
 
 /**
  * F-202 Stufe 3: Modus „Sources“ im Cockpit – alle Sources der Library nach Kategorie, mit Filter
@@ -54,6 +55,9 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
     .map((g) => (onlyOpen ? { ...g, items: g.items.filter((b) => whereOpen(map, b.url).length > 0) } : g))
     .map((g) => (from.ids ? { ...g, items: g.items.filter((b) => from.ids!.has(b.id)) } : g))
     .filter((g) => g.items.length > 0);
+  const fold = useFold(!!query.trim() || onlyOpen || !!from.ids);
+  /** Aufgeklappt über die ganze Breite und ans Ende, damit alle anderen Kategorien darüber sichtbar bleiben */
+  const wide = (g: (typeof list)[number]) => Number(isLong(g.items.length) && fold.isOpen(g.category?.id ?? 'none'));
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
   if (p.ws.bookmarks.length === 0) return <p className="overview__empty">{DESK_LAYOUT_TEXT.sourcesEmpty}</p>;
   return (
@@ -106,16 +110,16 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
       </nav>
       {list.length === 0 && <p className="overview__empty">{DESK_LAYOUT_TEXT.sourcesNone}</p>}
       <div className="srcc__groups" ref={groupsRef}>
-        {list.map((g) => {
-          const name = g.category?.name ?? CATEGORY_TEXT.none;
+        {[...list].sort((a, b) => wide(a) - wide(b)).map((g) => {
+          const name = g.category?.name ?? CATEGORY_TEXT.none; const key = g.category?.id ?? 'none';
           return (
-            <section key={g.category?.id ?? 'none'} data-cat={g.category?.id ?? 'none'} className="srcc__group" aria-label={`${name}, ${g.items.length}`}>
+            <section key={key} data-cat={key} className={wide(g) ? 'srcc__group is-wide' : 'srcc__group'} aria-label={`${name}, ${g.items.length}`}>
               <h4 className="srcc__cat" tabIndex={-1}>
                 {g.category && <Icon name={categoryIcon(g.category)} size={13} className="icon icon--inline" />} {name} <span className="bm-cat__count">{g.items.length}</span>
               </h4>
               <CatPick name={name} ids={g.items.map((b) => b.id)} picked={picked} setPicked={setPicked} />
               <ul className="srcc__list">
-                {g.items.map((b) => (
+                {fold.cut(key, g.items).map((b) => (
                   <li key={b.id} className="srcc__row" title={b.url}>
                     <input type="checkbox" className="bm-pick" checked={picked.has(b.id)} onChange={() => setPicked(togglePicked(picked, b.id))} aria-label={PAUSE_TEXT.selectItem(b.title)} />
                     <KeepToggle ws={p.ws} id={b.id} title={b.title} keep={!!b.keep} dispatch={p.dispatch} />
@@ -156,6 +160,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
                   </li>
                 ))}
               </ul>
+              <FoldButton fold={fold} id={key} name={name} ids={g.items.map((b) => b.id)} picked={picked} />
             </section>
           );
         })}

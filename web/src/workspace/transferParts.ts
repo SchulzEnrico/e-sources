@@ -12,7 +12,7 @@ export const PARTS: PartId[] = ['desks', 'library', 'notes', 'projects', 'settin
 /** Jedes Feld der Arbeitsfläche gehört zu genau einem Teil oder ist geräteeigen (geht nie mit). TS prüft die Vollständigkeit. */
 export const PART_OF: Record<keyof Workspace, PartId | 'device'> = {
   panels: 'desks', layouts: 'desks', preferred: 'desks', lines: 'desks', nextNumber: 'desks', spheres: 'desks',
-  scenarios: 'desks', layoutCases: 'desks', activeCase: 'desks', embed: 'desks', ruler: 'desks', areaNames: 'desks',
+  scenarios: 'desks', layoutCases: 'desks', activeCase: 'desks', embed: 'desks', ruler: 'desks', areaNames: 'desks', portalSets: 'desks',
   deskLooks: 'desks', deskProjects: 'desks', nextArea: 'desks', windows: 'desks', closed: 'desks', deskLayouts: 'desks',
   bookmarks: 'library', categories: 'library', siteCategory: 'library', sortRename: 'library',
   notes: 'notes', noteViews: 'notes', docs: 'notes', docColors: 'settings', pads: 'notes', deskNotes: 'notes', boardTemplates: 'notes', tagColors: 'notes',

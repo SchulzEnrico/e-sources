@@ -2,6 +2,7 @@ import { TaskDesk } from './TaskDesk';
 import type { DueTask } from '../workspace/taskDesk';
 import { TASKS_TEXT } from '../workspace/terms';
 import { SourceCockpit } from './SourceCockpit';
+import { NamedPortals } from './NamedPortals';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { dayOf } from '../workspace/notes';
 import type { NoteView, NoteViewKind, Slot, Workspace } from '../workspace/types';
@@ -13,7 +14,7 @@ import { windowName } from '../workspace/windows';
 import { DEFAULT_MIN, NEW_AREA, loadColor, newId } from '../workspace/workspace';
 import { requestTour } from '../workspace/tour';
 import type { MoveTarget } from '../workspace/move';
-import { DECISION_TEXT, FEEDBACK_COCKPIT_TEXT, NOTES_COCKPIT_TEXT, PERSONS_TEXT, FOCUS_TEXT, NT_TEXT, PAD_TEXT, ARRANGE_TEXT, COCKPIT_TEXT, DESK_LAYOUT_TEXT, JACKPOT_TEXT, RULES_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, DIALOG_TEXT, RADAR_TEXT } from '../workspace/terms';
+import { DECISION_TEXT, FEEDBACK_COCKPIT_TEXT, NOTES_COCKPIT_TEXT, PERSONS_TEXT, FOCUS_TEXT, NT_TEXT, PAD_TEXT, ARRANGE_TEXT, COCKPIT_TEXT, NAMED_TEXT, DESK_LAYOUT_TEXT, JACKPOT_TEXT, RULES_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, DIALOG_TEXT, RADAR_TEXT } from '../workspace/terms';
 import type { Shown } from '../workspace/look';
 import { type Action, padOpenResult } from '../workspace/useWorkspace';
 import { Rules } from './Rules';
@@ -128,6 +129,8 @@ export interface OverviewProps {
   onTour?: () => void;
   /** V104 (F-217): Tour „Feedback“ – im Cockpit „Feedback“ statt der Cockpit-Tour; auto = beim ersten Öffnen. */
   onFeedbackTour?: (auto: boolean) => void;
+  /** A503 (F-290): benanntes Portal mit allen Seiten aufrufen. */
+  onNamedPortal?: (id: string) => void;
   /** F-170: Slotmaschine öffnen. */
   onJackpot?: () => void;
   /** F-172: Während einer Tour nicht einklappen, wenn der Fokus ins Hinweisfenster wandert. */
@@ -278,12 +281,15 @@ export function Overview(p: OverviewProps) {
   const [focusView, setFocusView] = useState(!!p.startFocus && canNotes);
   /** V189 (F-248, W17): Ansicht „Aufgaben“ – alle Boards, Listen und Matrizen. */
   const [tasks, setTasks] = useState(!!p.startTasks && !!p.tasks);
-  type Mode = 'portals' | 'notes' | 'tasks' | 'persons' | 'layouts' | 'sources' | 'feedback' | 'decisions';
-  const mode: Mode = decisions ? 'decisions' : feedback ? 'feedback' : layouts ? 'layouts' : sources ? 'sources' : persons ? 'persons' : tasks ? 'tasks' : notes ? 'notes' : 'portals';
-  const modes: Mode[] = ['portals', ...(canNotes ? (['notes'] as Mode[]) : []), ...(p.tasks ? (['tasks'] as Mode[]) : []), ...(canNotes ? (['persons'] as Mode[]) : []), ...(p.layoutOps ? (['layouts'] as Mode[]) : []), 'sources', ...(p.dispatch ? (['feedback', 'decisions'] as Mode[]) : [])];
+  /** A503 (F-290): Ansicht „Benannte Portale“ – Portale mit eigenem Namen mit ihren Seiten. */
+  const [namedOn, setNamedOn] = useState(false);
+  type Mode = 'named' | 'portals' | 'notes' | 'tasks' | 'persons' | 'layouts' | 'sources' | 'feedback' | 'decisions';
+  const mode: Mode = namedOn ? 'named' : decisions ? 'decisions' : feedback ? 'feedback' : layouts ? 'layouts' : sources ? 'sources' : persons ? 'persons' : tasks ? 'tasks' : notes ? 'notes' : 'portals';
+  const modes: Mode[] = ['portals', ...(canNotes ? (['notes'] as Mode[]) : []), ...(p.tasks ? (['tasks'] as Mode[]) : []), ...(canNotes ? (['persons'] as Mode[]) : []), ...(p.layoutOps ? (['layouts'] as Mode[]) : []), ...(p.dispatch && p.onNamedPortal ? (['named'] as Mode[]) : []), 'sources', ...(p.dispatch ? (['feedback', 'decisions'] as Mode[]) : [])];
   const setMode = (m: Mode) => {
     setLayouts(m === 'layouts');
     setSources(m === 'sources');
+    setNamedOn(m === 'named');
     setNotes(m === 'notes');
     setPersons(m === 'persons');
     setTasks(m === 'tasks');
@@ -292,7 +298,7 @@ export function Overview(p: OverviewProps) {
     setFocusView(false);
     setRules(false);
     setQuery('');
-    setSaid(m === 'layouts' ? DESK_LAYOUT_TEXT.modeOn : m === 'sources' ? DESK_LAYOUT_TEXT.modeSourcesOn : m === 'notes' ? NOTES_COCKPIT_TEXT.modeOn : m === 'tasks' ? TASKS_TEXT.modeOn : m === 'persons' ? PERSONS_TEXT.modeOn : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.modeOn : m === 'decisions' ? DECISION_TEXT.modeOn : '');
+    setSaid(m === 'named' ? NAMED_TEXT.modeOn : m === 'layouts' ? DESK_LAYOUT_TEXT.modeOn : m === 'sources' ? DESK_LAYOUT_TEXT.modeSourcesOn : m === 'notes' ? NOTES_COCKPIT_TEXT.modeOn : m === 'tasks' ? TASKS_TEXT.modeOn : m === 'persons' ? PERSONS_TEXT.modeOn : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.modeOn : m === 'decisions' ? DECISION_TEXT.modeOn : '');
   };
   /** Pfeil runter im Filterfeld → erste Zeile der Notizen-Liste. */
   const notesFirst = useRef<(() => void) | null>(null);
@@ -943,8 +949,8 @@ export function Overview(p: OverviewProps) {
               onChange={(m) => setMode(m as Mode)}
               options={modes.map((m) => ({
                 id: m,
-                name: m === 'decisions' ? DECISION_TEXT.mode : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.mode : m === 'layouts' ? DESK_LAYOUT_TEXT.modeLayouts : m === 'sources' ? DESK_LAYOUT_TEXT.modeSources : m === 'notes' ? NOTES_COCKPIT_TEXT.mode : m === 'tasks' ? TASKS_TEXT.mode : m === 'persons' ? PERSONS_TEXT.mode : DESK_LAYOUT_TEXT.modePortals,
-                icon: m === 'decisions' ? 'sliders' : m === 'feedback' ? 'feedback' : m === 'layouts' ? 'layouts' : m === 'sources' ? 'source' : m === 'notes' ? 'notesTasks' : m === 'tasks' ? 'todo' : m === 'persons' ? 'catPeople' : 'radar',
+                name: m === 'named' ? NAMED_TEXT.mode : m === 'decisions' ? DECISION_TEXT.mode : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.mode : m === 'layouts' ? DESK_LAYOUT_TEXT.modeLayouts : m === 'sources' ? DESK_LAYOUT_TEXT.modeSources : m === 'notes' ? NOTES_COCKPIT_TEXT.mode : m === 'tasks' ? TASKS_TEXT.mode : m === 'persons' ? PERSONS_TEXT.mode : DESK_LAYOUT_TEXT.modePortals,
+                icon: m === 'named' ? 'portal' : m === 'decisions' ? 'sliders' : m === 'feedback' ? 'feedback' : m === 'layouts' ? 'layouts' : m === 'sources' ? 'source' : m === 'notes' ? 'notesTasks' : m === 'tasks' ? 'todo' : m === 'persons' ? 'catPeople' : 'radar',
               }))}
             />
           )}
@@ -977,7 +983,7 @@ export function Overview(p: OverviewProps) {
             </span>
           )}
           <span className="grow" />
-          {!rules && !layouts && !sources && !persons && !feedback && !focusView && <input
+          {!rules && !layouts && !sources && !namedOn && !persons && !feedback && !focusView && <input
             ref={filterRef}
             className="radar__filter"
             type="search"
@@ -1012,7 +1018,7 @@ export function Overview(p: OverviewProps) {
             </button>
           )}
           {/* F-170: Hebel der Slotmaschine – klein, nur Symbol (Name im Tooltip und aria-label) */}
-          {p.onJackpot && !rules && !layouts && !sources && !notes && !persons && (
+          {p.onJackpot && !rules && !layouts && !sources && !namedOn && !notes && !persons && (
             <button type="button" className="overview__tour overview__jackpot" onClick={p.onJackpot} title={JACKPOT_TEXT.openTitle} aria-label={JACKPOT_TEXT.openTitle}>
               <Icon name="jackpot" />
             </button>
@@ -1020,7 +1026,7 @@ export function Overview(p: OverviewProps) {
           {/* V84 (F-216, U6): Regeln | Radar als Umschalt-Rad – nur in der Ansicht „Portale“ (dort sind Radar und Regeln zwei
               Seiten derselben Ansicht); verspringt nicht, weil es an der Stelle des alten Knopfs sitzt */}
           {/* F-218 (V92, RG6): auch im Cockpit „Notizen“ – öffnet dort die Gruppe „Notizen“ */}
-          {p.dispatch && !layouts && !sources && !persons && (
+          {p.dispatch && !layouts && !sources && !namedOn && !persons && (
             <ModeWheel
               className="overview__rules"
               label={RULES_TEXT.wheel}
@@ -1091,7 +1097,9 @@ export function Overview(p: OverviewProps) {
               />
             );
           })()}
-        {decisions && p.dispatch ? (
+        {namedOn && p.dispatch && p.onNamedPortal ? (
+          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} say={setSaid} />
+        ) : decisions && p.dispatch ? (
           <Decisions ws={p.ws} dispatch={p.dispatch} say={setSaid} open={p.openDecision} />
         ) : feedback && p.dispatch ? (
           <FeedbackCockpit ws={p.ws} dispatch={p.dispatch} say={setSaid} onTourAuto={p.onFeedbackTour ? () => p.onFeedbackTour!(true) : undefined} />

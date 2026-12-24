@@ -1,7 +1,8 @@
 /** A353 (F-282, F1/F2, A2, M1/M2): Eintragen und Ändern – Menge und Uhrzeit per Scrollrad. */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
+import * as N from '../model/night';
 import { BLS_SHORT, BLS_SOURCE, isBls } from '../model/bls';
 import { update } from '../model/store';
 import { EFFORT, EFFORT_HINT, SHARES, UNITS, canShare, shareName, de, nearest, qty, range, typedNumber, unitName } from '../model/units';
@@ -14,11 +15,12 @@ import { CalmTimer } from './CalmTimer';
 import { clearDraft, draft, setDraft } from './drafts';
 import { GrowText } from './GrowText';
 import { Chips, Choices, Sheet } from './Sheet';
-import { ModeDial, Wheel } from './Wheel';
+import { GUARD_HINT, ModeDial, Wheel } from './Wheel';
 import { putVital } from '../model/vitals';
 import type { Mix } from '../model/habitRate';
 import { MixNote } from './Habits';
 import { DishGaps, Ingredients } from './DishSheet';
+import { SleepWords, toBed } from './Night';
 import { AroundNote, type Extra, MoveVitals, readExtras } from './Body';
 
 const HOW: Record<string, string[]> = {
@@ -26,7 +28,6 @@ const HOW: Record<string, string[]> = {
   trinken: ['Ging gut', 'Ging schwer', 'Mir wurde übel', 'Nicht geschafft'],
   bewegung: ['Tat gut', 'War anstrengend', 'Musste abbrechen'],
 };
-const SLEEP_HOW = ['Durchgeschlafen', 'Oft wach', 'Kaum geschlafen'];
 export const SLEEP = 'Schlaf';
 const H = range(0, 23, 1);
 const M = range(0, 59, 1);
@@ -35,21 +36,24 @@ const p2 = (n: number) => String(n).padStart(2, '0');
 const TYPE_MAX = (u: string) => Math.max(100, (UNITS[u]?.values.at(-1) ?? 100) * 2);
 const split = (t: string) => t.split(':').map(Number) as [number, number];
 
-export function Clock(props: { first?: boolean; name: string; value: string; onChange: (t: string) => void }) {
+export function Clock(props: { /** A503: erst antippen, dann drehen */ guard?: boolean; first?: boolean; name: string; value: string; onChange: (t: string) => void }) {
   const [h, m] = split(props.value);
   return (
     <>
-      <Wheel autoFocus={props.first} label={`${props.name}Stunde`} values={H} value={h} format={p2} onChange={(x) => props.onChange(`${p2(x)}:${p2(m)}`)} />
-      <Wheel label={`${props.name}Minute`} values={M} value={m} format={p2} onChange={(x) => props.onChange(`${p2(h)}:${p2(x)}`)} />
+      <Wheel guard={props.guard} autoFocus={props.first} label={`${props.name}Stunde`} values={H} value={h} format={p2} onChange={(x) => props.onChange(`${p2(x)}:${p2(m)}`)} />
+      <Wheel guard={props.guard} label={`${props.name}Minute`} values={M} value={m} format={p2} onChange={(x) => props.onChange(`${p2(h)}:${p2(x)}`)} />
     </>
   );
 }
 
-interface Props { state: D.State; profile: D.Profile; day: string; today: string; tile: D.Tile; entry?: D.Entry; onClose: () => void; onSaved: (id: string) => void; onDeleted: (id: string) => void; onPhoto?: (cat: 'essen' | 'trinken') => void; /** Alkohol zu Beruhigungsmitteln, Opioiden oder GHB (habitRate.ts) */ mixing?: (e: D.Entry) => Mix | null }
+interface Props { state: D.State; profile: D.Profile; day: string; today: string; tile: D.Tile; entry?: D.Entry; /** A503: die Nacht, nach der gerade gefragt wird */ night?: N.Night; onClose: () => void; onSaved: (id: string) => void; onDeleted: (id: string) => void; onPhoto?: (cat: 'essen' | 'trinken') => void; /** Alkohol zu Beruhigungsmitteln, Opioiden oder GHB (habitRate.ts) */ mixing?: (e: D.Entry) => Mix | null }
 
 export function EntrySheet(props: Props) {
-  const { profile, tile, entry, day } = props;
+  const { profile, tile, entry, night } = props;
   const sleep = tile.name === SLEEP && tile.cat === 'befinden';
+  const last0 = night ? D.lastOf(profile, tile)?.sleep?.up : undefined; const [woke] = useState(() => (night ? N.upOf(night, last0) : null));
+  const [bed, setBed] = useState<D.Sleep>(() => { if (entry?.sleep) return entry.sleep; if (night && woke) return { to: D.clock(new Date(night.to)), up: woke.up }; const l = D.lastOf(profile, tile)?.sleep; return { to: l?.to ?? '23:00', up: l?.up ?? '07:00' }; });
+  const day = night ? N.dayOfNight(night.to, bed.up) : props.day;
   const key = entry ? `e:${entry.id}` : `n:${profile.id}:${day}:${tile.cat}:${tile.name}`;
   const last = useMemo(() => D.lastOf(profile, tile), []); // eslint-disable-line react-hooks/exhaustive-deps
   // A409 (Doc A409 K1/K2/K7): Vorgabe der Kachel geht vor „wie letztes Mal“; beim Ändern eines alten Eintrags gilt der Eintrag
@@ -64,8 +68,8 @@ export function EntrySheet(props: Props) {
   const [touched, setTouched] = useState(false);
   const [time, setTime] = useState(entry?.time || D.clock(new Date()));
   const [timed, setTimed] = useState(!!entry?.time);
-  const [bed, setBed] = useState<D.Sleep>(entry?.sleep ?? { to: last?.sleep?.to ?? '23:00', up: last?.sleep?.up ?? '07:00' });
   const [how, setHow] = useState(entry?.how ?? '');
+  const [was, setWas] = useState(() => (entry?.sleep ? N.wordsOf(entry) : [])); const [wc, setWc] = useState(entry?.sleep?.wc ?? 1);
   const [effort, setEffort] = useState(entry?.effort ? EFFORT[entry.effort - 1]! : use0?.effort ? EFFORT[use0.effort - 1] ?? '' : '');
   const [extras, setExtras] = useState<Extra[]>([]); const vit = readExtras(extras, profile.body?.mmol);
   const [note, setNote] = useState(draft(key) ?? entry?.note ?? '');
@@ -74,6 +78,7 @@ export function EntrySheet(props: Props) {
   const ask = !use0 && !known?.length && !!D.mixedOf(tile.ref);
   const [adds, setAdds] = useState<D.Add[]>(known ?? D.mixedOf(tile.ref) ?? []);
   const [done, setDone] = useState(false);
+  const mixes = useMemo(() => (tile.cat === 'essen' || tile.cat === 'trinken' ? D.mixesOf(profile, tile, entry?.id) : []), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Werte, die nicht auf einer Raste liegen (z. B. aus einer Datei), bleiben als eigene Raste erhalten
   const values = useMemo(() => { const v = UNITS[unit]?.values ?? [1]; return v.includes(amount) ? v : [...v, amount].sort((a, b) => a - b); }, [unit, amount]);
@@ -105,22 +110,25 @@ export function EntrySheet(props: Props) {
   const build = (run?: { minutes: number; from: string }): D.Entry => ({
       id: entry?.id ?? D.newId(), day, cat: tile.cat, name: tile.name, created: entry?.created ?? Date.now(),
       ...(sleep
-        ? { unit: 'schlaf', amount: D.sleepMinutes(bed), time: bed.up, sleep: bed }
+        ? { unit: 'schlaf', amount: D.sleepMinutes(bed), time: bed.up, sleep: { to: bed.to, up: bed.up, ...(was.length ? { was } : {}), ...(wc > 1 && was.includes(N.WC) ? { wc } : {}), ...(bed.woke?.length ? { woke: bed.woke } : {}) } }
         : run ? { unit: 'min', amount: run.minutes, time: run.from }
         : { unit, amount: entry && entry.amount === null && !touched ? null : amount, time: timed ? time : isNow ? D.clock(new Date()) : '' }),
       ...(entry?.label && !timed ? { label: entry.label, sort: entry.sort } : {}),
-      ...(dish ? { dish } : {}), ...(adds.length ? { adds } : {}), ...(own ? { per: own } : {}), ...(how ? { how } : {}), ...(effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}), ...(note.trim() ? { note } : {}), ...(tile.ref ? { ref: tile.ref } : {}),
+      ...(dish ? { dish } : {}), ...(adds.length ? { adds } : {}), ...(own ? { per: own } : {}), ...(sleep ? (was.length ? { how: N.wordsText(was, wc) } : {}) : how ? { how } : {}), ...(effort ? { effort: EFFORT.indexOf(effort) + 1 } : {}), ...(note.trim() ? { note } : {}), ...(tile.ref ? { ref: tile.ref } : {}),
   });
   const save = (run?: { minutes: number; from: string }) => {
     if (!vit) { document.querySelector<HTMLElement>('.movevit [aria-invalid=true]')?.focus(); return; }
     if (done) return;
-    const e = build(run);
+    const b = build(run); const e = night ? N.nightEntry(night, b.sleep!, b.created, { ...(b.how ? { how: b.how } : {}), ...(b.note ? { note: b.note } : {}) }) : b;
     // Körperwerte zur Bewegung: „dabei“ und „danach“ liegen hinter dem Beginn, gemerkt wird die Uhrzeit des Eintrags
-    update((s) => D.editProfile(D.putEntry(s, profile.id, e), profile.id, (p) => vit.reduce((x, v, i) => putVital(x, { id: D.newId(), day, time: e.time, entry: e.id, created: Date.now() + i, ...v }), p)));
+    update((s) => D.editProfile(D.putEntry(s, profile.id, e), profile.id, (p) => vit.reduce((x, v, i) => putVital(x, { id: D.newId(), day, time: e.time, entry: e.id, created: Date.now() + i, ...v }), night ? N.closeNight(p, night.id) : p)));
     clearDraft(key);
     setDone(true);
     window.setTimeout(() => props.onSaved(e.id), 450);
   };
+  // A503: Auf einem anderen Gerät beantwortet – hier nicht noch einmal fragen
+  const answered = !!night && (profile.night?.id !== night.id || !!profile.night.done);
+  useEffect(() => { if (answered && !done) props.onClose(); }, [answered]); // eslint-disable-line react-hooks/exhaustive-deps
   // A3: ruhiger Timer – nur bei Ruhe-Aktivitäten, beim neuen Eintrag von heute
   const [calm, setCalm] = useState('');
   const canTime = !entry && isNow && unit === 'min' && isCalm({ cat: tile.cat, name: tile.name, unit, ref: tile.ref });
@@ -140,14 +148,18 @@ export function EntrySheet(props: Props) {
   const useWhat = tile.cat === 'bewegung' ? 'Einheit, Menge oder Anstrengung' : tile.cat === 'essen' || tile.cat === 'trinken' ? 'Einheit, Menge oder „Dazu“' : 'Einheit oder Menge';
   const applyUse = (): string => { if (!live) return 'Nicht übernommen: Kachel nicht gefunden. Bitte die Seite neu laden.'; update((s) => D.setTileUse(s, profile.id, live.id, useNow)); setUseBase(useNow); return 'Für die Kachel gemerkt ✓'; };
   return (
-    <Sheet place={entry ? 'Eintrag ändern' : 'Eintragen'} title={tile.name} sub={`${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`} onClose={props.onClose}
+    <Sheet place={entry ? 'Eintrag ändern' : 'Eintragen'} title={tile.name} sub={`${night ? `Nacht zu ${D.dayLower(day, props.today, true)}` : `${entry ? 'Eintrag ändern' : 'Eintragen'} · ${D.dayName(day, props.today)}`}`} onClose={props.onClose}
       foot={<>{all.length > 0 && <p className="foot__nut">{ap}{D.shortNutrients(nut)}</p>}<button type="button" className="go" onClick={() => save()}>{done ? (entry ? 'Gespeichert ✓' : 'Eingetragen ✓') : entry ? 'Speichern' : 'Eintragen'}</button></>}>
       <MixNote mix={sleep ? null : (props.mixing?.(build()) ?? null)} />
       {!sleep && units.length > 1 && <ModeDial small label="Womit zählst du?" options={units.map((u) => ({ id: u, name: unitName(u) }))} value={unit} onChange={changeUnit} />}
       {sleep ? (
         <>
-          <div className="wheels wheels--sleep"><Clock first name="Zu Bett, " value={bed.to} onChange={(to) => setBed({ ...bed, to })} /><Clock name="Auf, " value={bed.up} onChange={(up) => setBed({ ...bed, up })} /></div>
-          <p className="hint" role="status">{bed.to} bis {bed.up} – {D.hours(D.sleepMinutes(bed))}</p>
+          {!entry && !night && !N.isOpen(profile.night) && props.day === props.today && <button type="button" className="btn btn--wide" data-fb="Zu Bett gegangen" onClick={() => { toBed(profile); props.onClose(); }}><Icon name="moon" size={18} /> <span>Jetzt zu Bett gegangen<small className="soft">Hält die Uhrzeit fest. Beim Aufstehen fragt ES-zen, wie der Schlaf war.</small></span></button>}
+          {night && !!night.up && <button type="button" className="btn btn--wide" data-fb="Noch Nacht" onClick={() => { update((s) => D.editProfile(s, profile.id, (p) => N.stillNight(p, Date.now()))); props.onClose(); }}><Icon name="moon" size={18} /> <span>Noch Nacht<small className="soft">Nur kurz wach. ES-zen fragt später noch einmal.</small></span></button>}
+          <div className="wheels wheels--sleep"><Clock guard={!!night} first={!night} name="Zu Bett, " value={bed.to} onChange={(to) => setBed({ ...bed, to })} /><Clock guard={!!night} name="Auf, " value={bed.up} onChange={(up) => setBed({ ...bed, up })} /></div>
+          <p className="hint" role="status">{bed.to} bis {bed.up} – {D.hours(D.sleepMinutes(bed))}{night?.woke.length ? `, wach um ${N.wokeText(night)}` : bed.woke?.length ? `, wach um ${bed.woke.join(', ')}` : ''}</p>
+          {night && <p className="hint">{GUARD_HINT}</p>}
+          {woke?.guess && <p className="hint">ES-zen wurde erst später geöffnet. Stell ein, wann du aufgestanden bist.</p>}
         </>
       ) : (
         <>
@@ -175,9 +187,9 @@ export function EntrySheet(props: Props) {
       {sizeless && <div className="sizeask"><label className="field">Wie viel {food.base} {food.base === 'g' ? 'wiegt' : 'hat'} 1 {UNITS[unit]?.one}?<input value={size} inputMode="decimal" autoComplete="off" onChange={(e) => setSize(e.target.value)} placeholder={food.base === 'g' ? 'z. B. 35' : 'z. B. 250'} /></label><button type="button" className="btn" aria-disabled={sizeOk === null} onClick={() => sizeOk !== null && update((s) => D.putFood(s, { ...food, portion: { unit, amount: sizeOk } }))}>Übernehmen</button><p className="hint hint--left">Dann stimmen die Nährwerte für deine Menge, auch beim nächsten Mal.</p></div>}
       {canTime && <button type="button" className="btn btn--wide" onClick={() => setCalm(D.clock(new Date()))}><Icon name="play" size={18} /> Timer für {qty(amount, 'min')} starten<small className="soft">trägt am Ende von selbst ein</small></button>}
       {calm && <CalmTimer name={tile.name} minutes={amount} onClose={() => setCalm('')} onDone={(minutes) => { save({ minutes, from: calm }); setCalm(''); }} />}
-      {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} total={tile.cat === 'trinken' ? total : null} ask={ask} onTake={entry ? () => update((s) => D.putEntry(s, profile.id, build())) : undefined} numbers={D.showsNumbers(profile)} />}
+      {(tile.cat === 'trinken' || tile.cat === 'essen') && <AddsEdit mixes={mixes} state={props.state} tile={tile} adds={adds} onChange={setAdds} onPhoto={props.onPhoto} total={tile.cat === 'trinken' ? total : null} ask={ask} onTake={entry ? () => update((s) => D.putEntry(s, profile.id, build())) : undefined} numbers={D.showsNumbers(profile)} />}
       {all.length + extra.length > 0 && <details className="more"><summary>Alle Nährwerte dieser Menge</summary><dl className="vals">{[...all, ...extra].map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>{approx && <p className="hint hint--left">„≈“: mit Richtgewicht gerechnet. Wiegen macht es genauer – trag dein Gewicht oben unter „Selbst gewogen“ ein.</p>}{source && <p className="hint hint--left">{isBls(tile.ref) ? <>Werte aus: {BLS_SOURCE.name} („{source.slice(BLS_SHORT.length + 2)}“), Lizenz <a href={BLS_SOURCE.licenseUrl} target="_blank" rel="noreferrer">{BLS_SOURCE.license}</a>.</> : <>Richtwerte aus: {D.SOURCE}, „{source}“.</>}</p>}{dish && <p className="hint hint--left">Gerechnet aus den Zutaten. Richtwerte für Zutaten aus der Liste: {D.SOURCE}; aus dem BLS: {BLS_SOURCE.name} ({BLS_SOURCE.license}).</p>}</details>}
-      {sleep ? <Chips label="Wie war der Schlaf? (wenn du magst)" options={SLEEP_HOW} value={how} onChange={setHow} />
+      {sleep ? <SleepWords profile={profile} was={was} wc={wc} onChange={(w, n) => { setWas(w); setWc(n); }} />
         : HOW[tile.cat] && <Chips label="Wie ging es? (wenn du magst)" options={HOW[tile.cat]!} value={how} onChange={setHow} />}
       {tile.cat === 'bewegung' && unit !== 'steps' && <Choices label="Anstrengung (wenn du magst)" options={EFFORT.map((e, i) => ({ id: e, name: e, hint: EFFORT_HINT[i]! }))} value={effort} onChange={(e) => setEffort(e ?? '')} />}
       {entry && tile.cat === 'bewegung' && <AroundNote state={props.state} profile={profile} entry={entry} />}

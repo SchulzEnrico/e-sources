@@ -13,6 +13,7 @@ import { maxOf, testName, testsOf } from './screen';
 import { workDay, workLine, workOf } from './work';
 import { EFFORT, LEVELS, de, qty } from './units';
 import { shut } from './pin';
+import { wordsOf } from './night';
 import { countsTo, doseShow, medFacts, strShow } from './medSame';
 import { MED_GROUPS, inMedsPart, medLineText, medLinesOf, medsOf, medsOk, planText, praxisName, ticked } from './meds';
 import { fuerLong } from './medLabel';
@@ -127,6 +128,8 @@ export function mlOf(s: Pick<D.State, 'foods'>, e: D.Entry): number | null {
 export const isDrink = (s: Pick<D.State, 'foods'>, e: D.Entry): boolean => e.cat === 'trinken' || (e.cat === 'essen' && liquids(s, e).length > 0);
 export const drinkName = (s: Pick<D.State, 'foods'>, e: D.Entry): string => (e.cat === 'trinken' ? e.name : liquids(s, e).map((x) => x.name).join(' und '));
 const most = (names: string[], max = 6): string => { const m = new Map<string, number>(); for (const n of names) m.set(n, (m.get(n) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).slice(0, max).map(([n, c]) => `${n} ${c}×`).join(' · '); };
+/** A503: jede Antwort einzeln gezählt, in wie vielen Nächten – für die Praxis zählt jede, auch die seltene */
+const sleepWords = (l: D.Entry[]): string => most(l.flatMap((e) => wordsOf(e)), 99);
 const sum = (l: number[]): number | null => (l.length ? +l.reduce((a, b) => a + b, 0).toFixed(2) : null);
 
 export const amountText = (e: D.Entry): string => (e.sleep ? D.hours(D.sleepMinutes(e.sleep)) : qty(e.amount, e.unit));
@@ -213,7 +216,7 @@ export function sections(s: Pick<D.State, 'foods'>, p: D.Profile, days: string[]
     const l = all.map(([d, x]) => [d, x.filter(test)] as const);
     const flat = l.flatMap(([, x]) => x);
     if (!flat.length) return;
-    const how = most(flat.flatMap((e) => (e.how ? [e.how] : [])));
+    const how = id === 'schlaf' ? sleepWords(flat) : most(flat.flatMap((e) => (e.how ? [e.how] : [])));
     const more = rest(l, flat);
     out.push({ id, name: CATEGORIES.find((c) => c.id === id)!.name, used: l.filter(([, x]) => x.length).length, charts: [], rows: l.filter(([, x]) => x.length).map(([day, x]) => ({ day, lines: x.map((e) => entryText(e, notes)) })), ...more, facts: [...(more.facts ?? []), ...(how ? [`Wie es ging: ${how}`] : [])] });
   };

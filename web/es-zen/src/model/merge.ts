@@ -19,6 +19,7 @@ import { type GoodArea, mergeGood } from './good';
 import { type MindArea, mergeMind } from './mind';
 import { type FriendArea, mergeFriends } from './friends';
 import { type TrainArea, mergeTrain } from './training';
+import { type Night, mergeNight } from './night';
 
 export type Cells = Map<string, unknown>;
 export type Marks = Record<string, string>;
@@ -86,6 +87,7 @@ function both(key: string, a: unknown, b: unknown, bNewer: boolean): unknown {
   if (key === 's/good') return mergeGood(a as GoodArea, b as GoodArea);
   if (key === 's/mind') return mergeMind(a as MindArea, b as MindArea);
   if (key === 's/train') return mergeTrain(a as TrainArea, b as TrainArea);
+  if (key === 's/night') return mergeNight(a as Night, b as Night);
   if (key === 's/friends') return mergeFriends(a as FriendArea, b as FriendArea);
   if ((key === 's/praxen' || key === 's/rats') && Array.isArray(a) && Array.isArray(b)) return mergeById(a as (Praxis | Rat)[], b as (Praxis | Rat)[]);
   if (key[0] === 'o') { const [x, y] = (bNewer ? [b, a] : [a, b]) as [string[], string[]]; return [...x, ...y.filter((t) => !x.includes(t))]; }

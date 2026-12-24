@@ -60,6 +60,8 @@ export interface PanelMeta {
    * gespeichert ist.
    */
   areaName?: string;
+  /** A503 (F-290): Verweis auf das benannte Portal (Id aus portalSets); '' = in der Übersicht gelöscht, nicht von selbst neu anlegen */
+  set?: string;
   /** F-15, F-125: Lineal nur für dieses Panel ein (true) oder aus (false); fehlt = wie Workspace.ruler.on. */
   ruler?: boolean;
   /** F-27: Zusatzfenster, in dem das Panel liegt (Id aus Workspace.windows); fehlt = Hauptfenster. */
@@ -158,6 +160,17 @@ export interface Category extends Named {
 /** F-128, F-162: Name eines Slots, mit eigenen Farben. */
 export interface SlotName extends Named {
   tint?: Tint;
+}
+
+/** A503 (F-290, Doc A503): Benanntes Portal mit seinen Seiten. Liegt für sich, damit es geschlossen erhalten bleibt und ein Case es aufrufen kann. */
+export interface PortalSet extends Named {
+  tint?: Tint;
+  /** zugeordnete Lesezeichen (Ids aus bookmarks) */
+  sources: string[];
+  /** von selbst gemerkte Adressen */
+  seen?: string[];
+  /** entfernte Adressen – kommen nicht von selbst wieder */
+  off?: string[];
 }
 
 /** F-125: Lineal für alle Panels, mit Beschriftung und Strichfarbe (Index in RULER_COLORS). */
@@ -300,6 +313,8 @@ export interface Workspace {
   ruler: RulerSettings;
   /** F-128: Namen der Areas (Stapel). */
   areaNames: SlotName[];
+  /** A503 (F-290): benannte Portale mit ihren Seiten; fehlt = keine */
+  portalSets?: PortalSet[];
   /** F-60, F-61: Hell/Dunkel und Akzentfarbe. */
   look: Look;
   /** F-161: eigene Farben je Zusatz-Desk (Schlüssel = Id aus windows); fehlt = folgt dem Main Desk. */

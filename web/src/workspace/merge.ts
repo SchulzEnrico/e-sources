@@ -25,7 +25,7 @@ import { unionTrail } from './staleMerge';
 import type { NoteEvent, SyncStamps, Workspace } from './types';
 
 /** Listen, deren Einträge einzeln zusammengeführt werden (Notizen, Sheets, Dokumente, Projekte mit Vorgängen, Personen, Meldungen, Entscheidungen; ab A481 Sources und Kategorien der Library, ab A487 Spaces, Cases, eigene Vorlagen und Timer-Regeln). */
-export const SYNC_LISTS = ['notes', 'noteViews', 'docs', 'projects', 'persons', 'feedback', 'decisions', 'topics', 'bookmarks', 'categories', 'spheres', 'scenarios', 'caseTemplates', 'boardTemplates', 'formTemplates', 'layoutTemplates', 'timerRules'] as const;
+export const SYNC_LISTS = ['notes', 'noteViews', 'docs', 'projects', 'persons', 'feedback', 'decisions', 'topics', 'bookmarks', 'categories', 'spheres', 'scenarios', 'portalSets', 'caseTemplates', 'boardTemplates', 'formTemplates', 'layoutTemplates', 'timerRules'] as const;
 export type SyncList = (typeof SYNC_LISTS)[number];
 /** Diese Listen gibt es immer, auch leer. */
 const ALWAYS: readonly string[] = ['bookmarks', 'categories', 'spheres', 'scenarios'];

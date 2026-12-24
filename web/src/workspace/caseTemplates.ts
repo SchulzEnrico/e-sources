@@ -56,7 +56,7 @@ export function cleanPanel(p: PanelMeta): PanelMeta {
   const list = tabs.length ? tabs : [{ id: p.tabs[0]?.id ?? `${p.id}-t` }];
   const active = list.some((t) => t.id === p.activeTab) ? p.activeTab : list[0].id;
   const out: PanelMeta = { id: p.id, name: p.name, tabs: list, activeTab: active };
-  if (p.areaName) out.areaName = p.areaName;
+  if (p.areaName) out.areaName = p.areaName; // A503: der Verweis `set` bleibt weg – eine Vorlage kennt die Liste nicht
   if (p.tint) out.tint = p.tint;
   if (p.category) out.category = p.category;
   if (p.zoom) out.zoom = p.zoom;

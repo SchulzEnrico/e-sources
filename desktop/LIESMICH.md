@@ -44,7 +44,7 @@ Ab A490 (Fassung 1.4.1) läuft `anmeldung.js` auch in eingebetteten Fenstern (`n
 
 ## Karten-Menü (A499, F-289)
 
-`_handleInsertFromCreditCardsCommand:` tut am Mac nichts, wenn die App ihn selbst auslöst. `bieteKarte` in `main.js` zeigt darum ein Menü mit der Angabe `frame`: Nur damit lässt Electron Apples „Automatisch ausfüllen“ zu. Ob danach ein Fenster aufging, steht in `protokoll/anmeldung.jsonl` („Nach dem Karten-Menü verlor E-Sources den Fokus“).
+`_handleInsertFromCreditCardsCommand:` tut am Mac nichts, wenn die App ihn selbst auslöst. `bieteKarte` in `main.js` zeigt darum ein Menü mit der Angabe `frame`: Nur damit lässt Electron Apples „Automatisch ausfüllen“ zu. Was danach geschah, steht in `protokoll/anmeldung.jsonl`. **Fassung 1.6.3** schreibt in beiden Fällen „Nach dem Karten-Menü verlor E-Sources den Fokus“, auch wenn nur die Systemeinstellungen aufgingen: kein Beweis für Apples Fenster. **Ab der nächsten Hülle** (A500, im Code, noch nicht gebaut) stehen dort getrennt „Gespeicherte Karten ansehen gewählt“ mit „Systemeinstellungen offen“ und „Fokus weg ohne „Gespeicherte Karten ansehen“, vermutlich Apples Fenster“. Allein dafür nicht neu bauen. Die Nummer steht noch auf 1.6.3, damit die App keinen Neubau verlangt: Bei der nächsten nötigen Hülle `package.json` und `DESKTOP_VERSION` zusammen erhöhen.
 
 ## Schritt 5: mehrere Monitore (A481)
 

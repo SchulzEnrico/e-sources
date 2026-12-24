@@ -347,14 +347,15 @@ function bieteKarte(wc, frame) {
   if (!f) return;
   spur('Karten-Menü gezeigt', o);
   const fremd = frame !== wc.mainFrame && adresse(wc.mainFrame) !== o;
+  let ansehen = false; // A500: Auch die Systemeinstellungen nehmen den Fokus, das ist kein Fenster von Apple am Feld
   const punkte = [
     ...(fremd && o ? [{ label: `Formular von ${seiteVon(o)}`, enabled: false }] : []),
     { label: 'Karte einsetzen: „Automatisch ausfüllen › Kreditkarte …“', enabled: false },
-    { label: 'Gespeicherte Karten ansehen …', click: () => void shell.openExternal(KARTEN).catch(() => {}) },
+    { label: 'Gespeicherte Karten ansehen …', click: () => { ansehen = true; spur('Gespeicherte Karten ansehen gewählt', o); void shell.openExternal(KARTEN).catch(() => {}); } },
   ];
   if (TEST) return void fs.appendFileSync(path.join(TEST.speicher, 'karte.txt'), 'auf\n');
   // Ob danach Apples Fenster aufging, sagt nur der Fokus. Drei Sekunden genügen, später wäre es ein gewöhnlicher Wechsel der App.
-  const auf = () => spur('Nach dem Karten-Menü verlor E-Sources den Fokus', o);
+  const auf = () => spur(ansehen ? 'Nach dem Karten-Menü: Systemeinstellungen offen' : 'Nach dem Karten-Menü: Fokus weg ohne „Gespeicherte Karten ansehen“, vermutlich Apples Fenster', o);
   Menu.buildFromTemplate(punkte).popup({ window: f, frame, callback: () => {
     if (f.isDestroyed()) return;
     f.once('blur', auf);

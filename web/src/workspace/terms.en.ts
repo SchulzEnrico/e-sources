@@ -592,6 +592,7 @@ export const EN: EnglishTerms = {
     fields: { anrede: 'Title', vorname: 'First name', nachname: 'Last name', firma: 'Company', strasse: 'Street', hausnummer: 'House number', plz: 'Postcode', ort: 'City', land: 'Country', telefon: 'Phone', email: 'E-mail' },
     save: 'Save',
     cancel: 'Cancel',
+    waiting: 'Your Mac is asking for your Mac password. Enter it there and choose “Always Allow”, then this continues.',
     saved: 'Saved.',
     empty: 'Enter at least one detail, for example your name.',
     failed: 'That did not work. Nothing was changed.',

@@ -21,6 +21,8 @@ const FIELDS: { key: Exclude<WP.DetailKey, 'anrede'>; w: number; type?: string; 
   { key: 'telefon', w: 3, type: 'tel', auto: 'tel' },
   { key: 'email', w: 3, type: 'email', auto: 'email' },
 ];
+/** A495: Ein einzelnes Wort im Profil ist der Vorname, sonst ist das letzte Wort der Nachname */
+export const splitName = (words: string[]) => (words.length > 1 ? { vorname: words.slice(0, -1).join(' '), nachname: words.at(-1)! } : { vorname: words[0] ?? '', nachname: '' });
 const who = (s: WP.DetailSet) => [s.vorname, s.nachname].filter(Boolean).join(' ') || s.firma || s.email || s.telefon || s.ort || s.strasse;
 
 export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () => void }) {
@@ -30,10 +32,12 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
   const [msg, setMsg] = useState('');
   /** wartet auf ein zweites Ja zum Löschen; '*' = alle */
   const [sure, setSure] = useState('');
+  /** A495: Nach einem Neubau wartet der Schlüsselbund auf das Mac-Kennwort. So lange zählt kein zweiter Klick, sonst gäbe es den Satz doppelt. */
+  const busy = useRef(false);
   /** Neuer Satz: beim ersten Mal steht der Name aus dem Profil schon da */
   const fresh = (first: boolean): WP.DetailSet => {
     const words = first ? name.trim().split(/\s+/).filter(Boolean) : [];
-    return { ...WP.EMPTY_DETAILS, titel: first ? T.firstTitle : '', vorname: words.length > 1 ? words.slice(0, -1).join(' ') : '', nachname: words.at(-1) ?? '', land: first ? T.homeCountry : '' };
+    return { ...WP.EMPTY_DETAILS, titel: first ? T.firstTitle : '', ...splitName(words), land: first ? T.homeCountry : '' };
   };
   const focus = (sel: string) => window.setTimeout(() => dlg.current?.querySelector<HTMLElement>(sel)?.focus(), 60);
   const load = async () => {
@@ -53,8 +57,11 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
     });
     return () => (back?.isConnected && back !== document.body ? back : document.querySelector<HTMLElement>('button.tb-gear'))?.focus?.();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const done = (work: Promise<boolean>, text: string, then?: () => void) =>
-    void work.then(async (ok) => {
+  const done = (work: () => Promise<boolean>, text: string, then?: () => void) => {
+    if (busy.current) return;
+    busy.current = true;
+    const slow = window.setTimeout(() => setMsg(T.waiting), 1200);
+    void work().finally(() => { window.clearTimeout(slow); busy.current = false; }).then(async (ok) => {
       setMsg(ok ? text : T.failed);
       setSure('');
       await load();
@@ -62,6 +69,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
       // Der gedrückte Knopf ist weg: Fokus bleibt im Fenster
       window.setTimeout(() => dlg.current && !dlg.current.contains(document.activeElement) && dlg.current.querySelector<HTMLElement>('.help__x')?.focus(), 60);
     });
+  };
   const open = (s: WP.DetailSet) => {
     setMsg('');
     setSure('');
@@ -76,7 +84,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
       focus('#md-vorname');
       return;
     }
-    done(WP.saveDetails(edit), T.saved, () => setEdit(null));
+    done(() => WP.saveDetails(edit), T.saved, () => setEdit(null));
   };
   const l = list && list !== 'error' ? list : null;
   const put = (key: WP.DetailKey | 'titel', v: string) => setEdit((s) => s && { ...s, [key]: v });
@@ -111,7 +119,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
                 </span>
                 <span className="kbar">
                   <button type="button" onClick={() => open({ ...s })} aria-label={T.editLabel(s.titel || who(s))}>{T.edit}</button>
-                  <button type="button" onClick={() => (sure === s.id ? done(WP.deleteDetails(s.id), T.deleted) : setSure(s.id))} aria-label={T.deleteLabel(s.titel || who(s), sure === s.id)}>{sure === s.id ? T.sure : T.remove}</button>
+                  <button type="button" onClick={() => (sure === s.id ? done(() => WP.deleteDetails(s.id), T.deleted) : setSure(s.id))} aria-label={T.deleteLabel(s.titel || who(s), sure === s.id)}>{sure === s.id ? T.sure : T.remove}</button>
                 </span>
               </li>
             ))}
@@ -158,7 +166,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
               {l.nicht.map((o) => (
                 <li key={o}>
                   <span className="pwdlg__who"><b>{o.replace(/^https?:\/\/(www\.)?/, '')}</b></span>
-                  <button type="button" onClick={() => done(WP.offerDetails(o), T.offerDone)}>{T.offer}</button>
+                  <button type="button" onClick={() => done(() => WP.offerDetails(o), T.offerDone)}>{T.offer}</button>
                 </li>
               ))}
             </ul>
@@ -166,7 +174,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
         )}
         {(list === 'error' || (l && !edit && l.saetze.length > 1)) && (
           <p className="pwdlg__all">
-            <button type="button" onClick={() => (sure === '*' ? done(WP.clearDetails(), T.allDeleted) : setSure('*'))}>{sure === '*' ? T.allSure : T.all}</button>
+            <button type="button" onClick={() => (sure === '*' ? done(() => WP.clearDetails(), T.allDeleted) : setSure('*'))}>{sure === '*' ? T.allSure : T.all}</button>
           </p>
         )}
       </div>

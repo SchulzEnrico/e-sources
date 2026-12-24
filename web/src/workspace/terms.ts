@@ -730,6 +730,7 @@ export const DETAILS_TEXT = {
   fields: { anrede: 'Anrede', vorname: 'Vorname', nachname: 'Nachname', firma: 'Firma', strasse: 'Straße', hausnummer: 'Hausnummer', plz: 'PLZ', ort: 'Ort', land: 'Land', telefon: 'Telefon', email: 'E-Mail' },
   save: 'Speichern',
   cancel: 'Abbrechen',
+  waiting: 'Der Mac fragt nach deinem Mac-Kennwort. Gib es dort ein und wähle „Immer erlauben“, dann geht es hier weiter.',
   saved: 'Gespeichert.',
   empty: 'Trag mindestens eine Angabe ein, zum Beispiel deinen Namen.',
   failed: 'Das hat nicht geklappt. Es wurde nichts verändert.',

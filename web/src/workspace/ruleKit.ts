@@ -13,6 +13,7 @@
  * wie bei Trello Butler mit ihrem Namen in der Regel – so gilt eine Regel für „alle Kanbans“ in jedem Board mit
  * einer Spalte dieses Namens. Alles hier ist rein.
  */
+import { SYNC_ROOM } from './syncRoom';
 import { REST_TEXT as R } from './terms';
 import type { Workspace } from './types';
 import { KIT_TEXT } from './terms';
@@ -371,7 +372,7 @@ export function parseRules(raw: unknown): KitRule[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const seen = new Set<string>();
   const out: KitRule[] = [];
-  for (const x of raw.slice(0, RULES_MAX + BUILT_INS.length)) {
+  for (const x of raw.slice(0, RULES_MAX * SYNC_ROOM + BUILT_INS.length)) {
     const r = cleanRule(x);
     if (!r || seen.has(r.id) || (r.w && out.some((o) => o.w === r.w))) continue;
     seen.add(r.id);
@@ -495,7 +496,7 @@ export function parseButtons(raw: unknown): KitButton[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const seen = new Set<string>();
   const out: KitButton[] = [];
-  for (const x of raw.slice(0, BUTTONS_MAX)) {
+  for (const x of raw.slice(0, BUTTONS_MAX * SYNC_ROOM)) {
     const b = cleanButton(x);
     if (!b || seen.has(b.id)) continue;
     seen.add(b.id);

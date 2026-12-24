@@ -11,6 +11,7 @@
  * Stand der laufenden Timer liegt wie seit V186 auf dem Gerät (localStorage), nicht in der Datei (M11: überstehen
  * Neuladen mit ihrer Startzeit).
  */
+import { SYNC_ROOM } from './syncRoom';
 import * as FT from './focusTimer';
 import type { Note, TimerRule, Workspace } from './types';
 
@@ -176,7 +177,7 @@ export function cleanTimerRules(v: unknown): TimerRule[] {
     if (o.kind !== 'streak' && o.kind !== 'every') continue;
     out.push({ id: o.id, kind: o.kind, n: clampN(o.kind, o.n), ...(o.for === 'focus' || o.for === 'team' ? { for: o.for } : {}) });
   }
-  return out.slice(0, MAX_RULES);
+  return out.slice(0, MAX_RULES * SYNC_ROOM);
 }
 
 export function addTimerRule(ws: Workspace, r: TimerRule): Workspace {

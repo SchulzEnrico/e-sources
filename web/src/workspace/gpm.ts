@@ -950,7 +950,7 @@ export function removeLayoutTemplate(ws: Workspace, id: string): { ws: Workspace
 export function restoreLayoutTemplate(ws: Workspace, t: LayoutTemplate, index: number): Workspace {
   const list = (ws.layoutTemplates ?? []).filter((x) => x.id !== t.id && x.name.toLowerCase() !== t.name.toLowerCase());
   list.splice(Math.max(0, Math.min(index, list.length)), 0, t);
-  return { ...ws, layoutTemplates: list.slice(0, LAYOUT_TEMPLATES_MAX) };
+  return { ...ws, layoutTemplates: list };
 }
 /** Regeln einer gespeicherten Vorlage auf ein Projekt anwenden (ersetzt alle Regeln, Name kommt mit) */
 export function applyLayoutTemplate(ws: Workspace, pid: string, tid: string, now = Date.now()): Workspace {

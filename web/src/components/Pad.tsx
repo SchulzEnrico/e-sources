@@ -98,7 +98,7 @@ export type PadSide = 'left' | 'right' | 'top' | 'bottom';
 export interface PadFar {
   /** true = die Maus ist außerhalb dieses Fensters */
   move: (e: globalThis.PointerEvent) => boolean;
-  drop: () => 'done' | 'none';
+  drop: (end: (far: 'done' | 'none') => void) => 'done' | 'none' | 'wait';
   off: () => void;
   /** Meldung am Griff: hier geht es nicht (Z6) */
   none: (at: Element | null) => void;
@@ -569,9 +569,11 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
       end();
     };
     const up = () => {
-      const got = away?.drop();
+      // A487: antwortet der andere Desk erst nach dem Loslassen, kommt die Absage später
+      const missed = (got?: string) => (got === 'none' ? away?.none(headRef.current) : undefined);
+      const got = away?.drop(missed);
       end();
-      if (outside) return got === 'done' ? undefined : away?.none(headRef.current);
+      if (outside) return missed(got);
       // M4: über der Stage losgelassen → das Pad springt zurück
       if (onStage(last)) return say(STAGE_TEXT.padNotHere);
       if (last !== start) commit(last);

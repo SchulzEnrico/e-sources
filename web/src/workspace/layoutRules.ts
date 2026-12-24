@@ -6,6 +6,7 @@
  * solange keine Regel gesetzt ist). Am Projekt stehen nur abweichende Regeln (`Project.layout`).
  * Schritt 2: Generator-Blatt „Layout“ mit Vorschau; Schritt 3: Abweichung je Element.
  */
+import { SYNC_ROOM } from './syncRoom';
 import type { Project } from './types';
 
 export interface LayoutRules {
@@ -350,7 +351,7 @@ export const LAYOUT_TEMPLATES_MAX = 20;
 export function parseLayoutTemplates(v: unknown): LayoutTemplate[] {
   if (!Array.isArray(v)) return [];
   const out: LayoutTemplate[] = [];
-  for (const t of v.slice(0, LAYOUT_TEMPLATES_MAX)) {
+  for (const t of v.slice(0, LAYOUT_TEMPLATES_MAX * SYNC_ROOM)) {
     if (!t || typeof t !== 'object') continue;
     const r = t as Record<string, unknown>;
     const id = typeof r.id === 'string' && r.id ? r.id.slice(0, 60) : '';

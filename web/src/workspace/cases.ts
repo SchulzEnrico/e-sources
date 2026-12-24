@@ -8,6 +8,7 @@
  * Die Zuordnung steht getrennt von den Layouts (`layoutCases`, Schlüssel „Desk|Layout“), weil
  * Layout-Einträge beim Wechseln neu aufgebaut werden.
  */
+import { SYNC_ROOM } from './syncRoom';
 import type { Case, Space, Workspace } from './types';
 import { type DeskLayout, layoutsOf, switchLayout } from './deskLayouts';
 import { cleanSpaces, isWorkName } from './afterWork';
@@ -37,7 +38,7 @@ export function parseSpaces(v: unknown): Space[] {
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
     out.push({ id: o.id, name: clean(o.name), ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(o.work === true ? { work: true as const } : {}) });
   }
-  return out.slice(0, SPACE_MAX);
+  return out.slice(0, SPACE_MAX * SYNC_ROOM);
 }
 
 /** Cases ohne gültigen Space fallen weg. */
@@ -51,7 +52,7 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     if (typeof o.space !== 'string' || !spaces.some((s) => s.id === o.space)) continue;
     out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}) });
   }
-  return out.slice(0, CASE_MAX);
+  return out.slice(0, CASE_MAX * SYNC_ROOM);
 }
 
 /** Zuordnung Layout → Cases; nur bekannte Cases, leere Einträge fallen weg. */

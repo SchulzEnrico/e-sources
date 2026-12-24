@@ -25,7 +25,8 @@ export const tabRoom = (p: PanelMeta): boolean => blankPanel(p) || p.tabs.length
 export function dropTab(ws: Workspace, tab: TabRef, from: ScreenSetup, to: ScreenSetup, at: TabAt, id: string): { ws: Workspace; undo: TabDropUndo; panel: string } | null {
   const a = from.win ?? '';
   const b = to.win ?? '';
-  const src = ws.panels.find((p) => p.id === tab.panel && (p.win ?? '') === a);
+  // A487: Ein Gast-Portal (Main Stage auf allen Desks) steht hier, gehört aber zu seinem Desk – darum ohne Blick auf `win`
+  const src = ws.panels.find((p) => p.id === tab.panel);
   const t = src?.tabs.find((x) => x.id === tab.id);
   if (!src || !t || t.inspect) return null;
   const undo: TabDropUndo = {
@@ -35,7 +36,7 @@ export function dropTab(ws: Workspace, tab: TabRef, from: ScreenSetup, to: Scree
     layouts: [...new Set([layoutKey(from), layoutKey(to)])].map((key) => ({ key, arr: ws.layouts[key] ?? null })),
   };
   if (at.kind === 'bar') {
-    const dest = ws.panels.find((p) => p.id === at.panel && (p.win ?? '') === b);
+    const dest = ws.panels.find((p) => p.id === at.panel);
     if (!dest || dest === src || !tabRoom(dest) || blankTab(t)) return null;
     undo.panels.push(dest);
     const tabs = blankPanel(dest) ? [] : [...dest.tabs];
@@ -45,6 +46,7 @@ export function dropTab(ws: Workspace, tab: TabRef, from: ScreenSetup, to: Scree
   }
   if (at.zone === 'center') return null;
   if (src.tabs.length === 1) {
+    if ((src.win ?? '') !== a) return null; // einziger Tab eines Gast-Portals: das Portal bleibt in seinem Desk
     if (a !== b) {
       const r = dropOnDesk(ws, { ids: [src.id], whole: false }, from, to, at.target, at.zone, id);
       return r && { ws: r.ws, undo: { ...r.undo, panels: [src], made: r.undo.blank ? [r.undo.blank] : [] }, panel: src.id };

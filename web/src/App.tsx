@@ -1037,7 +1037,7 @@ function DeskApp(props: DeskProps) {
   });
   // A484 (F-286): Slots und Portale zwischen Desks ziehen – die Regeln der Anzeige stehen unten bei `farTarget`
   const farTarget = useRef<DeskDragTarget>({ hit: () => null, show: () => {}, drop: () => {} });
-  const deskDrag = useDeskDrag(win, { hit: (...a) => farTarget.current.hit(...a), show: (d) => farTarget.current.show(d), drop: (...a) => farTarget.current.drop(...a), why: (what) => farTarget.current.why?.(what) });
+  const deskDrag = useDeskDrag(win, { hit: (...a) => farTarget.current.hit(...a), show: (d) => farTarget.current.show(d), drop: (...a) => farTarget.current.drop(...a), why: (what) => farTarget.current.why?.(what), others: () => windows.open.size - 1 });
   // A481 (F-43): Die Desktop-App merkt, dass eine Seite das Einbetten verbietet. Online steht sie dann von selbst im Launcher.
   useEffect(() => whenBarred((url) => dispatch({ type: 'embedLearn', url })), [dispatch]);
   // F-28: Das Fenster merkt sich seine Einstellung, damit andere Fenster seine Areas als Ziel anbieten.
@@ -1447,9 +1447,9 @@ function DeskApp(props: DeskProps) {
     cleanup.current?.();
     const up = (e: PointerEvent) => {
       // A484: erst loslassen, dann aufräumen – `done` meldet dem anderen Desk sonst den Abbruch
-      const far = deskDrag.drop();
+      const far = deskDrag.drop((late) => onUp(e, late));
       done();
-      onUp(e, far);
+      if (far !== 'wait') onUp(e, far);
     };
     const done = () => {
       window.removeEventListener('pointermove', onMove);
@@ -1743,7 +1743,7 @@ function DeskApp(props: DeskProps) {
     const src = ws.panels.find((p) => p.id === ref.panel);
     const t = src?.tabs.find((q) => q.id === ref.id);
     const el = document.elementFromPoint(x, y);
-    if (!box || !src || !t || notesMode || tasksMode || projectsMode || !el?.closest('.area')) return none();
+    if (!box || !src || !t || notesMode || tasksMode || projectsMode || !el?.closest('.area, .gueststage')) return none();
     if (el.closest('[data-pad-id], .dock')) return none(DESK_DRAG_TEXT.tabHint);
     const here = (what.from.win ?? '') === win;
     const bar = el.closest<HTMLElement>('.tabs');
@@ -1753,7 +1753,7 @@ function DeskApp(props: DeskProps) {
       if (!p || t.inspect || blankTab(t)) return none();
       const ok = tabRoom(p);
       const label = ok ? DESK_DRAG_TEXT.tabInto(p.name) : DESK_DRAG_TEXT.tabFull(TAB_MAX);
-      return { hit: { target: '', zone: 'center' as const, ok, tab: { kind: 'bar' as const, panel: id, index } }, drag: { ...base, no: !ok, bar: { rect: { left: r.left - box.left, top: r.top - box.top, width: r.width, height: r.height }, label } } };
+      return { hit: { target: '', zone: 'center' as const, ok, tab: { kind: 'bar' as const, panel: id, index } }, drag: { ...base, no: !ok, bar: { rect: { left: r.left, top: r.top, width: r.width, height: r.height }, label } } };
     };
     if (bar && host) {
       const tabs = [...bar.querySelectorAll<HTMLElement>('[role="tab"]')].filter((q) => q.getClientRects().length);
@@ -1762,9 +1762,11 @@ function DeskApp(props: DeskProps) {
       const index = tabIndex(mids, x, own ? src.tabs.indexOf(t) : -1);
       if (!own) return into(host, index, bar.getBoundingClientRect());
       const mark = tabs[Math.min(index, tabs.length - 1)]?.getBoundingClientRect() ?? bar.getBoundingClientRect();
-      return { hit: { target: '', zone: 'center', ok: true, tab: { kind: 'bar', panel: host, index } }, drag: { ...base, bar: { rect: { left: mark.left - box.left, top: mark.top - box.top, width: mark.width, height: mark.height }, label: '' } } };
+      return { hit: { target: '', zone: 'center', ok: true, tab: { kind: 'bar', panel: host, index } }, drag: { ...base, bar: { rect: { left: mark.left, top: mark.top, width: mark.width, height: mark.height }, label: '' } } };
     }
     if (mode.kind !== 'area' || groupFill || t.inspect) return none(DESK_DRAG_TEXT.tabHint);
+    // A487: Gast-Portal – seine Tab-Leiste nimmt Tabs auf (oben), ist es leer, auch die Fläche; Ränder hat es hier nicht
+    if (guest && el.closest('.gueststage')) return guest.meta.id !== ref.panel && blankPanel(guest.meta) ? into(guest.meta.id, 0, el.closest('.gueststage')!.getBoundingClientRect()) : none(DESK_DRAG_TEXT.tabHint);
     const h = hitTest(x, y, shownView.slots);
     if (!h) return none();
     if (h.zone === 'center') {
@@ -5245,7 +5247,7 @@ function DeskApp(props: DeskProps) {
           notify(text);
           sayLive(text);
         }}
-        onTabDrag={onArea ? (e, tab) => startTabDrag(e, meta.id, tab) : undefined}
+        onTabDrag={onArea || guest?.meta.id === meta.id ? (e, tab) => startTabDrag(e, meta.id, tab) : undefined}
         places={(kind) => placesFor(kind === 'tab' ? tabWhat(meta.id, meta.activeTab) : kind === 'area' ? farWhat(slotOfMeta) : guest?.meta.id === meta.id ? null : { id: meta.id, ids: [meta.id], whole: false, name: meta.name, from: setup })}
         onMoveTab={(tab, to) => dispatch({ type: 'moveTab', id: meta.id, tab, to })}
         isBlocked={(u) => opensOutside(ws, u)}
@@ -5712,7 +5714,7 @@ function DeskApp(props: DeskProps) {
           </div>
         )}
         {drag?.bar && (
-          <div className={`notedrop tabdrop${drag.bar.label ? '' : ' is-own'}`} aria-hidden="true" style={drag.bar.rect}>
+          <div className={`notedrop tabdrop${drag.bar.label ? '' : ' is-own'}`} aria-hidden="true" style={{ position: 'fixed', ...drag.bar.rect } /* A487: das Gast-Portal liegt neben dieser Fläche */}>
             <div className={`drop drop--center ${drag.no ? 'drop--no' : 'drop--swap'}`}>{drag.bar.label && <span>{drag.bar.label}</span>}</div>
           </div>
         )}

@@ -6,6 +6,7 @@
  * Datei-Sicherung). Entscheidungen: Claude Doc „F-206 V87 – Kanban im Cockpit und Board-Layouts“.
  * Reine Funktionen.
  */
+import { SYNC_ROOM } from './syncRoom';
 import { REST_TEXT as R } from './terms';
 import type { BoardTemplate, ColState, TemplateColumn, Workspace } from './types';
 import * as No from './notes';
@@ -227,7 +228,7 @@ export function parseBoardTemplates(v: unknown): BoardTemplate[] {
     ids.add(raw.id);
     names.add(name.toLowerCase());
     out.push({ id: raw.id, name, cols, ...(raw.review === true ? { review: true } : {}) });
-    if (out.length >= TEMPLATE_MAX) break;
+    if (out.length >= TEMPLATE_MAX * SYNC_ROOM) break;
   }
   return out;
 }

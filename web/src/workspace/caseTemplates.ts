@@ -7,6 +7,7 @@
  * - Anlegen (`applyTemplate`): Space suchen oder anlegen, Case anlegen, Layouts auf dem Desk anlegen und zum ersten
  *   wechseln, Gruppe anlegen und mit dem Case verbinden. Was nicht passt (Layout- oder Gruppen-Höchstzahl), meldet `skipped`.
  */
+import { SYNC_ROOM } from './syncRoom';
 import type { Arrangement, PanelMeta, Tab, Workspace } from './types';
 import type { LayoutContent } from './deskLayouts';
 import { LAYOUT_MAX, addLayoutWith, contentOf, layoutsOf } from './deskLayouts';
@@ -260,7 +261,7 @@ function parseContent(v: unknown): LayoutContent | null {
 export function parseCaseTemplates(v: unknown): CaseTemplate[] {
   if (!Array.isArray(v)) return [];
   const out: CaseTemplate[] = [];
-  for (const t of v.slice(0, TEMPLATE_MAX)) {
+  for (const t of v.slice(0, TEMPLATE_MAX * SYNC_ROOM)) {
     if (!isObj(t) || typeof t.id !== 'string' || !str(t.name) || !Array.isArray(t.layouts)) continue;
     const layouts = t.layouts.map((l) => (isObj(l) ? { name: str(l.name) || str(t.name), content: parseContent(l.content) } : null))
       .filter((l): l is TemplateLayout => !!l && !!l.content).slice(0, 12);

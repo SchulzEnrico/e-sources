@@ -13,18 +13,23 @@
  *   ans Ende (Z6). Kommentare (Spur) werden immer vereinigt.
  * - A481: Auch Sources und Kategorien der Library laufen je Eintrag; die Merkliste gesperrter Seiten (`embed`) wird vereinigt.
  * - A483: Auch das Profil läuft je Feld (`mergeProfile`): Ein Profilbild verschwindet nur, wenn es jemand entfernt hat.
- * - Alles andere (Desks, Layouts, Pläne) kommt von der neueren Seite; Geräte-Einstellungen bleiben je Gerät
+ * - A487: Auch Spaces, Cases, eigene Vorlagen und Timer-Regeln laufen je Eintrag; Farben, Regeln, Schalter, freie Tage,
+ *   Räder und Einstellungen je Schlüssel (`mergeParts.ts`). Benannte Layouts gehen nicht mehr verloren.
+ * - Alles andere (Desks mit Portalen und gezeigter Anordnung, Z2) kommt von der neueren Seite; Geräte-Einstellungen bleiben je Gerät
  *   (keepDeviceFields beim Aufrufer).
  */
+import { PART_IDS, mendRefs, mergeParts, stampParts } from './mergeParts';
 import { PROFILE_DEFAULT, type Profile } from './profile';
 import { unionTrail } from './staleMerge';
 import type { NoteEvent, SyncStamps, Workspace } from './types';
 
-/** Listen, deren Einträge einzeln zusammengeführt werden (Notizen, Sheets, Dokumente, Projekte mit Vorgängen, Personen, Meldungen, Entscheidungen; ab A481 Sources und Kategorien der Library). */
-export const SYNC_LISTS = ['notes', 'noteViews', 'docs', 'projects', 'persons', 'feedback', 'decisions', 'topics', 'bookmarks', 'categories'] as const;
+/** Listen, deren Einträge einzeln zusammengeführt werden (Notizen, Sheets, Dokumente, Projekte mit Vorgängen, Personen, Meldungen, Entscheidungen; ab A481 Sources und Kategorien der Library, ab A487 Spaces, Cases, eigene Vorlagen und Timer-Regeln). */
+export const SYNC_LISTS = ['notes', 'noteViews', 'docs', 'projects', 'persons', 'feedback', 'decisions', 'topics', 'bookmarks', 'categories', 'spheres', 'scenarios', 'caseTemplates', 'boardTemplates', 'formTemplates', 'layoutTemplates', 'timerRules'] as const;
 export type SyncList = (typeof SYNC_LISTS)[number];
 /** Diese Listen gibt es immer, auch leer. */
-const ALWAYS: readonly string[] = ['bookmarks', 'categories'];
+const ALWAYS: readonly string[] = ['bookmarks', 'categories', 'spheres', 'scenarios'];
+/** Namen, die in `sync` stehen dürfen */
+const KNOWN: ReadonlySet<string> = new Set([...SYNC_LISTS, ...PART_IDS]);
 
 /** Z5: Löschvermerke und Zeitstempel gelten 30 Tage. */
 export const KEEP_MS = 30 * 864e5;
@@ -95,7 +100,8 @@ export function stampChanges(prev: Workspace, next: Workspace, now: number): Wor
     if (lt) t = { ...t, [l]: lt };
     if (lg) gone = { ...gone, [l]: lg };
   }
-  return stampProfile(prev, touched ? { ...next, sync: { ...(t ? { t } : {}), ...(gone ? { gone } : {}) } } : next, now);
+  const listed = touched ? { ...next, sync: { ...(t ? { t } : {}), ...(gone ? { gone } : {}) } } : next;
+  return stampProfile(prev, stampParts(prev, listed, now), now);
 }
 
 // ---------------------------------------------------------------- A483: Profil
@@ -322,6 +328,8 @@ export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereN
   }
   // A481 (F-43): Was ein Gerät über gesperrte Seiten weiß, wissen danach beide; bei Widerspruch gilt die neuere Seite.
   out.embed = hereNewer ? { ...there.embed, ...here.embed } : { ...here.embed, ...there.embed };
+  fromThere += mergeParts(out, here, there, hereNewer, now - KEEP_MS, t, gone);
+  mendRefs(out, here, there, gone);
   const prof = mergeProfile(here, there, hereNewer);
   if (prof.profile) out.profile = prof.profile;
   else delete out.profile;
@@ -342,7 +350,7 @@ export function parseSyncStamps(v: unknown): SyncStamps | undefined {
   if (r.t && typeof r.t === 'object') {
     const t: NonNullable<SyncStamps['t']> = {};
     for (const [l, m] of Object.entries(r.t as Rec)) {
-      if ((l !== 'profile' && !(SYNC_LISTS as readonly string[]).includes(l)) || !m || typeof m !== 'object') continue;
+      if ((l !== 'profile' && !KNOWN.has(l)) || !m || typeof m !== 'object') continue;
       const lm: Record<string, Record<string, number>> = {};
       for (const [id, s] of Object.entries(m as Rec)) {
         if (!s || typeof s !== 'object') continue;
@@ -357,7 +365,7 @@ export function parseSyncStamps(v: unknown): SyncStamps | undefined {
   if (r.gone && typeof r.gone === 'object') {
     const g: NonNullable<SyncStamps['gone']> = {};
     for (const [l, m] of Object.entries(r.gone as Rec)) {
-      if (!(SYNC_LISTS as readonly string[]).includes(l) || !m || typeof m !== 'object') continue;
+      if (!KNOWN.has(l) || !m || typeof m !== 'object') continue;
       const lm: Record<string, number> = {};
       for (const [id, n] of Object.entries(m as Rec)) if (num(n)) lm[id] = n;
       if (Object.keys(lm).length) g[l] = lm;

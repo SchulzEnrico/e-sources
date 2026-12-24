@@ -17,15 +17,11 @@ const cut = (s: string, from: string, to: string) => { const a = s.indexOf(from)
 describe('A506: wann der Source Desk gezeigt wird', () => {
   const mit = () => run(bm(base(), 1), { type: 'spaceAdd', id: 'sp', name: 'Privat' }, { type: 'caseAdd', id: 'c', space: 'sp', name: 'Bewerbung' },
     { type: 'portalSet', edit: { k: 'new', id: 'a', name: 'Jobsuche' } }, { type: 'portalSet', edit: { k: 'sources', id: 'a', ids: ['b0'] } }, { type: 'caseSet', caseId: 'c', set: 'a', on: true });
-  it('mitgelieferte Vorlage: Layouts zählen', () => {
-    const r = CT.applyTemplate(base(), CT.BUILTIN_TEMPLATES[1]!, '', nid, undefined, call)!;
-    expect(r.layouts).toBe(CT.BUILTIN_TEMPLATES[1]!.layouts.length); expect(CT.landsHere(r)).toBe(true);
-  });
-  it('nur benannte Portale: ja, solange nicht alle auf einem anderen Desk liegen', () => {
+  it('ja, solange nicht alle auf einem anderen Desk liegen', () => {
     const t = CT.templateFromCase(mit(), 'c', 'Bewerbung', nid)!;
     const r = CT.applyTemplate(base(), t, '', nid, undefined, call)!;
-    expect(r).toMatchObject({ layouts: 0, sets: 1, away: 0 }); expect(CT.landsHere(r)).toBe(true);
-    expect(CT.landsHere({ layouts: 0, sets: 1, away: 1 })).toBe(false); expect(CT.landsHere({ layouts: 0, sets: 2, away: 1 })).toBe(true);
+    expect(r).toMatchObject({ sets: 1, away: 0 }); expect(CT.landsHere(r)).toBe(true);
+    expect(CT.landsHere({ sets: 1, away: 1 })).toBe(false); expect(CT.landsHere({ sets: 2, away: 1 })).toBe(true);
   });
 });
 

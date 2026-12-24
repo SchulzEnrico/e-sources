@@ -7,7 +7,7 @@
 import { OPENED_BY_LINK } from './projectLink';
 import { BROWSER_EXPORT, browserSend, helpById } from './help';
 import { type BrowserName, browserOf, currentUa, modKey } from './browser';
-import { CASE_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, DEV_TEXT, PAUSE_TEXT, SYNC_TEXT, TINT_TEXT, INSPECT_TEXT, TOUR_TEXT, TOUR_WORDS } from './terms';
+import { CASE_SET_TEXT, CASE_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, DEV_TEXT, PAUSE_TEXT, SYNC_TEXT, TINT_TEXT, INSPECT_TEXT, TOUR_TEXT, TOUR_WORDS } from './terms';
 
 export interface TourStep {
   id: string;
@@ -106,7 +106,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
     { id: 'design', title: 'Design', target: '.toolbar .tb-gear', text: `${t('design')} ${TM.design}` },
   ],
   // F-217 (V98): je Ansicht des Cockpit-Rads (NF-08) – gleicher Anfang, dann nur die Schritte der offenen Ansicht
-  // (Klasse is-portals, is-notes, is-focus, is-persons, is-layouts, is-sources am #overview), gleiches Ende
+  // (Klasse is-portals, is-notes, is-focus, is-persons, is-layouts, is-named, is-sources am #overview), gleiches Ende
   cockpit: [
     {
       id: 'cockpit',
@@ -129,7 +129,8 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
         'Notizen – Pads und Sheets je Desk, dazu Fokus und Regeln',
         'Aufgaben – alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen, dazu „Alle Aufgaben“',
         'Personen – Ressourcentabelle: wer wie viel Zeit hat',
-        'Layouts – gespeicherte Anordnungen des Desks mit ihren Cases',
+        'Layouts – gespeicherte Anordnungen des Desks',
+        'Benannte Portale – deine Themen mit ihren Seiten, dazu Cases, die mehrere davon zusammen aufrufen',
         'Library – deine gespeicherten Sources mit Gesamtübersicht und alle Notizen',
         'Feedback – Meldungen, Wünsche und Fragen (eigene Tour)',
         'Entscheidungen – alle Nutzwertanalysen (eigene Tour)',
@@ -267,7 +268,14 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       target: `${C}.is-sources .srcc, ${C}.is-sources .libnotes`,
       text: 'Oben filtern, Pfeile wandern durch die Liste. Bei Sources schaltet das Pause-Zeichen „nie pausieren“, Haken stellen mehrere auf einmal ein; bei Notizen öffnet Enter die Notiz im Pad.',
     },
-    // Ansicht „Layouts“ (V56/F-116)
+    // Ansicht „Benannte Portale“ (A507: Cases haben mit Layouts nichts zu tun)
+    {
+      id: 'cases',
+      title: 'Spaces und Cases',
+      target: `${C}.is-named .csets__box`,
+      text: `${CASE_TEXT.spaceTerm} ${CASE_TEXT.caseTerm} ${TM.cases(CASE_SET_TEXT.manage, CASE_SET_TEXT.assign, CASE_SET_TEXT.call)}`,
+    },
+    // Ansicht „Layouts“ (V56)
     {
       id: 'layouts',
       title: 'Layouts',
@@ -278,13 +286,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'layoutActions',
       title: 'Aktionen des Layouts',
       target: `${C}.is-layouts .lc__actions`,
-      text: 'Direkt unter den Karten steht, was du mit dem gewählten Layout tun kannst: wechseln, umbenennen, kopieren, löschen (mit Rückfrage und Rückgängig). Rechts daneben seine Cases.',
-    },
-    {
-      id: 'cases',
-      title: 'Spaces und Cases',
-      target: `${C}.is-layouts .lc__cases--inline`,
-      text: `${CASE_TEXT.spaceTerm} ${CASE_TEXT.caseTerm} ${TM.cases(CASE_TEXT.manage, CASE_TEXT.assign, CASE_TEXT.pick)}`,
+      text: 'Direkt unter den Karten steht, was du mit dem gewählten Layout tun kannst: wechseln, umbenennen, kopieren, löschen (mit Rückfrage und Rückgängig).',
     },
     {
       id: 'preview',

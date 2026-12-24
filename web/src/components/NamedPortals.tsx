@@ -17,7 +17,7 @@ import { FoldButton, useFold } from './Fold';
 import { Icon } from './Icon';
 import { SiteIcon, useDisplay } from './SiteIcon';
 
-export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; deskName: (win: string) => string; onOpen: (id: string) => void; /** A504 (S9): Case mit allen seinen Portalen aufrufen */ onCase: (id: string) => void; win: string; call?: () => CaseCall; say: (t: string) => void }) {
+export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; deskName: (win: string) => string; onOpen: (id: string) => void; /** A504 (S9): Case mit allen seinen Portalen aufrufen */ onCase: (id: string) => void; win: string; call?: () => CaseCall; /** A507: Source Desk zeigen, wenn eine Case-Vorlage hier Portale angelegt hat */ showSources?: () => (() => void) | null; say: (t: string) => void }) {
   const { ws } = p; const [dialog, setDialog] = useState(false); const sets = ws.portalSets ?? []; const top = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(''); const [pick, setPick] = useState<string | null>(null);
   const [gone, setGone] = useState<{ set: PortalSet; at: number } | null>(null);
@@ -48,7 +48,7 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
           </li>
         ); })}</ul>}
       </section>
-      {dialog && <CasesDialog ws={ws} dispatch={p.dispatch} say={p.say} win={p.win} call={p.call} onClose={() => setDialog(false)} />}
+      {dialog && <CasesDialog ws={ws} dispatch={p.dispatch} say={p.say} win={p.win} call={p.call} showSources={p.showSources} onClose={() => setDialog(false)} />}
       {!sets.length && <p className="overview__empty">{T.empty}</p>}
       <div className="sset__list">
         {sets.map((s, i) => (

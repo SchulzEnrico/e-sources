@@ -1,42 +1,32 @@
 /**
  * V265 (F-116 Schritt 3, Doc V218 V1 + V2, FS9/FS10): Case-Vorlagen.
  *
- * - Eine Vorlage hält Space (Name, Arbeit ja/nein), Case-Name und -Farbe, die Layouts des Cases mit Portal-Namen und
- *   -Adressen sowie die hervorgehobene Gruppe – keine Notizen, Verläufe, Anmeldungen oder Verweise auf eigene Inhalte (FS9).
+ * - Eine Vorlage hält Space (Name, Arbeit ja/nein), Case-Name und -Farbe, die benannten Portale des Cases mit Name, Farbe und
+ *   Adressen (`sets`, A505) sowie die hervorgehobene Gruppe – keine Notizen, Verläufe, Anmeldungen oder Verweise auf eigene Inhalte (FS9).
  * - V1: „Als Vorlage speichern …“ am Case (`templateFromCase`), V2: drei mitgelieferte Vorlagen (`BUILTIN_TEMPLATES`).
- * - Anlegen (`applyTemplate`): Space suchen oder anlegen, Case anlegen, Layouts auf dem Desk anlegen und zum ersten
- *   wechseln, Gruppe anlegen und mit dem Case verbinden. Was nicht passt (Layout- oder Gruppen-Höchstzahl), meldet `skipped`.
- * - A505 (F-290, F-116): Die benannten Portale des Cases gehören dazu, mit Name, Farbe und Adressen (`sets`). Gibt es beim
- *   Anlegen schon ein Portal mit dem Namen, gilt dieses unverändert, sonst entsteht es neu; dann ruft der Case sie auf.
+ * - Anlegen (`applyTemplate`): Space suchen oder anlegen, Case anlegen, Portale zuordnen und aufrufen. Gibt es schon ein Portal mit
+ *   dem Namen, gilt dieses unverändert, sonst entsteht es neu.
+ * - A507: Cases und Layouts haben keinen Zusammenhang, eine Vorlage kennt deshalb keine Layouts mehr. Portale aus den Layouts älterer
+ *   Vorlagen werden beim Laden zu benannten Portalen (`fromLayouts`). `layouts: []` bleibt gespeichert, sonst ließe ein Gerät
+ *   mit A505 oder A506 die Vorlage beim Laden fallen.
  */
 import { SYNC_ROOM } from './syncRoom';
-import type { Arrangement, PanelMeta, PortalSet, Tab, Tint, Workspace } from './types';
-import type { LayoutContent } from './deskLayouts';
-import { LAYOUT_MAX, addLayoutWith, contentOf, layoutsOf } from './deskLayouts';
-import { addCase, addSpace, casesOf, layoutsForCase, setLayoutCase } from './cases';
+import type { Tint, Workspace } from './types';
+import { addCase, addSpace, casesOf } from './cases';
 import { addGroup, groupById, setCaseGroup, setGroupOn } from './groups';
 import { sameUrlKey } from './bookmarks';
 import { type CaseCall, callCase, setsOfCase } from './caseSets';
-import { SEEN_MAX, pagesOf, panelsOfSet, trackPortals } from './portalSets';
+import { SEEN_MAX, isOwnName, pagesOf, panelsOfSet, trackPortals } from './portalSets';
 import { parseTint } from './tint';
 import { isWorkName, setSpaceWork } from './afterWork';
 import { CASE_TPL_TEXT as T } from './terms';
+import { hostOf } from './workspace';
 
-export interface TemplatePortal {
+/** Benanntes Portal in einer Vorlage – Adressen statt Verweise auf eigene Lesezeichen (FS9). */
+export interface TemplateSet {
   name: string;
   urls: string[];
-}
-
-export interface TemplateLayout {
-  name: string;
-  content: LayoutContent;
-}
-
-/** A505: benanntes Portal in einer Vorlage – Adressen statt Verweise auf eigene Lesezeichen (FS9). */
-export interface TemplateSet extends TemplatePortal {
   tint?: Tint;
-  /** Portal-Ids aus den Belegungen der Layouts, die zu diesem benannten Portal gehören */
-  panels?: string[];
 }
 
 export interface CaseTemplate {
@@ -46,11 +36,12 @@ export interface CaseTemplate {
   space: string;
   work?: true;
   color?: string;
-  layouts: TemplateLayout[];
+  /** Immer leer; muss für Geräte mit A505 und A506 dabei sein. */
+  layouts: never[];
   /** Benannte Portale, die der Case zusammen aufruft. */
-  sets?: TemplateSet[];
-  /** Hervorgehobene Gruppe im ersten Layout: Name und Portal-Ids aus dessen Belegung; leer = nur die benannten Portale. */
-  group?: { name: string; color?: string; panels: string[] };
+  sets: TemplateSet[];
+  /** Hervorgehobene Gruppe; die Portale des Cases kommen beim Aufrufen hinein (S9g). `panels` bleibt leer, ältere Geräte erwarten es. */
+  group?: { name: string; color?: string; panels: never[] };
   /** Mitgeliefert (nicht gespeichert, nicht löschbar). */
   builtin?: true;
   /** Kurzbeschreibung für die Vorschau. */
@@ -63,79 +54,32 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const str = (v: unknown, max = 80) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const webUrl = (u: string | undefined) => !!u && /^https?:\/\//i.test(u);
 
-// ---------------------------------------------------------------- Belegung säubern (FS9)
-
-/** Nur Name, Adressen und Aussehen eines Portals – ohne Verlauf, Verweise auf Notizen/Projekte/Dokumente, Space, Case. */
-export function cleanPanel(p: PanelMeta): PanelMeta {
-  const tabs: Tab[] = p.tabs.filter((t) => webUrl(t.url)).map((t) => ({ id: t.id, url: t.url, ...(t.keep ? { keep: true } : {}) }));
-  const list = tabs.length ? tabs : [{ id: p.tabs[0]?.id ?? `${p.id}-t` }];
-  const active = list.some((t) => t.id === p.activeTab) ? p.activeTab : list[0].id;
-  const out: PanelMeta = { id: p.id, name: p.name, tabs: list, activeTab: active };
-  if (p.areaName) out.areaName = p.areaName; // A503: der Verweis `set` bleibt weg, siehe TemplateSet.panels
-  if (p.tint) out.tint = p.tint;
-  if (p.category) out.category = p.category;
-  if (p.zoom) out.zoom = p.zoom;
-  if (p.fit) out.fit = p.fit;
-  if (p.keep) out.keep = true;
-  return out;
-}
-
-export function cleanContent(c: LayoutContent): LayoutContent {
-  return { ...c, panels: c.panels.map(cleanPanel) };
-}
-
 // ---------------------------------------------------------------- V1: aus einem Case
 
-/** Vorlage aus einem Case: Layouts aller Desks, die dem Case zugeordnet sind, seine benannten Portale und seine hervorgehobene Gruppe. */
+/** Vorlage aus einem Case: seine benannten Portale mit Adressen und seine hervorgehobene Gruppe. */
 export function templateFromCase(ws: Workspace, caseId: string, name: string, newId: () => string): CaseTemplate | null {
   const c = casesOf(ws).find((x) => x.id === caseId);
   if (!c) return null;
   const sp = ws.spheres.find((s) => s.id === c.space);
-  const layouts: TemplateLayout[] = [];
-  let group: CaseTemplate['group'];
   const mine = setsOfCase(ws, c);
-  const inSet = new Map<string, string[]>(mine.map((s) => [s.id, []]));
-  for (const win of ['', ...ws.windows.map((w) => w.id)]) {
-    for (const l of layoutsForCase(ws, win, caseId)) {
-      const content = contentOf(ws, win, l.id);
-      if (!content) continue;
-      layouts.push({ name: l.name, content: cleanContent(content) });
-      for (const p of content.panels) inSet.get(p.set ?? '')?.push(p.id);
-      if (!group && c.group) {
-        const g = ws.deskGroups?.[win]?.find((x) => x.id === c.group);
-        const ids = new Set(content.panels.map((p) => p.id));
-        const panels = g?.panels.filter((id) => ids.has(id)) ?? [];
-        if (g && panels.length) {
-          // die Gruppe gehört zum Layout, in dem ihre Portale liegen – das kommt nach vorn
-          group = { name: g.name, ...(g.color ? { color: g.color } : {}), panels };
-          layouts.unshift(layouts.pop()!);
-        }
-      }
-    }
-  }
-  if (!group && c.group && mine.length) {
-    // ohne passendes Layout: Die Gruppe gehört dazu, wenn eins der benannten Portale darin liegt; beim Aufrufen kommen sie wieder hinein
-    const g = Object.values(ws.deskGroups ?? {}).flat().find((x) => x.id === c.group);
-    if (g && mine.some((s) => panelsOfSet(ws, s.id).some((p) => g.panels.includes(p.id)))) group = { name: g.name, ...(g.color ? { color: g.color } : {}), panels: [] };
-  }
-  const sets = mine.map((s): TemplateSet => {
-    const at = inSet.get(s.id) ?? [];
-    return { name: s.name, urls: pagesOf(ws, s).map((p) => p.url).filter(webUrl), ...(s.tint ? { tint: s.tint } : {}), ...(at.length ? { panels: at } : {}) };
-  });
+  // Die Gruppe gehört dazu, wenn eins der benannten Portale darin liegt
+  const g = c.group ? Object.values(ws.deskGroups ?? {}).flat().find((x) => x.id === c.group) : undefined;
+  const group = g && mine.some((s) => panelsOfSet(ws, s.id).some((p) => g.panels.includes(p.id))) ? { name: g.name, ...(g.color ? { color: g.color } : {}), panels: [] } : undefined;
+  const sets = mine.map((s): TemplateSet => ({ name: s.name, urls: pagesOf(ws, s).map((p) => p.url).filter(webUrl), ...(s.tint ? { tint: s.tint } : {}) }));
   return {
     id: newId(),
     name: name.trim().slice(0, 60) || c.name,
     space: sp?.name ?? T.noSpace,
     ...(sp?.work ? { work: true as const } : {}),
     ...(c.color ? { color: c.color } : {}),
-    layouts,
-    ...(sets.length ? { sets } : {}),
+    layouts: [],
+    sets,
     ...(group ? { group } : {}),
   };
 }
 
-/** Lohnt sich die Vorlage? Ohne Layout und ohne benanntes Portal wäre sie leer. */
-export const hasContent = (t: CaseTemplate): boolean => t.layouts.length > 0 || !!t.sets?.length;
+/** Lohnt sich die Vorlage? Ohne benanntes Portal wäre sie leer. */
+export const hasContent = (t: CaseTemplate): boolean => t.sets.length > 0;
 
 /** Eigene Vorlage speichern (gleicher Name ersetzt); null, wenn schon TEMPLATE_MAX da sind. */
 export function saveTemplate(ws: Workspace, t: CaseTemplate): Workspace | null {
@@ -155,71 +99,26 @@ export function removeTemplate(ws: Workspace, id: string): Workspace {
 
 // ---------------------------------------------------------------- V2: mitgelieferte Vorlagen
 
-/** Belegung aus Portalen (ohne Anordnung – E-Sources verteilt sie wie bei neuen Portalen). */
-export function simpleContent(portals: TemplatePortal[], prefix: string): LayoutContent {
-  const panels = portals.map((p, i): PanelMeta => {
-    const tabs = (p.urls.length ? p.urls : ['']).map((u, k) => ({ id: `${prefix}-${i}-${k}`, ...(u ? { url: u } : {}) }));
-    return { id: `${prefix}-${i}`, name: p.name, tabs, activeTab: tabs[0].id };
-  });
-  return { panels, layouts: {} as Record<string, Arrangement>, preferred: {}, areaNames: [] };
-}
-
-function builtin(id: string, name: string, space: string, about: string, layouts: { name: string; portals: TemplatePortal[] }[], group?: { name: string; portals: number[] }, work?: boolean): CaseTemplate {
-  const ls = layouts.map((l, i) => ({ name: l.name, content: simpleContent(l.portals, `${id}-${i}`) }));
-  return {
-    id, name, space, about, builtin: true, layouts: ls,
-    ...(work ? { work: true as const } : {}),
-    ...(group ? { group: { name: group.name, panels: group.portals.map((k) => ls[0].content.panels[k].id) } } : {}),
-  };
-}
+const tpl = (name: string, ...urls: string[]): TemplateSet => ({ name, urls });
 
 /** FS10: Recherche, Projektarbeit, Lernen – nur allgemeine, frei erreichbare Seiten. */
 export const BUILTIN_TEMPLATES: CaseTemplate[] = [
-  builtin('tpl-research', T.research, T.spacePrivate, T.researchAbout, [
-    { name: T.research, portals: [
-      { name: T.pSearch, urls: ['https://duckduckgo.com/'] },
-      { name: T.pWiki, urls: ['https://de.wikipedia.org/'] },
-      { name: T.pScholar, urls: ['https://scholar.google.com/'] },
-      { name: T.pTranslate, urls: ['https://www.deepl.com/translator'] },
-    ] },
-  ], { name: T.gSources, portals: [1, 2] }),
-  builtin('tpl-project', T.project, T.spaceWork, T.projectAbout, [
-    { name: T.project, portals: [
-      { name: T.pBoard, urls: ['https://trello.com/'] },
-      { name: T.pCalendar, urls: ['https://calendar.google.com/'] },
-      { name: T.pMail, urls: ['https://mail.google.com/'] },
-      { name: T.pDocs, urls: ['https://docs.google.com/'] },
-    ] },
-    { name: T.projectMeet, portals: [
-      { name: T.pMeet, urls: ['https://meet.google.com/'] },
-      { name: T.pNotes, urls: [''] },
-    ] },
-  ], { name: T.gDaily, portals: [0, 1] }, true),
-  builtin('tpl-learn', T.learn, T.spacePrivate, T.learnAbout, [
-    { name: T.learn, portals: [
-      { name: T.pCourse, urls: ['https://www.khanacademy.org/'] },
-      { name: T.pWiki, urls: ['https://de.wikipedia.org/'] },
-      { name: T.pVideo, urls: ['https://www.youtube.com/'] },
-      { name: T.pCards, urls: ['https://ankiweb.net/'] },
-    ] },
-  ], { name: T.gFocus, portals: [0, 3] }),
+  { id: 'tpl-research', name: T.research, space: T.spacePrivate, about: T.researchAbout, builtin: true, layouts: [], sets: [
+    tpl(T.pSearch, 'https://duckduckgo.com/'), tpl(T.pWiki, 'https://de.wikipedia.org/'), tpl(T.pScholar, 'https://scholar.google.com/'), tpl(T.pTranslate, 'https://www.deepl.com/translator'),
+  ] },
+  { id: 'tpl-project', name: T.project, space: T.spaceWork, work: true, about: T.projectAbout, builtin: true, layouts: [], sets: [
+    tpl(T.pBoard, 'https://trello.com/'), tpl(T.pCalendar, 'https://calendar.google.com/'), tpl(T.pMail, 'https://mail.google.com/'), tpl(T.pDocs, 'https://docs.google.com/'), tpl(T.pMeet, 'https://meet.google.com/'),
+  ] },
+  { id: 'tpl-learn', name: T.learn, space: T.spacePrivate, about: T.learnAbout, builtin: true, layouts: [], sets: [
+    tpl(T.pCourse, 'https://www.khanacademy.org/'), tpl(T.pWiki, 'https://de.wikipedia.org/'), tpl(T.pVideo, 'https://www.youtube.com/'), tpl(T.pCards, 'https://ankiweb.net/'),
+  ] },
 ];
 
 export const templatesOf = (ws: Workspace): CaseTemplate[] => [...BUILTIN_TEMPLATES, ...(ws.caseTemplates ?? [])];
 
-/** Inhalt für die Vorschau (FS10): Space, je Layout die Portale mit Adressen, die benannten Portale, die Gruppe. */
-export function previewOf(t: CaseTemplate): { space: string; work: boolean; layouts: { name: string; portals: { name: string; urls: string[]; inGroup: boolean }[] }[]; sets: TemplatePortal[]; group?: string } {
-  const g = new Set(t.group?.panels ?? []);
-  return {
-    space: t.space,
-    work: !!t.work || isWorkName(t.space),
-    layouts: t.layouts.map((l, i) => ({
-      name: l.name,
-      portals: l.content.panels.map((p) => ({ name: p.name, urls: p.tabs.map((x) => x.url).filter((u): u is string => !!u), inGroup: i === 0 && g.has(p.id) })),
-    })),
-    sets: (t.sets ?? []).map((s) => ({ name: s.name, urls: s.urls })),
-    ...(t.group ? { group: t.group.name } : {}),
-  };
+/** Inhalt für die Vorschau (FS10): Space, die benannten Portale mit Adressen, die Gruppe. */
+export function previewOf(t: CaseTemplate): { space: string; work: boolean; sets: { name: string; urls: string[] }[]; group?: string } {
+  return { space: t.space, work: !!t.work || isWorkName(t.space), sets: t.sets.map((s) => ({ name: s.name, urls: s.urls })), ...(t.group ? { group: t.group.name } : {}) };
 }
 
 // ---------------------------------------------------------------- Anlegen
@@ -228,19 +127,17 @@ export interface Applied {
   ws: Workspace;
   caseId: string;
   spaceId: string;
-  /** Layouts, die nicht mehr auf den Desk passten (LAYOUT_MAX), bzw. 'group' (GROUP_MAX). */
-  skipped: string[];
+  /** Die Gruppe passte nicht mehr auf den Desk (GROUP_MAX). */
+  noGroup: boolean;
   newSpace: boolean;
   /** benannte Portale des Cases und wie viele davon neu sind; `away` = liegen auf einem anderen Desk und bleiben dort */
   sets: number;
   newSets: number;
   away: number;
-  /** Layouts, die auf dem Desk angelegt wurden */
-  layouts: number;
 }
 
-/** A506: Hat das Anlegen auf diesem Desk etwas hingelegt (Layout oder benanntes Portal)? Nur dann wird er gezeigt. */
-export const landsHere = (r: Pick<Applied, 'layouts' | 'sets' | 'away'>): boolean => r.layouts > 0 || r.sets > r.away;
+/** A506: Hat das Anlegen auf diesem Desk ein Portal hingelegt? Nur dann wird er gezeigt. */
+export const landsHere = (r: Pick<Applied, 'sets' | 'away'>): boolean => r.sets > r.away;
 
 const fold = (s: string) => s.trim().toLocaleLowerCase('de');
 
@@ -249,7 +146,7 @@ function setsFor(ws: Workspace, t: CaseTemplate, newId: () => string): { ws: Wor
   const list = [...(ws.portalSets ?? [])];
   const ids: string[] = [];
   let made = 0;
-  for (const s of t.sets ?? []) {
+  for (const s of t.sets) {
     let hit = list.find((x) => fold(x.name) === fold(s.name));
     if (!hit) {
       // Eigene Lesezeichen mit derselben Adresse werden zugeordnet, die übrigen Seiten merkt sich das Portal
@@ -265,19 +162,8 @@ function setsFor(ws: Workspace, t: CaseTemplate, newId: () => string): { ws: Wor
   return { ws: made ? { ...ws, portalSets: list } : ws, ids, made };
 }
 
-/** Belegung mit den Verweisen auf die benannten Portale, die es hier gibt */
-function linked(c: LayoutContent, of: ReadonlyMap<string, PortalSet>): LayoutContent {
-  if (!of.size) return c;
-  return { ...c, panels: c.panels.map((p) => {
-    const s = of.get(p.id);
-    if (!s) return p;
-    const { tint: _t, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
-    return { ...rest, set: s.id, ...(s.tint ? { tint: s.tint } : {}) };
-  }) };
-}
-
 /**
- * Case aus einer Vorlage auf Desk `win` anlegen und dorthin wechseln. Null, wenn kein Case mehr angelegt werden kann.
+ * Case aus einer Vorlage auf Desk `win` anlegen und wählen. Null, wenn kein Case mehr angelegt werden kann.
  * Mit `call` ruft der Case seine benannten Portale gleich auf (wie beim Wählen, S9a–S9h).
  */
 export function applyTemplate(ws: Workspace, t: CaseTemplate, win: string, newId: () => string, caseName?: string, call?: CaseCall): Applied | null {
@@ -302,87 +188,82 @@ export function applyTemplate(ws: Workspace, t: CaseTemplate, win: string, newId
   const named = setsFor(next, t, newId);
   next = named.ws;
   if (named.ids.length) next = { ...next, scenarios: next.scenarios.map((x) => (x.id === c.id ? { ...x, sets: named.ids } : x)) };
-  const byId = new Map((next.portalSets ?? []).map((s) => [s.id, s]));
-  const setOfPanel = new Map((t.sets ?? []).flatMap((s, i) => (s.panels ?? []).map((id) => [id, byId.get(named.ids[i])!] as const)));
-  const skipped: string[] = [];
-  let firstPanels: { tpl: string[]; real: string[] } | null = null;
-  t.layouts.forEach((l, i) => {
-    const r = addLayoutWith(next, win, l.name, linked(l.content, setOfPanel), i === 0);
-    if (!r) return void skipped.push(l.name);
-    next = setLayoutCase(r.ws, win, r.id, c.id as string, true);
-    if (i === 0) firstPanels = { tpl: l.content.panels.map((p) => p.id), real: r.panels };
-  });
-  const fp = firstPanels as { tpl: string[]; real: string[] } | null;
-  if (t.group && (fp || named.ids.length)) {
-    const map = new Map(fp?.tpl.map((id, k) => [id, fp.real[k]]));
-    const g = addGroup(next, win, t.group.name, newId, { color: t.group.color, panels: t.group.panels.map((id) => map.get(id)).filter((x): x is string => !!x) });
-    // die Gruppe des Cases ist gleich hervorgehoben – wie beim Wählen des Cases
-    if (g.id) { next = setCaseGroup(g.ws, c.id, g.id); if (groupById(next, win, g.id)?.panels.length) next = setGroupOn(next, win, g.id); }
-    else skipped.push('group');
+  let noGroup = false;
+  if (t.group && named.ids.length) {
+    const g = addGroup(next, win, t.group.name, newId, { color: t.group.color, panels: [] });
+    if (g.id) next = setCaseGroup(g.ws, c.id, g.id);
+    else noGroup = true;
   }
   next = { ...next, activeCase: { ...next.activeCase, [win]: c.id } };
   let away = 0;
   if (call && named.ids.length) {
-    // Portale mit eigenem Namen aus den Layouts zuerst verbinden, sonst ginge dasselbe Portal ein zweites Mal auf
+    // Portale, die hier schon mit diesem Namen liegen, zuerst verbinden, sonst ginge dasselbe Portal ein zweites Mal auf
     const done = callCase(trackPortals(ws, next), win, c.id, call);
     next = done.ws;
     away = done.away;
     const gid = casesOf(next).find((x) => x.id === c.id)?.group;
     if (gid && !groupById(next, win, gid)?.panels.length) next = setGroupOn(next, win, null); // eine leere Gruppe hebt nichts hervor
   }
-  return { ws: next, caseId: c.id, spaceId: sp.id, skipped, newSpace, sets: named.ids.length, newSets: named.made, away, layouts: t.layouts.length - skipped.filter((x) => x !== 'group').length };
+  return { ws: next, caseId: c.id, spaceId: sp.id, noGroup, newSpace, sets: named.ids.length, newSets: named.made, away };
 }
 
 // ---------------------------------------------------------------- Lesen aus dem Speicher
 
-function parseContent(v: unknown): LayoutContent | null {
-  if (!isObj(v) || !Array.isArray(v.panels)) return null;
-  const panels: PanelMeta[] = [];
-  for (const p of v.panels.slice(0, 60)) {
-    if (!isObj(p) || typeof p.id !== 'string' || !Array.isArray(p.tabs)) continue;
-    const tabs: Tab[] = p.tabs.filter((t): t is Record<string, unknown> => isObj(t) && typeof t.id === 'string').slice(0, 30)
-      .map((t) => ({ id: t.id as string, ...(typeof t.url === 'string' && webUrl(t.url) ? { url: t.url } : {}) }));
-    if (!tabs.length) continue;
-    panels.push(cleanPanel({ ...(p as unknown as PanelMeta), name: str(p.name) || 'Portal', tabs, activeTab: typeof p.activeTab === 'string' ? p.activeTab : tabs[0].id }));
-  }
-  if (!panels.length) return null;
-  const rec = (r: unknown) => (isObj(r) ? (r as Record<string, Arrangement>) : {});
-  return { panels, layouts: rec(v.layouts), preferred: rec(v.preferred), areaNames: Array.isArray(v.areaNames) ? (v.areaNames as LayoutContent['areaNames']) : [] };
+const SETS_MAX = 60;
+const URLS_MAX = 200;
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const texts = (v: unknown): string[] => list(v).filter((u): u is string => typeof u === 'string');
+
+/** Portal dazunehmen; gleiche Namen sind dasselbe Portal, die erste Farbe gilt, jede Adresse kommt einmal vor */
+function putSet(out: TemplateSet[], name: string, urls: string[], rawTint: unknown): void {
+  const hit = out.find((x) => fold(x.name) === fold(name));
+  const have = new Set(hit?.urls.map(sameUrlKey));
+  const fresh = urls.filter((u) => webUrl(u) && !have.has(sameUrlKey(u)) && !!have.add(sameUrlKey(u)));
+  if (hit) return void (hit.urls = [...hit.urls, ...fresh].slice(0, URLS_MAX));
+  if (out.length >= SETS_MAX) return;
+  const tint = parseTint(rawTint);
+  out.push({ name, urls: fresh.slice(0, URLS_MAX), ...(tint ? { tint } : {}) });
 }
 
-function parseSets(v: unknown, ids: ReadonlySet<string>): TemplateSet[] {
-  const out: TemplateSet[] = [];
-  for (const s of Array.isArray(v) ? v.slice(0, 60) : []) {
-    const name = isObj(s) ? str(s.name) : '';
-    if (!isObj(s) || !name || out.some((x) => fold(x.name) === fold(name))) continue;
-    const texts = (x: unknown) => (Array.isArray(x) ? x.filter((u): u is string => typeof u === 'string') : []);
-    const tint = parseTint(s.tint);
-    const panels = texts(s.panels).filter((id) => ids.has(id));
-    out.push({ name, urls: texts(s.urls).filter(webUrl).slice(0, 200), ...(tint ? { tint } : {}), ...(panels.length ? { panels } : {}) });
+/**
+ * A507: Vorlagen bis A506 hielten Portale in Layouts. Jedes davon wird ein benanntes Portal, außer es gehört schon zu einem (`panels`).
+ * „Portal 3“ heißt nach seiner ersten Seite; ohne Seite sagt es nichts und bleibt weg.
+ */
+function fromLayouts(out: TemplateSet[], layouts: unknown, known: ReadonlySet<string>): void {
+  for (const l of list(layouts)) {
+    const c = isObj(l) && isObj(l.content) ? l.content : null;
+    for (const p of list(c?.panels)) {
+      if (!isObj(p) || (typeof p.id === 'string' && known.has(p.id))) continue;
+      const urls = list(p.tabs).flatMap((t) => (isObj(t) && typeof t.url === 'string' && webUrl(t.url) ? [t.url] : []));
+      const own = str(p.name);
+      const name = isOwnName(own) ? own : urls[0] ? hostOf(urls[0]) : '';
+      if (name) putSet(out, name, urls, p.tint);
+    }
   }
-  return out;
 }
 
 export function parseCaseTemplates(v: unknown): CaseTemplate[] {
   if (!Array.isArray(v)) return [];
   const out: CaseTemplate[] = [];
   for (const t of v.slice(0, TEMPLATE_MAX * SYNC_ROOM)) {
-    if (!isObj(t) || typeof t.id !== 'string' || !str(t.name) || !Array.isArray(t.layouts)) continue;
-    const layouts = t.layouts.map((l) => (isObj(l) ? { name: str(l.name) || str(t.name), content: parseContent(l.content) } : null))
-      .filter((l): l is TemplateLayout => !!l && !!l.content).slice(0, 12);
-    const sets = parseSets(t.sets, new Set(layouts.flatMap((l) => l.content.panels.map((p) => p.id))));
-    if (!layouts.length && !sets.length) continue;
-    const ids = new Set(layouts[0]?.content.panels.map((p) => p.id));
-    const g = isObj(t.group) && str(t.group.name) && Array.isArray(t.group.panels) ? { name: str(t.group.name), ...(typeof t.group.color === 'string' && HEX.test(t.group.color) ? { color: t.group.color } : {}), panels: t.group.panels.filter((x): x is string => typeof x === 'string' && ids.has(x)) } : undefined;
+    if (!isObj(t) || typeof t.id !== 'string' || !str(t.name)) continue;
+    const sets: TemplateSet[] = [];
+    const known = new Set<string>();
+    for (const s of list(t.sets)) {
+      if (!isObj(s) || !str(s.name)) continue;
+      putSet(sets, str(s.name), texts(s.urls), s.tint);
+      for (const id of texts(s.panels)) known.add(id);
+    }
+    fromLayouts(sets, t.layouts, known);
+    if (!sets.length) continue;
+    const g = isObj(t.group) && str(t.group.name) ? { name: str(t.group.name), ...(typeof t.group.color === 'string' && HEX.test(t.group.color) ? { color: t.group.color } : {}), panels: [] } : undefined;
     out.push({
-      id: t.id, name: str(t.name, 60), space: str(t.space) || T.noSpace, layouts,
+      id: t.id, name: str(t.name, 60), space: str(t.space) || T.noSpace, layouts: [],
       ...(t.work === true ? { work: true as const } : {}),
       ...(typeof t.color === 'string' && HEX.test(t.color) ? { color: t.color } : {}),
-      ...(sets.length ? { sets } : {}),
-      ...(g && (g.panels.length || sets.length) ? { group: g } : {}),
+      sets,
+      ...(g ? { group: g } : {}),
     });
   }
   return out;
 }
-
-export const layoutRoom = (ws: Workspace, win: string): number => LAYOUT_MAX - layoutsOf(ws, win).list.length;

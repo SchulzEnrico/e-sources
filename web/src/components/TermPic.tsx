@@ -226,20 +226,25 @@ export function TermPic({ pic, term }: Props) {
         )}
         {pic.kind === 'spaces' && (
           <>
-            <rect className={c('space')} x="4" y="4" width="312" height="192" rx="8" />
-            <rect className={c('case', 'tpic__fill')} x="20" y="30" width="200" height="156" rx="6" />
-            <rect className={c('layout', 'tpic__part tpic__solid')} x="34" y="60" width="80" height="60" rx="4" />
-            <rect className="tpic__slot" x="40" y="68" width="32" height="46" rx="3" />
-            <rect className="tpic__slot" x="76" y="68" width="32" height="46" rx="3" />
-            <rect className="tpic__part tpic__solid" x="126" y="60" width="80" height="60" rx="4" />
-            <rect className="tpic__slot" x="132" y="68" width="68" height="46" rx="3" />
-            <line className="tpic__line" x1="34" y1="140" x2="190" y2="140" />
-            <line className="tpic__line" x1="34" y1="156" x2="170" y2="156" />
-            <rect className="tpic__fill" x="232" y="30" width="76" height="156" rx="6" />
-            <rect className="tpic__part tpic__solid" x="242" y="60" width="56" height="60" rx="4" />
+            {/* A507: links Space mit Case und seinen Portalen, rechts der Desk mit seinem Layout – der Case ruft Portale auf, mehr nicht */}
+            <rect className={c('space')} x="4" y="4" width="136" height="192" rx="8" />
+            <rect className={c('case', 'tpic__fill')} x="20" y="30" width="104" height="122" rx="6" />
+            <rect className="tpic__part tpic__solid" x="34" y="54" width="76" height="38" rx="4" />
+            <line className="tpic__line" x1="42" y1="66" x2="98" y2="66" />
+            <line className="tpic__line" x1="42" y1="78" x2="84" y2="78" />
+            <rect className="tpic__part tpic__solid" x="34" y="102" width="76" height="38" rx="4" />
+            <line className="tpic__line" x1="42" y1="114" x2="98" y2="114" />
+            <line className="tpic__line" x1="42" y1="126" x2="84" y2="126" />
+            <rect className="tpic__fill" x="20" y="164" width="104" height="22" rx="6" />
+            <path className="tpic__arrow" d="M126 97h40" />
+            <path className="tpic__arrowhead" d="M174 97l-9 -5v10z" />
+            <rect className={c('layout')} x="180" y="4" width="136" height="192" rx="8" />
+            <rect className="tpic__slot" x="190" y="30" width="54" height="156" rx="3" />
+            <rect className="tpic__slot" x="252" y="30" width="54" height="74" rx="3" />
+            <rect className="tpic__slot" x="252" y="112" width="54" height="74" rx="3" />
             {num('space', 18, 16)}
-            {num('case', 34, 44)}
-            {num('layout', 48, 74)}
+            {num('case', 34, 42)}
+            {num('layout', 194, 16)}
           </>
         )}
         {pic.kind === 'psp' && (

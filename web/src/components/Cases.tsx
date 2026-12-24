@@ -1,15 +1,12 @@
 /**
  * F-116 mit F-53 Stufe 1 (V54): Oberfläche für Spaces und Cases.
  * - CasesDialog: Spaces und Cases anlegen, umbenennen, einfärben, verschieben, löschen (Rückfrage + Rückgängig).
- * - LayoutCases: im Layout-Modus des Cockpits ein Layout Cases zuordnen (Haken, nach Space gruppiert).
- * - CasePicker: Case wählen – ein Layout = gleich gewechselt, mehrere = Angebot.
+ * - CaseSets: benannte Portale eines Cases zuordnen, auch im Cockpit „Benannte Portale“. Mit Layouts hat ein Case nichts zu tun (A507).
  * Alles mit nativen Bedienelementen, vollständig per Tastatur (NF-03); Begriffe stehen sichtbar dabei.
  */
 import { focusShown } from './Overflow';
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import * as Cs from '../workspace/cases';
-import type { DeskLayout } from '../workspace/deskLayouts';
-import { activeLayout } from '../workspace/deskLayouts';
 import { newId } from '../workspace/workspace';
 import { type CaseCall, type Called, setsOfCase } from '../workspace/caseSets';
 import { AFTER_WORK_TEXT as AT, CASE_SET_TEXT as ST, CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
@@ -386,151 +383,7 @@ export function CaseSets({ ws, c, dispatch, say, children }: { ws: Workspace; c:
 }
 
 /** Was nach dem Wählen eines Cases gesagt wird */
-export function caseSaid(c: Case, r: Called): string {
-  if (r.sets.length) return ST.called(c.name, r.switched?.name ?? null, r.sets.length, r.pages, r.away, r.out);
-  if (r.switched) return CT.switched(c.name, r.switched.name);
-  return r.offer.length > 1 ? CT.offer(c.name, r.offer.length) : CT.noLayouts(c.name);
-}
-
-/** Layout-Modus: Cases dieses Layouts als Chips, Zuordnen per Haken (nach Space gruppiert). */
-export function LayoutCases({ ws, win, layout, dispatch, say, onManage, inline = false }: { ws: Workspace; win: string; layout: DeskLayout; dispatch: (a: Action) => void; say: (text: string) => void; onManage: () => void; inline?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const mine = Cs.casesOfLayout(ws, win, layout.id);
-  const spaces = Cs.spacesOf(ws);
-  return (
-    <div className={inline ? 'lc__cases lc__cases--inline' : 'lc__cases'}>
-      {/* V56: im Layout-Modus in der Zeile der Layout-Aktionen – „Cases: (keine)“ */}
-      {inline ? (
-        <span className="lc__inline-label" title={CT.caseTerm}>
-          {CT.inlineHead}
-        </span>
-      ) : (
-        <h4 className="lc__sub" title={CT.caseTerm}>
-          {CT.layoutHead}
-        </h4>
-      )}
-      {mine.length ? (
-        <ul className="cases__chips" aria-label={CT.layoutHead}>
-          {mine.map((c) => (
-            <li key={c.id} className="cases__chip">
-              <Dot color={c.color} /> {c.name}
-            </li>
-          ))}
-        </ul>
-      ) : inline ? (
-        <span className="lc__muted" title={CT.layoutNone}>
-          {CT.inlineNone}
-        </span>
-      ) : (
-        <p className="help__text">{CT.layoutNone}</p>
-      )}
-      <div className="layouts__tools">
-        {spaces.length > 0 && Cs.casesOf(ws).length > 0 && (
-          <button type="button" className="help__run" aria-expanded={open} title={CT.assignTitle} onClick={() => setOpen(!open)}>
-            <Icon name="layouts" size={13} className="icon icon--inline" /> {CT.assign}
-          </button>
-        )}
-        <button type="button" className="help__run" title={CT.manageTitle} onClick={onManage}>
-          <Icon name="rename" size={13} className="icon icon--inline" /> {CT.manage}
-        </button>
-      </div>
-      {open && (
-        <div className="cases__assign" role="group" aria-label={CT.assignLegend(layout.name)} onKeyDown={(e) => escape(e, () => setOpen(false))}>
-          {spaces.map((s) => {
-            const list = Cs.casesIn(ws, s.id);
-            if (!list.length) return null;
-            return (
-              <fieldset key={s.id}>
-                <legend>
-                  <Dot color={s.color} /> {s.name}
-                </legend>
-                {list.map((c) => {
-                  const on = mine.some((m) => m.id === c.id);
-                  return (
-                    <label key={c.id}>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => {
-                          dispatch({ type: 'layoutCase', win, layout: layout.id, caseId: c.id, on: !on });
-                          say(CT.assigned(c.name, layout.name, !on));
-                        }}
-                      />{' '}
-                      <Dot color={c.color} /> {c.name}
-                    </label>
-                  );
-                })}
-              </fieldset>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Case wählen; App wechselt bei genau einem Layout und gibt das Ergebnis zurück. */
-export function CasePicker({ ws, win, onPick, say }: { ws: Workspace; win: string; onPick: (caseId: string | null, layout?: string) => Called; say: (text: string) => void }) {
-  const active = Cs.activeCaseOf(ws, win);
-  const spaces = Cs.spacesOf(ws);
-  // V56: Kommt der Case aus der Suche (mehrere Layouts), steht das Angebot beim Öffnen schon da.
-  const [offer, setOffer] = useState<DeskLayout[]>(() => {
-    const list = active ? Cs.layoutsForCase(ws, win, active.id) : [];
-    return list.length > 1 ? list : [];
-  });
-  if (!Cs.casesOf(ws).length) return null;
-  return (
-    <div className="lc__case" role="group" aria-label={CT.pick}>
-      <label title={CT.pickTitle}>
-        <Dot color={active?.color} /> {CT.pick}
-        <select
-          value={active?.id ?? ''}
-          onChange={(e) => {
-            const id = e.target.value || null;
-            const c = Cs.casesOf(ws).find((x) => x.id === id);
-            const res = onPick(id);
-            setOffer(res.offer.length > 1 ? res.offer : []);
-            if (!c) return say(CT.pickedOff);
-            say(caseSaid(c, res));
-          }}
-        >
-          <option value="">{CT.pickNone}</option>
-          {spaces.map((s) => {
-            const list = Cs.casesIn(ws, s.id);
-            return list.length ? (
-              <optgroup key={s.id} label={s.name}>
-                {list.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null;
-          })}
-        </select>
-      </label>
-      {active && offer.length > 1 && (
-        <span className="lc__offer" role="group" aria-label={CT.offer(active.name, offer.length)}>
-          <span>{CT.offer(active.name, offer.length)}</span>
-          {offer.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              className="help__run"
-              onClick={(e) => {
-                e.currentTarget.closest('.lc__case')?.querySelector('select')?.focus(); // der Knopf verschwindet, der Fokus bleibt hier
-                say(caseSaid(active, onPick(active.id, l.id))); // A504: das Layout bringt die Portale des Cases mit
-                setOffer([]);
-              }}
-            >
-              {CT.switchTo(l.name)}
-            </button>
-          ))}
-        </span>
-      )}
-    </div>
-  );
-}
+export const caseSaid = (c: Case, r: Called): string => (r.sets.length ? ST.called(c.name, r.sets.length, r.pages, r.away, r.out) : ST.empty(c.name));
 
 /** V264 (F-116 FS1/FS5): Space je Desk und Zeitplan für den Feierabend – im Dialog „Spaces und Cases“. */
 function AfterWorkPart({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void }) {
@@ -636,31 +489,26 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
     say(text);
     window.setTimeout(() => box.current?.querySelector<HTMLElement>(undo || act ? '.cases__tplnote button' : '.cases__tplnote')?.focus(), 0);
   };
-  /** Case als Vorlage speichern; `before` = Stand für „Rückgängig“ (falls vorher noch ein Layout zugeordnet wurde). */
-  const saveCase = (w: Workspace, id: string, name: string, before: Workspace) => {
-    const t = CTpl.templateFromCase(w, id, name, newId);
-    if (!t || !CTpl.hasContent(t)) return false;
-    const next = CTpl.saveTemplate(w, t);
-    if (!next) return tell(TT.full(CTpl.TEMPLATE_MAX)), true;
-    dispatch({ type: 'replace', ws: next });
-    tell(TT.saved(t.name, t.layouts.length, t.sets?.length ?? 0), before);
-    box.current?.scrollIntoView({ block: 'nearest' });
-    return true;
-  };
+  /** Case als Vorlage speichern; ohne Portal gleich zum Zuordnen am Case führen */
   useEffect(() => {
     const on = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
-      const c = Cs.casesOf(ws).find((x) => x.id === id);
-      if (!c) return;
-      if (saveCase(ws, id, c.name, ws)) return;
-      // V266: ohne Layout gleich anbieten, das Layout dieses Desks zuzuordnen (statt nur auf das Cockpit zu verweisen)
-      const lay = activeLayout(ws, win);
-      if (!lay) return tell(TT.noLayouts(c.name));
-      const before = ws;
-      tell(TT.noLayoutsHere(c.name, lay.name, deskName), undefined, {
-        label: TT.assignSave(lay.name),
-        run: () => { if (!saveCase(Cs.setLayoutCase(before, win, lay.id, id, true), id, c.name, before)) tell(TT.noLayouts(c.name)); },
-      });
+      const t = CTpl.templateFromCase(ws, id, '', newId);
+      if (!t) return;
+      if (!CTpl.hasContent(t)) {
+        tell(TT.noPortals(t.name), undefined, { label: ST.assign, run: () => {
+          setNote(null);
+          const b = box.current?.closest('dialog')?.querySelector<HTMLElement>(`.csets[data-case="${CSS.escape(id)}"] .csets__assign`);
+          if (b?.getAttribute('aria-expanded') === 'false') b.click();
+          b?.focus();
+          b?.scrollIntoView({ block: 'nearest' });
+        } });
+      } else {
+        const next = CTpl.saveTemplate(ws, t);
+        if (!next) return tell(TT.full(CTpl.TEMPLATE_MAX));
+        dispatch({ type: 'replace', ws: next });
+        tell(TT.saved(t.name, t.sets.length), ws);
+      }
       box.current?.scrollIntoView({ block: 'nearest' });
     };
     window.addEventListener(TPL_SAVE, on);
@@ -673,7 +521,7 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
     const name = Cs.casesOf(r.ws).find((x) => x.id === r.caseId)?.name ?? t.name;
     // A506: Liegt Neues auf diesem Desk, wechselt er dahinter zum Source Desk; „Rückgängig“ bleibt hier und führt zurück
     const back = CTpl.landsHere(r) ? showSources?.() : null;
-    tell(TT.applied(name, deskName, r.skipped.filter((x) => x !== 'group'), r.skipped.includes('group'), { all: r.sets, fresh: r.newSets, away: r.away }) + (back ? TT.nowSources : ''), ws, undefined, back);
+    tell(TT.applied(name, deskName, r.noGroup, { all: r.sets, fresh: r.newSets, away: r.away }) + (back ? TT.nowSources : ''), ws, undefined, back);
   };
   const remove = (t: CTpl.CaseTemplate) => {
     dispatch({ type: 'replace', ws: CTpl.removeTemplate(ws, t.id) });
@@ -726,33 +574,18 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
               {shown && (
                 <div id={`tpl-${t.id}`} className="cases__tplshow">
                   {t.about && <p className="help__text">{t.about}</p>}
-                  {pv.layouts.map((l, i) => (
-                    <div key={i} className="cases__tpllayout">
-                      <span className="cases__tplhead">{TT.layoutLine(l.name, l.portals.length)}</span>
-                      <ul>
-                        {l.portals.map((p, k) => (
-                          <li key={k}>
-                            {p.name}
-                            {p.inGroup && pv.group ? <span className="cases__tplgroup">{` · ${TT.inGroup(pv.group)}`}</span> : null}
-                            <span className="cases__tplurl">{p.urls.length ? ` – ${p.urls.join(', ')}` : ` – ${TT.emptyTab}`}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                  {pv.sets.length > 0 && (
-                    <div className="cases__tpllayout">
-                      <span className="cases__tplhead">{TT.setsLine(pv.sets.length)}</span>
-                      <ul>
-                        {pv.sets.map((s) => (
-                          <li key={s.name}>
-                            {s.name}
-                            <span className="cases__tplurl">{s.urls.length ? ` – ${s.urls.join(', ')}` : ` – ${TT.noPages}`}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  <div className="cases__tpllayout">
+                    <span className="cases__tplhead">{TT.setsLine(pv.sets.length)}</span>
+                    <ul>
+                      {pv.sets.map((s) => (
+                        <li key={s.name}>
+                          {s.name}
+                          <span className="cases__tplurl">{s.urls.length ? ` – ${s.urls.join(', ')}` : ` – ${TT.noPages}`}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  {pv.group && <p className="help__text">{TT.groupLine(pv.group)}</p>}
                   <p className="help__text cases__tplnot">{TT.notIncluded}</p>
                 </div>
               )}

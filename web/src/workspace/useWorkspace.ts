@@ -308,7 +308,6 @@ export type Action =
   | { type: 'caseEdit'; id: string; name?: string; color?: string | null; space?: string }
   | { type: 'caseDelete'; id: string }
   | { type: 'casesRestore'; snap: Cs.CasesSnap }
-  | { type: 'layoutCase'; win: string; layout: string; caseId: string; on: boolean }
   | { type: 'casePick'; win: string; caseId: string | null; /** A504 (F-290 S9): seine benannten Portale mit aufrufen */ call?: CaseCall }
   | { type: 'caseSet'; caseId: string; set: string; on: boolean }
   // V264 (F-116, Doc V218 B): Space am Desk, eigener Space, Arbeit, Zeitplan, Schalter „Arbeit · Feierabend“
@@ -1594,14 +1593,12 @@ function step(ws: Workspace, a: Action): Workspace {
       return Cs.deleteCase(ws, a.id);
     case 'casesRestore':
       return Cs.restoreCases(ws, a.snap);
-    case 'layoutCase':
-      return Cs.setLayoutCase(ws, a.win, a.layout, a.caseId, a.on);
     case 'caseSet':
       return setCaseSet(ws, a.caseId, a.set, a.on);
     case 'casePick':
       if (a.call) return callCase(ws, a.win, a.caseId, a.call).ws;
       // V209 (F-64 G7): hat der Case eine Gruppe dieses Desks, wird sie gleich hervorgehoben
-      return G.applyCaseGroup(Cs.pickCase(ws, a.win, a.caseId).ws, a.win, a.caseId);
+      return G.applyCaseGroup(Cs.pickCase(ws, a.win, a.caseId), a.win, a.caseId);
     case 'groupAdd':
       return G.addGroup(ws, a.desk, a.name, () => a.id, { panels: a.panels }).ws;
     case 'groupEdit':

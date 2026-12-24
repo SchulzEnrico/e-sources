@@ -2,7 +2,7 @@
  * F-51/F-187: Layouts eines Desks im Cockpit (Modus „Layouts“) und der Dialog „Standard-Layout“.
  *
  * Aufbau (V56, Skizze V55): oben „Layouts“ – Karten, darunter in einer Zeile die Aktionen des
- * gewählten Layouts (wechseln, umbenennen, kopieren, löschen) und seine Cases. Ein Klick auf eine
+ * gewählten Layouts (wechseln, umbenennen, kopieren, löschen). Mit Cases hat ein Layout nichts zu tun (A507). Ein Klick auf eine
  * Karte zeigt das Layout nur an – erst „Wechseln“ baut die Arbeitsfläche um. Darunter „Vorschau für:
  * Gerät · Ausrichtung · Reihen“ mit der Anordnung groß (Slots über der Empfehlung schraffiert) und
  * gleich daneben die Werkzeuge für Slots und den gewählten Slot.
@@ -24,10 +24,6 @@ import * as T from '../workspace/tree';
 import { ARRANGE_TEXT as AT, DESK_LAYOUT_TEXT as LT, DIALOG_TEXT, NOTES_LAYOUT_TEXT } from '../workspace/terms';
 import { DialogFoot } from './DialogFoot';
 import type { Workspace } from '../workspace/types';
-import * as Cs from '../workspace/cases';
-import type { CaseCall, Called } from '../workspace/caseSets';
-import { CASE_TEXT as CT } from '../workspace/terms';
-import { CasePicker, CasesDialog, Dot, LayoutCases } from './Cases';
 import type { Action } from '../workspace/useWorkspace';
 import { backdropClose } from '../workspace/backdrop';
 
@@ -51,12 +47,6 @@ export interface LayoutOps {
   onReset: () => void;
   resetUndoName: string | null;
   onResetUndo: () => void;
-  /** F-116: Case wählen (App wechselt bei genau einem Layout und sagt es an). */
-  onPickCase: (caseId: string | null, layout?: string) => Called;
-  /** A505: Angaben zum Aufrufen benannter Portale auf diesem Desk (für Case-Vorlagen). */
-  caseCall: () => CaseCall;
-  /** A506: Source Desk zeigen, wenn eine Vorlage Portale angelegt hat; zurück kommt der Weg für „Rückgängig“. */
-  showSources: () => (() => void) | null;
 }
 
 interface Props {
@@ -116,8 +106,6 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [stdOpen, setStdOpen] = useState(false);
-  /** F-116: Dialog „Spaces und Cases“ */
-  const [casesOpen, setCasesOpen] = useState(false);
   const [slotUndo, setSlotUndo] = useState<{ id: string; content: DL.LayoutContent; text: string } | null>(null);
   const cards = useRef(new Map<string, HTMLButtonElement>());
   const tiles = useRef(new Map<string, HTMLButtonElement>());
@@ -359,7 +347,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
 
   return (
     <div className="lc">
-      {/* V56: oben alles zum Layout – Karten, darunter Aktionen und Cases des gewählten Layouts */}
+      {/* V56: oben alles zum Layout – Karten, darunter die Aktionen des gewählten Layouts */}
       <section className="lc__group lc__layouts" aria-labelledby="lc-layouts-h">
         <header className="lc__head lc__band">
           <Icon name="layouts" size={15} className="icon icon--inline" />
@@ -367,8 +355,6 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
             {LT.layoutsHead}
           </h3>
           <span className="lc__head-tools">
-            {/* F-116: Case wählen – ein Layout = gleich gewechselt, mehrere = Angebot */}
-            <CasePicker ws={ws} win={win} onPick={ops.onPickCase} say={say} />
             <button type="button" ref={stdBtn} className="help__run lc__std" onClick={() => setStdOpen(true)} title={`${LT.standardTerm} – ${LT.stdSlots(stdSlots)}`}>
               <Icon name="star" size={13} className="icon icon--inline" /> {LT.standardMenu}
             </button>
@@ -379,7 +365,6 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
           {d.list.map((l, i) => {
             const lv = views.get(l.id)!;
             const on = l.id === shown.id;
-            const lcs = Cs.casesOfLayout(ws, win, l.id);
             return (
               <li key={l.id}>
                 <button
@@ -390,7 +375,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
                   }}
                   className={`lc__card${on ? ' is-sel' : ''}${l.id === d.active ? ' is-active' : ''}`}
                   aria-pressed={on}
-                  aria-label={`${l.name}${l.id === d.active ? `, ${LT.active}` : ''}${isStd(l.id) ? `, ${LT.standardBadge}` : ''}, ${LT.counts(lv.slots.length, lv.portals)}${lcs.length ? `, ${CT.cardCases(lcs.map((c) => c.name))}` : ''}`}
+                  aria-label={`${l.name}${l.id === d.active ? `, ${LT.active}` : ''}${isStd(l.id) ? `, ${LT.standardBadge}` : ''}, ${LT.counts(lv.slots.length, lv.portals)}`}
                   onClick={() => show(l.id)}
                   onKeyDown={(e) => onCardKey(e, i)}
                 >
@@ -401,13 +386,6 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
                     {isStd(l.id) && <b>{LT.standardBadge}</b>}
                     {LT.counts(lv.slots.length, lv.portals)}
                   </span>
-                  {lcs.length > 0 && (
-                    <span className="lc__card-cases" title={CT.cardCases(lcs.map((c) => c.name))} aria-hidden="true">
-                      {lcs.map((c) => (
-                        <Dot key={c.id} color={c.color} />
-                      ))}
-                    </span>
-                  )}
                 </button>
               </li>
             );
@@ -518,9 +496,6 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
               </button>
             </>
           )}
-          <span className="lc__sep" aria-hidden="true" />
-          {/* F-116: Cases dieses Layouts, in derselben Zeile */}
-          <LayoutCases inline ws={ws} win={win} layout={shown} dispatch={dispatch} say={say} onManage={() => setCasesOpen(true)} />
         </div>
         {ops.undoName && (
           <p className="layouts__undo" role="status">
@@ -758,7 +733,6 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
       )}
       {/* V88 (BL1): Board-Vorlagen als eigene Gruppe unter den Desk-Layouts – dieselben Werkzeuge an denselben Stellen */}
       <BoardTemplateGroup ws={ws} win={win} dispatch={dispatch} say={say} onNewBoard={onNewBoard} />
-      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={say} onClose={() => setCasesOpen(false)} win={win} call={ops.caseCall} showSources={ops.showSources} />}
       {stdOpen && (
         <StandardLayout
           ws={ws}

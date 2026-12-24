@@ -209,7 +209,7 @@ function bookmarkList(v: unknown, panelIds: Set<string>, categoryIds: Set<string
  * F-51: Layouts je Desk. Nur bekannte Desks; das aktive Layout hat keinen Vorrat, alle anderen
  * brauchen einen gültigen. Ist etwas kaputt, fällt der ganze Eintrag des Desks weg (die aktuelle
  * Belegung bleibt ja in der Arbeitsfläche). A497: Auch ein einziges Layout behält Kennung und Namen, sonst hieß es nach
- * dem Neuladen wieder „Layout 1“, und Cases und Standard-Layout zeigten ins Leere.
+ * dem Neuladen wieder „Layout 1“, und das Standard-Layout zeigte ins Leere.
  */
 function parseDeskLayouts(v: unknown, winIds: Set<string>): Record<string, DeskLayouts> | undefined {
   if (!isObj(v)) return undefined;

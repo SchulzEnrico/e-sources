@@ -152,8 +152,10 @@ export function Tooltips() {
     // V310 (Enrico 13:00 „Tooltip läuft oben aus dem Bild“): immer ganz im Fenster – oben kein Platz → unter das Element
     const place = tipPlace(tip.top, tip.bottom, r.height, window.innerHeight, tip.below);
     if (place.below !== tip.below || place.y !== tip.y) setTip({ ...tip, ...place });
+    // A507: nach Werten, nicht nach dem Objekt. Ändert sich `title` mitten im Tippen, rechnet React die Textänderung bei jedem
+    // Durchlauf neu und liefert jedes Mal ein neues Objekt: endlose Schleife, die ganze Oberfläche verschwand (React-Fehler 185).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tip]);
+  }, [tip?.text, tip?.x, tip?.y, tip?.below, tip?.top, tip?.bottom, tip?.host]);
 
   if (!tip) return null;
   const gloss = glossFor(tip.text);

@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { addressSet } from '../components/MyDetails';
-import { layoutKey } from './cases';
 import { addDeskWith, addLayout, deleteLayout, evenContent, findLayout, layoutsOf, renameLayout, rescueEmptyDesks } from './deskLayouts';
 import { mergeWorkspaces, stampChanges } from './merge';
 import { parseWorkspace } from './storage';
@@ -33,14 +32,13 @@ describe('A497: ein einziges Layout behält Name und Kennung', () => {
   it('umbenannt und neu geladen', () => {
     expect(namen(laden(renameLayout(start, '', 'first', 'Messe')))).toEqual(['Messe']);
   });
-  it('nach dem Löschen der anderen: Kennung bleibt, Case und Standard-Layout finden es wieder', () => {
+  it('nach dem Löschen der anderen: Kennung bleibt, das Standard-Layout findet es wieder', () => {
     const ws = einzeln();
     const id = layoutsOf(ws).active;
     const neu = laden({ ...ws, layoutCases: undefined });
     expect(id).not.toBe('first');
     expect(layoutsOf(neu)).toEqual({ active: id, list: [{ id, name: 'Messe' }] });
     expect(findLayout(neu, '', id)?.name).toBe('Messe');
-    expect(layoutKey('', layoutsOf(neu).active)).toBe(layoutKey('', id));
   });
   it('neuer Desk trägt den Namen des Standard-Layouts auch nach dem Laden', () => {
     const ws = addDeskWith(start, 'd2', { ...evenContent(start, setup), name: 'Recherche' });

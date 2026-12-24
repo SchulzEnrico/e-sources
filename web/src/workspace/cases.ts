@@ -1,16 +1,15 @@
 /**
  * F-116 mit F-53 Stufe 1: Spaces und Cases. Ein Space ist ein Lebensbereich (z. B. Privat, Firma,
  * Schule), ein Case ein Fall darin (Kunde XY, Veranstaltung, Projekt). Ein Case gehört zu genau einem
- * Space. In Stufe 1 bündeln Cases nur Layouts (F-51): Ein Layout kann mehreren Cases zugeordnet sein;
- * wer einen Case wählt, bekommt dessen Layouts angeboten, bei genau einem wird es gleich gesetzt.
+ * Space. A507 (Enrico 24.12.2026: „Cases und Layouts sollen keinen Zusammenhang haben“): Ein Case ruft nur seine benannten
+ * Portale auf (`caseSets.ts`) und hebt seine Gruppe hervor, ein Layout wählt oder wechselt er nie.
  *
  * Im Code heißen Spaces weiter `spheres`, Cases `scenarios` (Benennung F-154).
- * Die Zuordnung steht getrennt von den Layouts (`layoutCases`, Schlüssel „Desk|Layout“), weil
- * Layout-Einträge beim Wechseln neu aufgebaut werden.
+ * `layoutCases` (Schlüssel „Desk|Layout“) stammt aus V53–A506. Es wird weiter gelesen, gespeichert und abgeglichen, damit nichts
+ * verloren geht, aber nirgends mehr benutzt.
  */
 import { SYNC_ROOM } from './syncRoom';
 import type { Case, Space, Workspace } from './types';
-import { type DeskLayout, layoutsOf, switchLayout } from './deskLayouts';
 import { cleanSpaces, isWorkName } from './afterWork';
 
 export type { Space, Case } from './types';
@@ -24,8 +23,6 @@ export const CASE_MAX = 60;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const clean = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, 60);
-
-export const layoutKey = (win: string, layout: string) => `${win}|${layout}`;
 
 // ---------------------------------------------------------------- Lesen aus dem Speicher
 
@@ -56,7 +53,7 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
   return out.slice(0, CASE_MAX * SYNC_ROOM);
 }
 
-/** Zuordnung Layout → Cases; nur bekannte Cases, leere Einträge fallen weg. */
+/** Alte Zuordnung Layout → Cases (bis A506), nur noch aufbewahrt; nur bekannte Cases, leere Einträge fallen weg. */
 export function parseLayoutCases(v: unknown, cases: Case[]): Record<string, string[]> | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const out: Record<string, string[]> = {};
@@ -162,51 +159,15 @@ function dropKey<T extends object, K extends keyof T>(o: T, k: K): Omit<T, K> {
   return rest;
 }
 
-// ---------------------------------------------------------------- Layouts zuordnen
+// ---------------------------------------------------------------- Case wählen
 
-export const casesOfLayout = (ws: Workspace, win: string, layout: string): Case[] => {
-  const ids = ws.layoutCases?.[layoutKey(win, layout)] ?? [];
-  return casesOf(ws).filter((c) => ids.includes(c.id));
-};
-
-/** Ordnet ein Layout einem Case zu oder nimmt die Zuordnung weg. */
-export function setLayoutCase(ws: Workspace, win: string, layout: string, caseId: string, on: boolean): Workspace {
-  if (!casesOf(ws).some((c) => c.id === caseId)) return ws;
-  const key = layoutKey(win, layout);
-  const cur = ws.layoutCases?.[key] ?? [];
-  const next = on ? (cur.includes(caseId) ? cur : [...cur, caseId]) : cur.filter((x) => x !== caseId);
-  const all = { ...ws.layoutCases, [key]: next };
-  if (!next.length) delete all[key];
-  const { layoutCases: _l, ...base } = ws; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return Object.keys(all).length ? { ...base, layoutCases: all } : base;
-}
-
-/** Layouts dieses Desks, die zum Case gehören (in der Reihenfolge der Layout-Liste). */
-export function layoutsForCase(ws: Workspace, win: string, caseId: string): DeskLayout[] {
-  return layoutsOf(ws, win).list.filter((l) => ws.layoutCases?.[layoutKey(win, l.id)]?.includes(caseId));
-}
-
-/**
- * Case wählen (oder mit null abwählen). Gehört genau ein Layout dazu, wird es gesetzt; sonst kommen
- * die passenden Layouts als Angebot zurück (`offer`, leer = keins zugeordnet).
- */
-export interface CasePick { ws: Workspace; offer: DeskLayout[]; switched: DeskLayout | null }
-export function pickCase(ws: Workspace, win: string, caseId: string | null): CasePick {
-  const activeCase = { ...ws.activeCase };
-  if (!caseId || !casesOf(ws).some((c) => c.id === caseId)) {
-    delete activeCase[win];
-    const { activeCase: _a, ...base } = ws; // eslint-disable-line @typescript-eslint/no-unused-vars
-    return { ws: Object.keys(activeCase).length ? { ...base, activeCase } : base, offer: [], switched: null };
-  }
-  activeCase[win] = caseId;
-  let next: Workspace = { ...ws, activeCase };
-  const offer = layoutsForCase(next, win, caseId);
-  if (offer.length === 1) {
-    const l = offer[0];
-    next = switchLayout(next, win, l.id);
-    return { ws: next, offer, switched: l };
-  }
-  return { ws: next, offer, switched: null };
+/** Case auf diesem Desk wählen (oder mit null abwählen). Das Layout bleibt, wie es ist (A507). */
+export function pickCase(ws: Workspace, win: string, caseId: string | null): Workspace {
+  const { activeCase: old, ...base } = ws;
+  const activeCase = { ...old };
+  if (caseId && casesOf(ws).some((c) => c.id === caseId)) activeCase[win] = caseId;
+  else delete activeCase[win];
+  return Object.keys(activeCase).length ? { ...base, activeCase } : base;
 }
 
 // ---------------------------------------------------------------- Rückgängig, Farben (V54)
@@ -231,7 +192,7 @@ function snapRefs(ws: Workspace): SpaceRefs {
 
 export const snapCases = (ws: Workspace): CasesSnap => ({ spheres: ws.spheres, scenarios: ws.scenarios, layoutCases: ws.layoutCases, activeCase: ws.activeCase, spaceRefs: snapRefs(ws) });
 
-/** Setzt den gemerkten Stand wieder ein; Zuordnungen zu inzwischen gelöschten Layouts schaden nicht. */
+/** Setzt den gemerkten Stand wieder ein. */
 export function restoreCases(ws: Workspace, snap: CasesSnap): Workspace {
   const { layoutCases: _l, activeCase: _a, ...base } = ws; // eslint-disable-line @typescript-eslint/no-unused-vars
   let next: Workspace = { ...base, spheres: snap.spheres, scenarios: snap.scenarios, ...(snap.layoutCases ? { layoutCases: snap.layoutCases } : {}), ...(snap.activeCase ? { activeCase: snap.activeCase } : {}) };
@@ -255,16 +216,6 @@ export function restoreCases(ws: Workspace, snap: CasesSnap): Workspace {
 /** Erste noch nicht benutzte Farbe (sonst reihum). */
 export function nextColor(used: (string | undefined)[]): string {
   return CASE_COLORS.find((c) => !used.includes(c)) ?? CASE_COLORS[used.length % CASE_COLORS.length];
-}
-
-/** Zuordnungen eines gelöschten Layouts entfernen. */
-export function dropLayoutCases(ws: Workspace, win: string, layout: string): Workspace {
-  const key = layoutKey(win, layout);
-  if (!ws.layoutCases?.[key]) return ws;
-  const all = { ...ws.layoutCases };
-  delete all[key];
-  const { layoutCases: _l, ...base } = ws; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return Object.keys(all).length ? { ...base, layoutCases: all } : base;
 }
 
 /** Suche (V54): Cases, deren Name oder Space alle Wörter enthält; Treffer im Case-Namen vorn. */

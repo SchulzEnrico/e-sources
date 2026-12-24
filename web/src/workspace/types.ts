@@ -271,7 +271,7 @@ export interface Workspace {
   spheres: Space[];
   /** F-116: Cases, je genau einem Space zugeordnet; im Code weiter „scenarios“. */
   scenarios: Case[];
-  /** F-116/F-53 Stufe 1: Layout → Cases (Schlüssel „Desk|Layout“, Desk '' = Main Desk). */
+  /** Bis A506: Layout → Cases (Schlüssel „Desk|Layout“). Seit A507 nur noch aufbewahrt, nicht mehr benutzt. */
   layoutCases?: Record<string, string[]>;
   /** F-116: gewählter Case je Desk. */
   activeCase?: Record<string, string>;
@@ -338,7 +338,7 @@ export interface Workspace {
   focus?: FocusRule;
   /** F-51: benannte Layouts je Desk (Schlüssel '' = Main Desk); fehlt = nur die aktuelle Belegung. */
   deskLayouts?: Record<string, DeskLayouts>;
-  /** V265 (F-116 Schritt 3, FS9): eigene Case-Vorlagen (Space, Case, Layouts mit Portal-Adressen, Gruppe). */
+  /** V265 (F-116 Schritt 3, FS9): eigene Case-Vorlagen (Space, Case, benannte Portale mit Adressen, Gruppe). */
   caseTemplates?: CaseTemplate[];
   /** F-179: lokales Profil (Name, Kennfarbe, Begrüßung); fehlt = Voreinstellung. */
   profile?: Profile;

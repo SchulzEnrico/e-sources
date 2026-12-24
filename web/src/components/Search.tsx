@@ -60,7 +60,7 @@ interface Props {
   /** F-189: im Web suchen (neuer Browser-Tab); mit Name der Suchmaschine. */
   onWebSearch?: (query: string) => void;
   engineName?: string;
-  /** F-116: Case wählen (wie im Layout-Modus des Cockpits). */
+  /** F-116: Case wählen, seine benannten Portale gehen auf. */
   onPickCase?: (caseId: string) => void;
   /** F-206: Notiz bzw. Ansicht in einem Tab zeigen. */
   onOpenNote?: (hit: NoteHit) => void;

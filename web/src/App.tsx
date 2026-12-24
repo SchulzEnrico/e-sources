@@ -158,7 +158,7 @@ import { Colors } from './components/Colors';
 import { Closed as ClosedDialog } from './components/Closed';
 import type { LayoutOps } from './components/DeskLayouts';
 import { type DeletedLayout, type LayoutContent, activeLayout, deleteLayout, findLayout, layoutsOf, resetToStandard, standardContent } from './workspace/deskLayouts';
-import { type CaseCall, type Called, callCase } from './workspace/caseSets';
+import { type CaseCall, callCase } from './workspace/caseSets';
 import { CasesDialog, caseSaid } from './components/Cases';
 import { PORTAL_MIN_PX, setStandardRef } from './workspace/device';
 import { FocusRule as FocusRuleDialog } from './components/FocusRule';
@@ -790,7 +790,7 @@ function DeskApp(props: DeskProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   /** F-179: Dialog „Profil“ und Begrüßung beim Start (nicht beim allerersten Start – da läuft die Tour –, nicht in Zusatz-Desks). */
   const [profileOpen, setProfileOpen] = useState(false);
-  /** F-116: Dialog „Spaces und Cases“ (aus Hilfe und Suche; im Cockpit öffnet ihn der Layout-Modus selbst) */
+  /** F-116: Dialog „Spaces und Cases“ (aus Hilfe und Suche; im Cockpit öffnet ihn „Benannte Portale“ selbst) */
   const [casesOpen, setCasesOpen] = useState(false);
   /** F-169 Stufe 2: Dialog „Abgleich zwischen Geräten“ */
   const [syncOpen, setSyncOpen] = useState(false);
@@ -3428,28 +3428,20 @@ function DeskApp(props: DeskProps) {
     sayLive(text);
     return text;
   };
-  /** A504 (F-290 S9): Case wählen, dazu seine benannten Portale. Gehören mehrere Layouts dazu, kommen sie mit dem gewählten (`layout`). */
+  /** A504 (F-290 S9): Angaben zum Aufrufen der benannten Portale eines Cases auf diesem Desk */
   const caseCall = (): CaseCall => ({ setup, max: rec, near: shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()))?.id });
-  const callCaseHere = (caseId: string | null, layout?: string): Called => {
-    const call = { ...caseCall(), ...(layout ? { layout } : {}) };
-    const res = callCase(ws, here, caseId, call);
-    dispatch({ type: 'casePick', win: here, caseId, call });
-    if (res.switched || res.sets.length) setMode({ kind: 'area' });
-    return res;
-  };
-  /** F-116: Case aus der Suche oder dem Cockpit wählen – ein Layout = wechseln, mehrere = Layout-Modus des Cockpits zeigt das Angebot. */
+  /** F-116: Case aus der Suche oder dem Cockpit wählen – seine benannten Portale kommen auf den Desk, das Layout bleibt (A507). */
   const pickCaseHere = (caseId: string) => {
-    const c = ws.scenarios.find((x) => x.id === caseId); const res = callCaseHere(caseId);
-    if (!c) return;
+    const c = ws.scenarios.find((x) => x.id === caseId); if (!c) return;
+    const call = caseCall(); const res = callCase(ws, here, caseId, call);
+    dispatch({ type: 'casePick', win: here, caseId, call });
     if (res.sets.length) {
+      setMode({ kind: 'area' });
       setOverview(false);
       toSources(); // vor der Meldung, sonst überdeckt „Source Desk …“ sie
     }
     notify(caseSaid(c, res), 2000);
-    if (res.sets.length) {
-      return setSetCall(res.sets.find((id) => panelsOfSet(res.ws, id, here).length) ?? res.sets[0]!);
-    }
-    if (!res.switched && res.offer.length > 1) openLayouts();
+    if (res.sets.length) setSetCall(res.sets.find((id) => panelsOfSet(res.ws, id, here).length) ?? res.sets[0]!);
   };
   /**
    * A506 (F-116): Eine Vorlage hat Portale auf diesen Desk gelegt – dahinter zum Source Desk wechseln. Der Dialog bleibt offen
@@ -3464,9 +3456,6 @@ function DeskApp(props: DeskProps) {
   };
   const layoutOps: LayoutOps = {
     evenCount: screenClass(setup.cls).capacity,
-    onPickCase: callCaseHere,
-    caseCall,
-    showSources,
     onSwitch: (id) => {
       dispatch({ type: 'layoutSwitch', win: here, id });
       setMode({ kind: 'area' });
@@ -7448,6 +7437,8 @@ function DeskApp(props: DeskProps) {
           onShow={showPanel}
           onNamedPortal={callPortal}
           onCase={pickCaseHere}
+          caseCall={caseCall}
+          showSources={showSources}
           onFetch={(id) => fetchHere([id])}
           onFetchAll={(from) => fetchHere(ws.panels.filter((x) => (x.win ?? '') === from).map((x) => x.id))}
           onOpenWindow={(target) => {

@@ -3,6 +3,7 @@ import type { DueTask } from '../workspace/taskDesk';
 import { TASKS_TEXT } from '../workspace/terms';
 import { SourceCockpit } from './SourceCockpit';
 import { NamedPortals } from './NamedPortals';
+import type { CaseCall } from '../workspace/caseSets';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { dayOf } from '../workspace/notes';
 import type { NoteView, NoteViewKind, Slot, Workspace } from '../workspace/types';
@@ -133,6 +134,9 @@ export interface OverviewProps {
   onNamedPortal?: (id: string) => void;
   /** A504 (F-290 S9): Case mit seinen benannten Portalen aufrufen. */
   onCase?: (id: string) => void;
+  /** A505/A506: Angaben zum Aufrufen und der Wechsel zum Source Desk, für Case-Vorlagen im Dialog „Spaces und Cases“ */
+  caseCall?: () => CaseCall;
+  showSources?: () => (() => void) | null;
   /** F-170: Slotmaschine öffnen. */
   onJackpot?: () => void;
   /** F-172: Während einer Tour nicht einklappen, wenn der Fokus ins Hinweisfenster wandert. */
@@ -1100,7 +1104,7 @@ export function Overview(p: OverviewProps) {
             );
           })()}
         {namedOn && p.dispatch && p.onNamedPortal ? (
-          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} onCase={(id) => p.onCase?.(id)} win={p.win} call={p.layoutOps?.caseCall} say={setSaid} />
+          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} onCase={(id) => p.onCase?.(id)} win={p.win} call={p.caseCall} showSources={p.showSources} say={setSaid} />
         ) : decisions && p.dispatch ? (
           <Decisions ws={p.ws} dispatch={p.dispatch} say={setSaid} open={p.openDecision} />
         ) : feedback && p.dispatch ? (

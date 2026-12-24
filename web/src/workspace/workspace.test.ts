@@ -3467,42 +3467,29 @@ describe('F-116 Spaces und Cases (Stufe 1)', () => {
     expect(back.spheres).toEqual(ws.spheres);
     expect(back.scenarios).toEqual(ws.scenarios);
   });
-  it('Layouts zuordnen, Case wählen: genau eins wird gesetzt, mehrere angeboten', () => {
+  it('Case wählen und abwählen: gespeichert je Desk, die alte Zuordnung zu Layouts bleibt liegen und wirkt nicht (A507)', () => {
     let ws = W.defaultWorkspace();
     const sp = Cs.addSpace(ws, 'Privat', id);
-    ws = sp.ws;
-    const ca = Cs.addCase(ws, sp.id!, 'Urlaub', id);
-    ws = ca.ws;
-    const first = DL.activeLayout(ws).id;
-    ws = DL.addLayout(ws, '', LAPTOP2, 'even', 'Reise');
+    const ca = Cs.addCase(sp.ws, sp.id!, 'Urlaub', id);
+    const first = DL.activeLayout(ca.ws).id;
+    ws = DL.addLayout(ca.ws, '', LAPTOP2, 'even', 'Reise');
     const reise = DL.activeLayout(ws).id;
-    expect(reise).not.toBe(first);
-    ws = DL.switchLayout(ws, '', first);
-    ws = Cs.setLayoutCase(ws, '', reise, ca.id!, true);
-    expect(Cs.casesOfLayout(ws, '', reise).map((c) => c.name)).toEqual(['Urlaub']);
-    let r = Cs.pickCase(ws, '', ca.id!);
-    expect(r.switched?.id).toBe(reise);
-    expect(DL.activeLayout(r.ws).id).toBe(reise);
-    expect(Cs.activeCaseOf(r.ws, '')?.name).toBe('Urlaub');
-    // gespeichert (Zuordnung hängt nicht am Layout-Eintrag, übersteht den Wechsel)
-    const back = parseWorkspace(JSON.parse(JSON.stringify(r.ws)))!;
+    ws = { ...DL.switchLayout(ws, '', first), layoutCases: { [`|${reise}`]: [ca.id!] } };
+    const picked = Cs.pickCase(ws, '', ca.id!);
+    expect(DL.activeLayout(picked).id).toBe(first);
+    expect(Cs.activeCaseOf(picked, '')?.name).toBe('Urlaub');
+    const back = parseWorkspace(JSON.parse(JSON.stringify(picked)))!;
     expect(back.layoutCases).toEqual({ [`|${reise}`]: [ca.id] });
     expect(back.activeCase).toEqual({ '': ca.id });
-    // zweites Layout dazu: nur noch Angebot, kein Wechsel
-    ws = Cs.setLayoutCase(r.ws, '', first, ca.id!, true);
-    r = Cs.pickCase(ws, '', ca.id!);
-    expect(r.switched).toBeNull();
-    expect(r.offer.map((l) => l.id)).toEqual([first, reise]);
-    // abwählen
-    expect(Cs.pickCase(r.ws, '', null).ws.activeCase).toBeUndefined();
+    expect(Cs.pickCase(picked, '', null).activeCase).toBeUndefined();
   });
   it('Löschen räumt auf: Case aus Zuordnung und Auswahl, Space samt Cases', () => {
     let ws = W.defaultWorkspace();
     const sp = Cs.addSpace(ws, 'Schule', id);
     ws = sp.ws;
     const ca = Cs.addCase(ws, sp.id!, 'Abi', id);
-    ws = Cs.setLayoutCase(ca.ws, '', DL.activeLayout(ca.ws).id, ca.id!, true);
-    ws = Cs.pickCase(ws, '', ca.id!).ws;
+    ws = { ...ca.ws, layoutCases: { [`|${DL.activeLayout(ca.ws).id}`]: [ca.id!] } };
+    ws = Cs.pickCase(ws, '', ca.id!);
     ws = Cs.deleteSpace(ws, sp.id!);
     expect(ws.spheres).toHaveLength(0);
     expect(ws.scenarios).toHaveLength(0);
@@ -3597,7 +3584,7 @@ describe('F-116 Oberfläche (V54): Aktionen, Rückgängig, Farben, Suche', () =>
     ws = reducer(ws, { type: 'spaceAdd', id: 's1', name: 'Firma', color: '#64a970' });
     ws = reducer(ws, { type: 'caseAdd', id: 'c1', space: 's1', name: 'Kunde XY' });
     const layout = DL.activeLayout(ws).id;
-    ws = reducer(ws, { type: 'layoutCase', win: '', layout, caseId: 'c1', on: true });
+    ws = { ...ws, layoutCases: { [`|${layout}`]: ['c1'] } };
     ws = reducer(ws, { type: 'casePick', win: '', caseId: 'c1' });
     expect(ws.activeCase).toEqual({ '': 'c1' });
     const snap = Cs.snapCases(ws);
@@ -3606,7 +3593,7 @@ describe('F-116 Oberfläche (V54): Aktionen, Rückgängig, Farben, Suche', () =>
     expect(ws.layoutCases).toBeUndefined();
     ws = reducer(ws, { type: 'casesRestore', snap });
     expect(ws.scenarios.map((c) => c.id)).toEqual(['c1']);
-    expect(Cs.casesOfLayout(ws, '', layout).map((c) => c.name)).toEqual(['Kunde XY']);
+    expect(ws.layoutCases).toEqual({ [`|${layout}`]: ['c1'] });
     expect(ws.activeCase).toEqual({ '': 'c1' });
   });
   it('nächste freie Farbe, Suche nach Case und Space (Treffer im Namen vorn)', () => {
@@ -6064,7 +6051,8 @@ describe('F-217 Touren prüfen (V98)', () => {
     expect(focus).toContain('focusBars');
     expect(focus).not.toContain('notesList');
     expect(ids(['persons'])).toEqual(['cockpit', 'focus', 'modes', 'persons', 'personInfo', 'again']);
-    expect(ids(['layouts'])).toEqual(['cockpit', 'focus', 'modes', 'layouts', 'layoutActions', 'cases', 'preview', 'slots', 'again']);
+    expect(ids(['layouts'])).toEqual(['cockpit', 'focus', 'modes', 'layouts', 'layoutActions', 'preview', 'slots', 'again']);
+    expect(ids(['named'])).toEqual(['cockpit', 'focus', 'modes', 'cases', 'again']);
     const lib = ids(['sources']);
     expect(lib).toContain('library');
     expect(lib).toContain('libraryList');
@@ -7239,10 +7227,10 @@ describe('F-217 Touren im Browser geprüft (V200)', () => {
     expect(ids(['decisions'])).toEqual(['cockpit', 'focus', 'modes', 'again']);
     expect(ids(['sources'])).toEqual(['cockpit', 'focus', 'modes', 'library', 'libraryMap', 'libraryList', 'again']);
   });
-  it('„Was das Cockpit zeigt“ nennt alle acht Ansichten', () => {
+  it('„Was das Cockpit zeigt“ nennt alle neun Ansichten', () => {
     const modes = Tour.TOURS.cockpit.find((s) => s.id === 'modes')!;
-    expect(modes.list?.length).toBe(8);
-    for (const n of ['Portale', 'Notizen', 'Aufgaben', 'Personen', 'Layouts', 'Library', 'Feedback', 'Entscheidungen']) expect(modes.list!.some((l) => l.startsWith(n))).toBe(true);
+    expect(modes.list?.length).toBe(9);
+    for (const n of ['Portale', 'Benannte Portale', 'Notizen', 'Aufgaben', 'Personen', 'Layouts', 'Library', 'Feedback', 'Entscheidungen']) expect(modes.list!.some((l) => l.startsWith(n))).toBe(true);
   });
 });
 

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { portalStore } from './a503.help';
 import * as CT from './caseTemplates';
 import { setsOfCase } from './caseSets';
-import { layoutsOf } from './deskLayouts';
 import { groupById } from './groups';
 import { pagesOf, panelsOfSet } from './portalSets';
 import { CASE_TPL_TEXT as TT } from './terms';
@@ -28,7 +27,7 @@ describe('A505 speichern', () => {
   it('nur benannte Portale, kein Layout: Name, Farbe und Adressen, keine Verweise auf eigene Lesezeichen (FS9)', () => {
     const t = vorlage(mit()); expect(CT.hasContent(t)).toBe(true); expect(t.layouts).toEqual([]);
     expect(t.sets).toEqual([{ name: 'Jobsuche', urls: ['https://seite0.example/', 'https://seite1.example/'], tint: { frame: FARBE, accent: FARBE } }, { name: 'Unterlagen', urls: ['https://seite2.example/'] }]);
-    expect(CT.previewOf(t)).toMatchObject({ layouts: [], sets: [{ name: 'Jobsuche' }, { name: 'Unterlagen' }] }); expect(TT.saved('X', 0, 2)).toBe('Vorlage „X“ gespeichert – 2 benannte Portale.'); expect(TT.saved('X', 1, 1)).toContain('1 Layout, 1 benanntes Portal');
+    expect(CT.previewOf(t)).toMatchObject({ sets: [{ name: 'Jobsuche' }, { name: 'Unterlagen' }] }); expect(TT.saved('X', 2)).toBe('Vorlage „X“ gespeichert – 2 benannte Portale.'); expect(TT.saved('X', 1)).toContain('1 benanntes Portal.');
   });
   it('Case ohne alles bleibt leer', () => { const w = run(base(), { type: 'spaceAdd', id: 'sp', name: 'P' }, { type: 'caseAdd', id: 'c', space: 'sp', name: 'Leer' }); expect(CT.hasContent(vorlage(w))).toBe(false); });
   it('übersteht Speichern und Laden, Fremdes fällt heraus', () => {
@@ -39,7 +38,7 @@ describe('A505 speichern', () => {
 });
 describe('A505 anlegen', () => {
   it('auf einem leeren Gerät: Portale entstehen neu und gehen mit ihren Seiten auf', () => {
-    const { r, w } = anlegen(base(), vorlage(mit())); expect(r).toMatchObject({ sets: 2, newSets: 2, away: 0, skipped: [] }); const sets = setsOfCase(w, caseOf(w, r.caseId));
+    const { r, w } = anlegen(base(), vorlage(mit())); expect(r).toMatchObject({ sets: 2, newSets: 2, away: 0, noGroup: false }); const sets = setsOfCase(w, caseOf(w, r.caseId));
     expect(sets.map((s) => s.name)).toEqual(['Jobsuche', 'Unterlagen']); expect(sets[0]).toMatchObject({ sources: [], seen: ['https://seite0.example/', 'https://seite1.example/'], tint: { accent: FARBE } });
     expect(w.portalSets).toHaveLength(2); for (const s of sets) expect(panelsOfSet(w, s.id, '')).toHaveLength(1); expect(panelsOfSet(w, sets[0]!.id)[0]!.tabs.map((t) => t.url)).toEqual(['https://seite0.example/', 'https://seite1.example/']); expect(w.activeCase).toEqual({ '': r.caseId });
   });
@@ -48,18 +47,15 @@ describe('A505 anlegen', () => {
     const vorher = w0.portalSets![0]; const { r, w } = anlegen(w0, t); expect(r).toMatchObject({ sets: 2, newSets: 1 }); expect(caseOf(w, r.caseId).name).toBe('Bewerbung 2'); expect(w.portalSets![0]).toEqual(vorher); expect(urls(w, 'a')).toEqual(['https://seite0.example/']);
     expect(w.portalSets).toHaveLength(2); expect(w.portalSets![1]).toMatchObject({ name: 'Unterlagen', sources: ['b2'] }); // eigenes Lesezeichen mit derselben Adresse
   });
-  it('mit Layout, in dem die Portale liegen: nichts doppelt, auch das zweite Portal eines Stapels bleibt dabei', () => {
-    let w0 = bm(mit(), 12); w0 = run(w0, { type: 'portalSet', edit: { k: 'sources', id: 'a', ids: Array.from({ length: 11 }, (_, i) => `b${i}`) } });
-    w0 = run(w0, { type: 'layoutCase', win: '', layout: layoutsOf(w0, '').active, caseId: 'c', on: true }, { type: 'casePick', win: '', caseId: 'c', call }); expect(panelsOfSet(w0, 'a')).toHaveLength(2);
-    const t = vorlage(w0); expect(t.layouts).toHaveLength(1); expect(t.sets![0]!.panels).toHaveLength(2); expect(JSON.stringify(t)).not.toContain('"set"');
-    const { r, w } = anlegen(base(), CT.parseCaseTemplates(JSON.parse(JSON.stringify([t])))[0]!); const [a, b] = setsOfCase(w, caseOf(w, r.caseId));
+  it('mehr als neun Seiten: zwei Portale im Stapel, die Vorlage hält sie als eins', () => {
+    let w0 = bm(mit(), 12); w0 = run(w0, { type: 'portalSet', edit: { k: 'sources', id: 'a', ids: Array.from({ length: 11 }, (_, i) => `b${i}`) } }, { type: 'casePick', win: '', caseId: 'c', call }); expect(panelsOfSet(w0, 'a')).toHaveLength(2);
+    const { r, w } = anlegen(base(), vorlage(w0)); const [a, b] = setsOfCase(w, caseOf(w, r.caseId));
     expect(w.portalSets!.map((s) => s.name)).toEqual(['Jobsuche', 'Unterlagen']); expect(panelsOfSet(w, a!.id, '')).toHaveLength(2); expect(panelsOfSet(w, b!.id, '')).toHaveLength(1); expect(urls(w, a!.id)).toHaveLength(11);
   });
-  it('Farbe des vorhandenen Portals geht vor, auch im Layout', () => {
-    let w0 = mit(); w0 = run(w0, { type: 'layoutCase', win: '', layout: layoutsOf(w0, '').active, caseId: 'c', on: true }, { type: 'casePick', win: '', caseId: 'c', call }); const t = vorlage(w0);
-    const { w } = anlegen(run(base(), { type: 'portalSet', edit: { k: 'new', id: 'z', name: 'Jobsuche' } }), t); expect(w.portalSets![0]).not.toHaveProperty('tint'); expect(panelsOfSet(w, 'z', '')[0]).not.toHaveProperty('tint');
+  it('Farbe des vorhandenen Portals geht vor', () => {
+    const { w } = anlegen(run(base(), { type: 'portalSet', edit: { k: 'new', id: 'z', name: 'Jobsuche' } }), vorlage(mit())); expect(w.portalSets![0]).not.toHaveProperty('tint'); expect(panelsOfSet(w, 'z', '')[0]).not.toHaveProperty('tint');
   });
-  it('Gruppe ohne Layout kommt mit und nimmt die Portale auf', () => {
+  it('Gruppe kommt mit und nimmt die Portale auf', () => {
     let w0 = run(mit(), { type: 'casePick', win: '', caseId: 'c', call }); w0 = run(w0, { type: 'groupAdd', desk: '', id: 'g', name: 'Fokus', panels: [panelsOfSet(w0, 'a')[0]!.id] }, { type: 'caseGroup', caseId: 'c', group: 'g' });
     const t = vorlage(w0); expect(t.group).toMatchObject({ name: 'Fokus', panels: [] }); const back = CT.parseCaseTemplates([t])[0]!; expect(back.group).toBeTruthy();
     const { r, w } = anlegen(base(), back); const g = groupById(w, '', caseOf(w, r.caseId).group)!; expect(g.panels).toHaveLength(2); expect(w.groupOn).toEqual({ '': g.id });

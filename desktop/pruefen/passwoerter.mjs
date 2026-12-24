@@ -27,7 +27,16 @@ const app1 = createServer((q, a) => {
 });
 const offen = new Set();
 const form = (extra = '') => `<form method="post" action="/rein"><label>Benutzername <input id="n" name="user"></label><label>Passwort <input id="p" name="pw" type="password"></label><button id="los">Anmelden</button></form>${extra}`;
+const baustein = (art) => `<h1>Mit Account anmelden</h1><x-login></x-login><script>
+customElements.define('x-feld', class extends HTMLElement { connectedCallback() { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = '<label>' + this.title + ' <input id="f" type="' + this.getAttribute('art') + '"' + (this.getAttribute('ac') ? ' autocomplete="' + this.getAttribute('ac') + '"' : '') + '></label>'; } });
+customElements.define('x-login', class extends HTMLElement { connectedCallback() { const r = this.attachShadow({ mode: 'open' });
+  r.innerHTML = ${art === 'pw' ? `'<x-feld title="Passwort" art="password" ac="current-password"></x-feld><div id="los" style="width:120px;height:30px;background:#9cf">Login</div>'` : `'<x-feld title="E-Mail" art="email" ac="username"></x-feld><div id="los" style="width:120px;height:30px;background:#9cf">Weiter</div>'`};
+  r.getElementById('los').onclick = () => { ${art === 'pw' ? "location.href = '/lang'" : "location.href = '/kapsel2'"}; }; } });
+</script>`;
 const SEITE = {
+  kapsel1: baustein('mail'),
+  kapsel2: baustein('pw'),
+  lang: '<h1>Postfach</h1><img src="/nie">',
   anmelden: form(),
   drin: '<h1>Willkommen</h1><p>Du bist drin.</p>',
   eins: '<h1>Anmelden</h1><form action="/zwei"><input id="n" type="email" name="mail"><button id="los">Weiter</button></form>',
@@ -36,12 +45,13 @@ const SEITE = {
 };
 const fremd = createServer((q, a) => {
   const name = new URL(q.url, 'http://x').pathname.slice(1);
+  if (name === 'nie') return; // antwortet nie: die Seite wird nicht fertig geladen
   if (name === 'rein') { let t = ''; q.on('data', (d) => { t += d; }); q.on('end', () => { a.writeHead(302, { location: /falsch/.test(t) ? '/anmelden' : '/drin' }); a.end(); }); return; }
   a.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   a.end(`<title>Seite ${name}</title><body style="font:20px sans-serif">${SEITE[name] ?? ''}`);
 });
 fremd.on('connection', (s) => { offen.add(s); s.on('close', () => offen.delete(s)); });
-const hoere = (s, p = 0) => new Promise((r) => s.listen(p, '127.0.0.1', () => r(s.address().port)));
+const hoere = (s, p = 0) => new Promise((r) => s.listen(p, '0.0.0.0', () => r(s.address().port)));
 const p1 = await hoere(app1);
 const p2 = await hoere(fremd);
 const START = `http://127.0.0.1:${p1}/e-sources/`;
@@ -158,6 +168,23 @@ await klick(z, 'los'); await bis(async () => { z = await app.gast('/zwei'); retu
 await s.js(`${Q('.win__key')}.click(); 1`);
 pruefe('zweiter Schritt: Passwort, eine Freigabe für beide', (await bis(async () => (await z.js(`document.getElementById('p').value`)) === PW)) && zeilen('touchid.txt').length === t + 1, String(zeilen('touchid.txt').length - t));
 
+{ /* Enrico 24.12. 10:26 (GMX): Felder in gekapselten Bausteinen, kein echter Knopf, Postfach lädt endlos */
+  const tief = (id) => `document.querySelector('x-login').shadowRoot.querySelector('${id === 'los' ? '#los' : 'x-feld'}')${id === 'los' ? '' : ".shadowRoot.getElementById('f')"}`;
+  const ort = async (z, id) => JSON.parse(await z.js(`(() => { const r = ${tief(id)}.getBoundingClientRect(); return JSON.stringify([r.left + 20, r.top + r.height / 2]); })()`));
+  const tippe = async (z, t) => { const [x, y] = await ort(z, 'f'); await z.klick(x, y); await warte(300); await z.ruf('Input.insertText', { text: t }); await warte(200); };
+  const G = F.replace('127.0.0.1', '127.0.0.2');
+  z = await auf2(G, 'kapsel1');
+  pruefe('gekapseltes Feld: Schlüssel steht am Portal', await bis(() => s.js(`!!${Q('.win__key')}`), 4000));
+  await tippe(z, 'es82@gmx.example'); await z.klick(...(await ort(z, 'los')));
+  await bis(async () => { z = await app.gast('/kapsel2'); return z && z.js(`!!${tief('f')}`); }); await warte(700);
+  await tippe(z, PW); await z.klick(...(await ort(z, 'los')));
+  pruefe('gekapselt, ohne Knopf, Seite lädt endlos: Leiste kommt mit Namen', await bis(async () => (await leiste()).includes('es82@gmx.example'), 14000), await leiste());
+  await antworte('Speichern'); await bis(async () => (await leiste()) === ''); await warte(300);
+  z = await auf2(G, 'kapsel1'); await bis(() => s.js(`!!${Q('.win__key')}`), 4000); await s.js(`${Q('.win__key')}.click(); 1`);
+  pruefe('gekapselt: Name wird eingesetzt', await bis(async () => (await z.js(`${tief('f')}.value`)) === 'es82@gmx.example'));
+  z = await auf2(G, 'kapsel2'); await bis(() => s.js(`!!${Q('.win__key')}`), 4000); await s.js(`${Q('.win__key')}.click(); 1`);
+  pruefe('gekapselt: Passwort wird eingesetzt', await bis(async () => (await z.js(`${tief('f')}.value`)) === PW));
+}
 z = await auf2(F, 'anmelden');
 await setze(z, 'n', 'anderer'); await setze(z, 'p', 'xyz-1'); await klick(z, 'los'); await bis(async () => (await leiste()).includes('speichern?'), 9000);
 await antworte('Nie für diese Seite'); await bis(async () => (await leiste()) === '');
@@ -169,7 +196,7 @@ pruefe('App beendet sich', await app.beenden());
 mehr = { ohneTouchId: true };
 app = await starte(); s = app.seite;
 await warte(1200); await s.js(`document.querySelector('.greeting__x')?.click(); window.__p = (${P}).dataset.panelId; 1`); await warte(500);
-pruefe('nach dem Neustart noch da', (await s.js(`window.esApp.passwortListe().then((l) => l.eintraege.map((e) => e.name).join())`)) === 'enrico,zwei@example.org', await s.js(`window.esApp.passwortListe().then((l) => JSON.stringify(l))`));
+pruefe('nach dem Neustart noch da', (await s.js(`window.esApp.passwortListe().then((l) => l.eintraege.map((e) => e.name).join())`)) === 'enrico,es82@gmx.example,zwei@example.org', await s.js(`window.esApp.passwortListe().then((l) => JSON.stringify(l))`));
 z = await auf2(F, 'anmelden');
 { const v = auf(); await s.js(`${Q('.win__key')}.click(); 1`); pruefe('ohne Touch ID: Apples Fenster statt schwächerer Freigabe', (await bis(() => auf() === v + 1)) && (await werte(z)) === '["",""]'); }
 /* Liste unter Daten & Geräte */
@@ -180,11 +207,26 @@ await s.bild('passwort-2-liste.png');
 pruefe('Liste zeigt Seite und Name', /enrico/.test(await s.js(`document.querySelector('.pwdlg').innerText`)));
 const loesch = () => s.js(`document.querySelector('.pwdlg__list li:has(b) button[aria-label*="enrico"]:last-of-type').click(); 1`);
 await loesch(); await warte(300);
-pruefe('Löschen fragt nach', (await s.js(`window.esApp.passwortListe().then((l) => l.eintraege.length)`)) === 2);
+pruefe('Löschen fragt nach', (await s.js(`window.esApp.passwortListe().then((l) => l.eintraege.length)`)) === 3);
 await loesch(); await warte(600);
-pruefe('zweiter Klick löscht nur diesen, Fokus bleibt im Fenster', (await s.js(`window.esApp.passwortListe().then((l) => l.eintraege.map((e) => e.name).join())`)) === 'zwei@example.org' && (await s.js(`document.querySelector('.pwdlg').contains(document.activeElement)`)));
+pruefe('zweiter Klick löscht nur diesen, Fokus bleibt im Fenster', (await s.js(`window.esApp.passwortListe().then((l) => l.eintraege.map((e) => e.name).join())`)) === 'es82@gmx.example,zwei@example.org' && (await s.js(`document.querySelector('.pwdlg').contains(document.activeElement)`)));
 pruefe('keine Fehler', !s.fehler.length && !z.fehler.length, [...s.fehler, ...z.fehler].join(' | ').slice(0, 300));
 await app.beenden();
+/* A492: Schlüsselbund lässt die Datei nicht öffnen – sagen statt still wegbleiben, nichts überschreiben */
+{
+  const datei = path.join(speicher, 'Passwoerter', 'passwoerter.bin');
+  const spur = () => readFileSync(path.join(speicher, 'anmeldung.jsonl'), 'utf8');
+  writeFileSync(datei, 'unlesbar');
+  app = await starte(); s = app.seite;
+  await warte(1200); await s.js(`document.querySelector('.greeting__x')?.click(); window.__p = (${P}).dataset.panelId; 1`); await warte(500);
+  z = await auf2(F.replace('127.0.0.1', '127.0.0.3'), 'anmelden');
+  await setze(z, 'n', 'vierter'); await setze(z, 'p', 'xyz-4'); await klick(z, 'los');
+  pruefe('Schlüsselbund nicht erlaubt: Leiste sagt es', await bis(async () => (await leiste()).includes('Schlüsselbund'), 9000), await leiste());
+  await antworte('Verstanden');
+  pruefe('danach zu, Datei unberührt', (await bis(async () => (await leiste()) === '')) && readFileSync(datei, 'utf8') === 'unlesbar');
+  pruefe('Schritte im Protokoll, ohne Name und Passwort', /Schlüsselbund nicht erlaubt/.test(spur()) && /Passwort abgeschickt/.test(spur()) && !/vierter|xyz-4/.test(spur()), spur());
+  await app.beenden();
+}
 for (const c of offen) c.destroy();
 app1.close(); fremd.close();
 console.log(schlecht ? `\n${schlecht} FEHLER` : '\nalles ok');

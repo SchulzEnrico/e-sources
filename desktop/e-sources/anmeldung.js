@@ -8,6 +8,32 @@
  */
 const { ipcRenderer } = require('electron');
 
+/**
+ * A492 (Enrico 24.12. 10:26, GMX: keine Frage „Speichern?“): Viele Seiten kapseln ihre Felder in eigenen Bausteinen (Shadow DOM).
+ * `document.querySelectorAll` sieht sie nicht, darum hier alle Felder samt denen in offenen Bausteinen.
+ */
+function eingaben(wurzel = document) {
+  const alle = [];
+  const gehe = (w) => {
+    for (const el of w.querySelectorAll('*')) {
+      if (el instanceof HTMLInputElement) alle.push(el);
+      if (el.shadowRoot) gehe(el.shadowRoot);
+    }
+  };
+  gehe(wurzel);
+  return alle;
+}
+/** Felder, die zusammengehören: das Formular, sonst alle der Seite */
+const gruppe = (el) => (el.form ? [...el.form.elements].filter((x) => x instanceof HTMLInputElement) : eingaben());
+/** Das wirklich gewählte Feld, auch in einem Baustein */
+function gewaehlt() {
+  let a = document.activeElement;
+  while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  return a;
+}
+/** eine Ebene nach außen, aus einem Baustein heraus zu seinem Träger */
+const hinauf = (el) => el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
+
 const zuSehen = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 const vorgabe = (el) => (el.getAttribute('autocomplete') ?? '').toLowerCase();
 const NAME = /user|mail|log.?in|benutzer|kennung|konto|account|anmeld|nutzer|identi|kunden/i;
@@ -18,8 +44,8 @@ function anmeldefeld(el) {
   if (!(el instanceof HTMLInputElement) || el.disabled || el.readOnly || !zuSehen(el)) return false;
   const v = vorgabe(el);
   if (/new-password|one-time-code|\bcc-/.test(v)) return false;
-  const kreis = el.form ?? document;
-  const alle = [...kreis.querySelectorAll('input[type=password]')].filter(zuSehen);
+  const kreis = gruppe(el);
+  const alle = kreis.filter((x) => x.type === 'password' && zuSehen(x));
   if (istKarte(el)) return false; // Prüfziffern sind oft als Passwortfeld gebaut
   if (el.type === 'password') return /current-password/.test(v) || alle.length === 1;
   if (!['text', 'email', 'tel'].includes(el.type)) return false;
@@ -37,7 +63,7 @@ function anmeldefeld(el) {
 const ANMELDEN = /anmeld|einlogg|log.?in\b|sign.?in\b|willkommen zurück|welcome back/i;
 const ANDERES = /newsletter|abonn|subscribe|benachrichtig|job.?(alert|alarm|agent|mail)|per e-?mail erhalten|passwort vergessen\?? zurück/i;
 function ersterSchritt(el, kreis) {
-  const felder = [...kreis.querySelectorAll('input')].filter((x) => ['text', 'email', 'tel'].includes(x.type) && zuSehen(x));
+  const felder = kreis.filter((x) => ['text', 'email', 'tel'].includes(x.type) && zuSehen(x));
   if (felder.length !== 1) return false;
   let um = el.form ?? el;
   for (let i = 0; i < 5 && um && um !== document.documentElement; i++) {
@@ -46,7 +72,7 @@ function ersterSchritt(el, kreis) {
     if (ANDERES.test(text)) return false;
     if (ANMELDEN.test(text)) return true;
     if (text.length > 600) break;
-    um = um.parentElement;
+    um = hinauf(um);
   }
   return ANMELDEN.test(document.title);
 }
@@ -64,19 +90,19 @@ const istKontakt = (el) => {
 /** Kontaktformular: mindestens zwei solche Felder zusammen. Ein einzelnes (Newsletter, „Ort“ in einer Jobsuche) zählt nicht. */
 function kontaktfeld(el) {
   if (!istKontakt(el) || el.closest('[role=search]')) return false;
-  const kreis = el.form ?? document;
-  return !kreis.querySelector('input[type=search]') && [...kreis.querySelectorAll('input')].filter(istKontakt).length > 1;
+  const kreis = gruppe(el);
+  return !kreis.some((x) => x.type === 'search') && kreis.filter(istKontakt).length > 1;
 }
 
 const KARTE_WORT = /karten.?(nummer|nr|inhaber)|card.?(number|no\b|holder|name)|cardnumber|\bcvc\b|\bcvv2?\b|\bcsc\b|prüfziffer|prüfnummer|gültig bis|ablaufdatum|expir|security.?code/i;
 const istKarte = (el) => el instanceof HTMLInputElement && !el.disabled && !el.readOnly && ['text', 'tel', 'password'].includes(el.type) && zuSehen(el)
   && (/\bcc-/.test(vorgabe(el)) || KARTE_WORT.test([el.name, el.id, el.placeholder, el.getAttribute('aria-label'), ...[...(el.labels ?? [])].map((l) => l.textContent)].join(' ')));
 /** Kreditkarte: Die Seite kennzeichnet das Feld selbst, oder Nummer und Ablauf bzw. Prüfziffer stehen zusammen (eine „Kartennummer“ allein kann auch die der Krankenkasse sein). */
-const kartenfeld = (el) => istKarte(el) && (/\bcc-/.test(vorgabe(el)) || [...(el.form ?? document).querySelectorAll('input')].filter(istKarte).length > 1);
+const kartenfeld = (el) => istKarte(el) && (/\bcc-/.test(vorgabe(el)) || gruppe(el).filter(istKarte).length > 1);
 
 const ART = { passwort: anmeldefeld, kontakt: kontaktfeld, karte: kartenfeld };
 const erstes = (art) => {
-  const alle = [...document.querySelectorAll('input')].filter(ART[art]);
+  const alle = eingaben().filter(ART[art]);
   return alle.find((el) => !el.value) ?? alle[0];
 };
 
@@ -121,7 +147,7 @@ addEventListener('keydown', (e) => { if (e.isTrusted && e.key.length === 1 && !e
 
 /* Knopf am Portal: Steht der Cursor noch in keinem Feld, kommt er in das erste leere passende. */
 ipcRenderer.on('anmeldefeld-fokus', (_e, art) => {
-  const a = document.activeElement;
+  const a = gewaehlt();
   const drin = a instanceof HTMLInputElement || a instanceof HTMLIFrameElement;
   const el = drin ? a : erstes(art);
   // Auch ein schon gewähltes Feld neu anwählen: Nur so kennt macOS seine Stelle, sonst liegt Apples Fenster daneben (Enrico 09:42)
@@ -130,29 +156,48 @@ ipcRenderer.on('anmeldefeld-fokus', (_e, art) => {
 });
 
 /* ---------- A491: Speichern und Einsetzen ---------- */
-const kreisVon = (el) => el.form ?? document;
 const nameZu = (pw) => {
-  const kreis = kreisVon(pw);
-  const alle = [...kreis.querySelectorAll('input')];
+  const alle = gruppe(pw);
   const davor = alle.slice(0, alle.indexOf(pw)).filter((x) => ['text', 'email', 'tel'].includes(x.type) && x.value);
   // Im zweiten Schritt steht der Name oft nur noch in einem versteckten Feld
   return (alle.find((x) => /\busername\b/.test(vorgabe(x)) && x.value) ?? davor.filter(zuSehen).at(-1) ?? davor.at(-1))?.value.trim() ?? '';
 };
-const pwFelder = () => [...document.querySelectorAll('input[type=password]')].filter(anmeldefeld);
+const pwFelder = () => eingaben().filter((x) => x.type === 'password' && anmeldefeld(x));
 let zuletzt = '';
+function schicke(name, pw) {
+  const was = JSON.stringify([name, pw]);
+  if ((!pw && !name) || was === zuletzt) return;
+  zuletzt = was;
+  ipcRenderer.send('anmeldung-gesendet', { name: name.slice(0, 200), pw: pw.slice(0, 1000) });
+}
 /** Beim Absenden: Passwort samt Name, im ersten Schritt nur der Name. */
 function abgesendet() {
   const pw = pwFelder().find((x) => x.value);
-  const name = pw ? nameZu(pw) : [...document.querySelectorAll('input')].find((x) => x.type !== 'password' && x.value && anmeldefeld(x))?.value.trim() ?? '';
-  const was = JSON.stringify([name, pw?.value ?? '']);
-  if ((!pw && !name) || was === zuletzt) return;
-  zuletzt = was;
-  ipcRenderer.send('anmeldung-gesendet', { name: name.slice(0, 200), pw: pw ? pw.value.slice(0, 1000) : '' });
+  if (pw) return schicke(nameZu(pw), pw.value);
+  schicke(eingaben().find((x) => x.type !== 'password' && x.value && anmeldefeld(x))?.value.trim() ?? '', '');
 }
-addEventListener('submit', (e) => { if (e.isTrusted) abgesendet(); }, true);
+/**
+ * Manche Seiten schicken ohne Formular und ohne echten Knopf ab oder räumen das Feld vorher weg. Darum merkt sich der Baustein das
+ * zuletzt gefüllte Passwortfeld und meldet es auch, wenn das Feld verschwindet oder die Seite geht.
+ */
+let gefuellt = null; // { feld, name, pw }
+function merke(e) {
+  const el = e.composedPath()[0];
+  if (el instanceof HTMLInputElement && el.type === 'password' && anmeldefeld(el)) gefuellt = el.value ? { feld: el, name: nameZu(el), pw: el.value } : null;
+}
+function verschwunden() {
+  if (!gefuellt || (gefuellt.feld.isConnected && zuSehen(gefuellt.feld))) return;
+  schicke(gefuellt.name, gefuellt.pw);
+  gefuellt = null;
+}
+addEventListener('input', merke, true);
+addEventListener('change', merke, true);
+addEventListener('pagehide', () => { if (gefuellt) schicke(gefuellt.name, gefuellt.pw); abgesendet(); }, true);
+addEventListener('submit', () => abgesendet(), true);
 addEventListener('keydown', (e) => { if (e.isTrusted && e.key === 'Enter' && e.composedPath()[0] instanceof HTMLInputElement && anmeldefeld(e.composedPath()[0])) abgesendet(); }, true);
 // Viele Seiten melden ohne Formular an: ein Klick auf einen Knopf, während ein Anmeldefeld gefüllt ist
-addEventListener('click', (e) => { if (e.isTrusted && e.composedPath().some((x) => x instanceof HTMLElement && x.matches('button, input[type=submit], [role=button], a'))) abgesendet(); }, true);
+addEventListener('click', (e) => { if (e.isTrusted && e.composedPath().some((x) => x instanceof HTMLElement && (x.matches('button, input[type=submit], [role=button], a') || /-button\b/i.test(x.localName)))) abgesendet(); }, true);
+setInterval(() => { verschwunden(); if (gemeldet === '' || document.hasFocus()) melde(); }, 1500); // Änderungen in Bausteinen meldet kein Beobachter
 ipcRenderer.on('noch-anmeldung', () => ipcRenderer.send('noch-anmeldung', pwFelder().length > 0));
 
 const setzer = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
@@ -164,7 +209,7 @@ function fuelle(el, wert) {
 }
 ipcRenderer.on('setze-ein', (_e, { name, pw }) => {
   const feld = pwFelder()[0];
-  const alle = feld ? [...kreisVon(feld).querySelectorAll('input')] : [...document.querySelectorAll('input')];
+  const alle = feld ? gruppe(feld) : eingaben();
   const nameFeld = alle.filter((x) => x.type !== 'password' && anmeldefeld(x)).at(feld ? -1 : 0);
   if (nameFeld && name) fuelle(nameFeld, name);
   if (feld && pw) fuelle(feld, pw);

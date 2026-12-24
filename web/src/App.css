@@ -1149,6 +1149,9 @@ button.is-off:hover,
   min-width: 11em;
   display: flex;
 }
+/* A492: Was nicht passt, wandert ins ☰ (Overflow.tsx) – die Leiste bricht nie in eine zweite Zeile um */
+.win__bar.is-ovf-tight:not(.is-ovf-open) { flex-wrap: nowrap; }
+.win__bar.is-ovf-tight:not(.is-ovf-open) .win__address { min-width: 0; }
 .win__address input {
   flex: 1;
   min-width: 0;

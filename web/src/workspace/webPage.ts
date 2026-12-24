@@ -25,7 +25,7 @@ type View = HTMLElement & {
 /** A489: welches Fenster von Apple zum Feld passt – „Passwörter“ (F-288), „Kontakt“ oder „Kreditkarte“ (F-289) */
 export type FillKind = 'passwort' | 'kontakt' | 'karte';
 /** A491 (F-288, Option A): eigener Passwortspeicher – die Oberfläche erfährt nur Seite, Benutzername und Datum */
-export type SaveAsk = { art: 'neu' | 'anders'; seite: string; name: string };
+export type SaveAsk = { art: 'neu' | 'anders' | 'gesperrt'; seite: string; name: string };
 export type SaveAnswer = 'ja' | 'nein' | 'nie';
 export type PasswordList = { eintraege: { id: string; seite: string; name: string; zeit: number }[]; nie: string[] };
 interface Shell {

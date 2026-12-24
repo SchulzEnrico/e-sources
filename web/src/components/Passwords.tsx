@@ -12,6 +12,16 @@ import { Icon } from './Icon';
 /** Leiste am Portal: bleibt, bis geantwortet ist (K5) – eine Frage, keine Meldung. Nimmt den Fokus nicht weg. */
 export function SaveBar({ page, ask, say }: { page: string; ask: WP.SaveAsk; say: (text: string) => void }) {
   const go = (was: WP.SaveAnswer) => void WP.answerSave(page, was).then((ok) => say(!ok ? T.failed : was === 'ja' ? T.saved(ask.seite) : was === 'nie' ? T.neverDone(ask.seite) : ''));
+  if (ask.art === 'gesperrt')
+    return (
+      <div className="pwbar" role="region" aria-label={T.bar}>
+        <Icon name="key" size={14} />
+        <p role="alert">{T.lockedBar(ask.seite)}</p>
+        <span className="pwbar__btns">
+          <button type="button" onClick={() => go('nein')}>{T.gotIt}</button>
+        </span>
+      </div>
+    );
   return (
     <div className="pwbar" role="region" aria-label={T.bar}>
       <Icon name="key" size={14} />

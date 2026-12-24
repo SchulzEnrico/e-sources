@@ -43,6 +43,13 @@ with sync_playwright() as pw:
             k=e.locator('.ovf__knob'); k.focus(); p.keyboard.press('Enter'); p.wait_for_timeout(500)
             n=p.evaluate("()=>[...document.querySelectorAll('.win__bar.is-ovf-open > *')].filter(x=>!x.matches('.sr-only,[hidden]')&&!x.getClientRects().length).map(x=>x.className)")
             ck(f'{s["w"]} px: ☰ zeigt alles',p.locator('.win__bar.is-ovf-open').count()==1 and not n,n); p.keyboard.press('Escape'); p.wait_for_timeout(300)
+    # A492 (Enrico 24.12. 10:36): bei keiner Breite rutscht ein Knopf in eine zweite Zeile
+    um=[]
+    for vw in range(2560,880,-12):
+        p.set_viewport_size({'width':vw,'height':900}); p.wait_for_timeout(130)
+        q=p.evaluate("""()=>{const e=document.querySelector('main section[data-panel-id] .win__bar'),b=e.getBoundingClientRect();const k=[...e.children].filter(x=>x.getClientRects().length&&!x.matches('.sr-only')).map(x=>x.getBoundingClientRect());const m=k.map(r=>r.top+r.height/2);return [Math.round(b.width),Math.max(...m)-Math.min(...m),Math.max(...k.map(r=>r.right))-b.right,Math.round(e.querySelector('.win__address').getBoundingClientRect().width)]}""")
+        if q[1]>8 or q[2]>1 or q[3]<110: um.append(q)
+    ck('alle Breiten in 12-px-Schritten: eine Zeile, Adresszeile benutzbar',not um,um)
     ck('keine Fehler',not err,err)
     b.close()
 print('FEHLER: '+str(bad) if bad else 'alles ok'); sys.exit(1 if bad else 0)

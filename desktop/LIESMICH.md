@@ -33,7 +33,7 @@ Ab A490 (Fassung 1.4.1) läuft `anmeldung.js` auch in eingebetteten Fenstern (`n
 
 ## Eigener Passwortspeicher (A491, F-288)
 
-`~/Library/Application Support/E-Sources/Passwoerter/passwoerter.bin`, verschlüsselt mit `safeStorage`; der Schlüssel liegt als „E-Sources Safe Storage“ im Schlüsselbund. Der Ordner ist von Time Machine ausgenommen. Nach einem Neubau erkennt macOS die App womöglich nicht wieder und fragt einmal nach dem Mac-Kennwort („Immer erlauben“). Freigabe mit Touch ID, ohne Touch ID nur Apples Fenster. Die Freigabe ist eine Abfrage der App, kein zusätzlicher Schutz der Datei. Prüfung `pruefen/passwoerter.mjs`, unter Linux mit einem Schlüssel nur für die Prüfung.
+`~/Library/Application Support/E-Sources/Passwoerter/passwoerter.bin`, verschlüsselt mit `safeStorage`; der Schlüssel liegt als „E-Sources Safe Storage“ im Schlüsselbund. Der Ordner ist von Time Machine ausgenommen. Nach einem Neubau erkennt macOS die App womöglich nicht wieder und fragt einmal nach dem Mac-Kennwort („Immer erlauben“). Freigabe mit Touch ID, ohne Touch ID nur Apples Fenster. Die Freigabe ist eine Abfrage der App, kein zusätzlicher Schutz der Datei. Kommt die Frage „Speichern?“ nicht, zeigt `protokoll/anmeldung.jsonl` (A492, nur lokal, je Start neu) den letzten Schritt mit Uhrzeit und Seite, nie Name oder Passwort. Prüfung `pruefen/passwoerter.mjs`, unter Linux mit einem Schlüssel nur für die Prüfung.
 
 ## Schritt 5: mehrere Monitore (A481)
 

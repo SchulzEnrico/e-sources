@@ -177,7 +177,9 @@ export function useOverflow(ref: RefObject<HTMLElement | null>, opts: { label: s
     const isKid = (c: HTMLElement) => !c.classList.contains('ovf__knob') && !c.classList.contains('sr-only') && !c.classList.contains('ovf-ph') && !c.hidden && c.getAttribute('aria-hidden') !== 'true';
     const all = (Array.from(el.children) as HTMLElement[]).filter(isKid);
     for (const c of all) c.removeAttribute('data-ovf-out');
-    const widths = opts.fill ? all.map((c) => c.getBoundingClientRect().width) : [];
+    // A492 (Enrico 24.12. 10:36 „dass der + Button umbricht“): der Außenabstand zählt mit, sonst fehlten beim „+“ 14 px
+    const outer = (c: HTMLElement) => { const m = getComputedStyle(c); return c.getBoundingClientRect().width + (parseFloat(m.marginLeft) || 0) + (parseFloat(m.marginRight) || 0); };
+    const widths = opts.fill ? all.map(outer) : [];
     const gap = opts.fill ? parseFloat(getComputedStyle(el).columnGap) || 0 : 0;
     el.className = had;
     const box = ph.current ?? el;

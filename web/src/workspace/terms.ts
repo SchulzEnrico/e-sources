@@ -684,6 +684,8 @@ export const PASSWORD_TEXT = {
   never: 'Nie für diese Seite',
   saved: (s: string) => `Anmeldung für ${s} gespeichert.`,
   neverDone: (s: string) => `Für ${s} wird nicht mehr gefragt.`,
+  lockedBar: (s: string) => `Anmeldung für ${s} nicht gespeichert: Der Schlüsselbund hat den Zugriff nicht erlaubt. Beende E-Sources, öffne es neu und wähle „Immer erlauben“.`,
+  gotIt: 'Verstanden',
   failed: 'Das hat nicht geklappt. Es wurde nichts verändert.',
   title: 'Gespeicherte Passwörter',
   close: 'Schließen (Esc)',

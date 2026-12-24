@@ -548,6 +548,8 @@ export const EN: EnglishTerms = {
     never: 'Never for this site',
     saved: (s) => `Login for ${s} saved.`,
     neverDone: (s) => `E-Sources won’t ask for ${s} any more.`,
+    lockedBar: (s) => `Login for ${s} not saved: the keychain did not allow access. Quit E-Sources, open it again and choose “Always Allow”.`,
+    gotIt: 'Got it',
     failed: 'That did not work. Nothing was changed.',
     title: 'Saved passwords',
     close: 'Close (Esc)',

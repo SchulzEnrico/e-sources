@@ -337,7 +337,9 @@ const krypto = TEST ? {
   ordner: async (o) => {
     if (fs.existsSync(o)) return;
     await fsp.mkdir(o, { recursive: true, mode: 0o700 });
-    await new Promise((ok, nein) => { execFile('/usr/bin/tmutil', ['addexclusion', o], (e) => (e ? nein(e) : ok())); }).catch(async (e) => { await fsp.rmdir(o).catch(() => {}); throw e; });
+    const ruf = (was, werte) => new Promise((ok, nein) => { execFile(was, werte, (e) => (e ? nein(e) : ok())); });
+    // Verweigert macOS `tmutil` (Festplattenvollzugriff), setzt `xattr` dasselbe Zeichen selbst (A492)
+    await ruf('/usr/bin/tmutil', ['addexclusion', o]).catch(() => ruf('/usr/bin/xattr', ['-wx', 'com.apple.metadata:com_apple_backup_excludeItem', '62706c69737430305f1011636f6d2e6170706c652e6261636b75706408000000000000010100000000000000010000000000000000000000000000001c', o])).catch(async (e) => { await fsp.rmdir(o).catch(() => {}); throw e; });
   },
 };
 const tresor = speicher(path.join(app.getPath('userData'), 'Passwoerter'), krypto);
@@ -390,6 +392,19 @@ async function bieteAn(wc, frame, knopf) {
 /** Nach dem Absenden: erst fragen, wenn die Anmeldung geklappt hat, also kein Passwortfeld mehr zu sehen ist. */
 const offen = new WeakMap(); // je fremder Seite { name, pw, o, auch, art }, nur im Arbeitsspeicher
 const schritt = new WeakMap(); // Name aus dem ersten Schritt
+/**
+ * A492: Kommt die Frage nicht, zeigt `protokoll/anmeldung.jsonl` im Projektordner, wo es hängt: nur Schritt, Uhrzeit und Seite, nie Name
+ * oder Passwort. Nur auf diesem Mac, beginnt bei jedem Start der App neu.
+ */
+const SPUR = (() => {
+  if (TEST) return path.join(app.getPath('userData'), 'anmeldung.jsonl');
+  try { return path.join(JSON.parse(fs.readFileSync(path.join(__dirname, 'bau.json'), 'utf8')).protokoll, 'anmeldung.jsonl'); } catch { return null; }
+})();
+let spurNeu = true;
+function spur(was, o) {
+  if (!SPUR) return;
+  try { (spurNeu ? fs.writeFileSync : fs.appendFileSync)(SPUR, `${JSON.stringify({ zeit: new Date().toISOString(), was, seite: o ? seiteVon(o) : '' })}\n`); spurNeu = false; } catch { /* Ordner weg: ohne Spur */ }
+}
 const melden = (wc, d) => wc.hostWebContents?.send('speicherfrage', { von: wc.id, ...d });
 async function nochAnmeldung(wc) {
   const alle = wc.mainFrame.framesInSubtree.filter(lebt);
@@ -405,7 +420,8 @@ ipcMain.on('anmeldung-gesendet', async (e, d) => {
   if (!ausSeite(e) || typeof d?.name !== 'string' || typeof d?.pw !== 'string') return;
   const wc = e.sender;
   const o = adresse(e.senderFrame);
-  if (!o) return;
+  if (!o) return spur('keine https-Adresse');
+  spur(d.pw ? 'Passwort abgeschickt' : 'nur Name abgeschickt', o);
   if (!d.pw) { schritt.set(wc, { name: d.name, o, zeit: Date.now() }); return; }
   const vor = schritt.get(wc);
   const nah = vor && Date.now() - vor.zeit < 5 * 60_000 && (!d.name || d.name === vor.name) ? vor : null;
@@ -413,14 +429,23 @@ ipcMain.on('anmeldung-gesendet', async (e, d) => {
   offen.set(wc, neu);
   try {
     neu.art = await tresor.frage(o, neu.name, neu.pw);
-    if (!neu.art) return void (offen.get(wc) === neu && offen.delete(wc));
-    for (let i = 0; i < 10; i++) {
+    if (!neu.art) { spur('schon gespeichert oder „Nie“', o); return void (offen.get(wc) === neu && offen.delete(wc)); }
+    for (let i = 0; i < 50; i++) { // eine Minute: Postfächer laden lange nach
       await new Promise((r) => setTimeout(r, 1200));
       if (wc.isDestroyed() || offen.get(wc) !== neu) return;
-      if (wc.isLoadingMainFrame() || (await nochAnmeldung(wc))) continue;
+      // Lädt die Seite noch, zuerst warten – aber nicht länger als rund 5 Sekunden, manche werden nie fertig (A492)
+      if ((i < 4 && wc.isLoadingMainFrame()) || (await nochAnmeldung(wc))) continue;
+      spur('Leiste gezeigt', o);
       return melden(wc, { art: neu.art, seite: seiteVon(o), name: neu.name });
     }
-  } catch { /* Schlüsselbund abgelehnt: nichts anbieten, nichts verändern */ }
+    spur('Passwortfeld blieb stehen', o);
+  } catch {
+    // Schlüsselbund abgelehnt: nichts verändern, aber es sagen (A492) – vorher blieb die Leiste einfach weg
+    spur('Schlüsselbund nicht erlaubt', o);
+    if (wc.isDestroyed() || offen.get(wc) !== neu) return;
+    neu.pw = '';
+    return melden(wc, { art: 'gesperrt', seite: seiteVon(o), name: '' });
+  }
   if (offen.get(wc) === neu) offen.delete(wc); // Passwortfeld blieb stehen: vermutlich falsch getippt
 });
 ipcMain.handle('speicher-antwort', async (e, id, was) => {
@@ -429,7 +454,7 @@ ipcMain.handle('speicher-antwort', async (e, id, was) => {
   if (!d) return false;
   offen.delete(wc);
   if (was === 'nie') await tresor.nie(d.o);
-  if (was === 'ja') await tresor.sichere(d.o, d.auch, d.name, d.pw);
+  if (was === 'ja' && d.pw) await tresor.sichere(d.o, d.auch, d.name, d.pw);
   return true;
 });
 ipcMain.handle('passwort-liste', (e) => (vonUns(e) ? tresor.liste() : null));
@@ -451,6 +476,7 @@ ipcMain.on('anmeldung-da', (e, art) => {
   const m = frames(e.sender);
   m.set(`${e.senderFrame.processId}/${e.senderFrame.routingId}`, { frame: e.senderFrame, art: istArt(art) ? art : '' });
   gesehen.set(e.sender, m);
+  if (art === 'passwort') spur('Anmeldefeld erkannt', adresse(e.senderFrame));
   const da = [...m.values()].map((x) => x.art);
   e.sender.hostWebContents?.send('anmeldung', { von: e.sender.id, art: ['passwort', 'karte', 'kontakt'].find((x) => da.includes(x)) ?? '' });
 });

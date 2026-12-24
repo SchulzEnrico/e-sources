@@ -109,7 +109,7 @@ let z = await seite('de');
 /* 1 · noch nichts eingetragen: das Menü führt hin */
 wahl('Meine Angaben eintragen …');
 await klickIn(z, 'vn');
-pruefe('ohne Angaben: Menü mit „eintragen“', menue().at(-1) === 'Meine Angaben eintragen …|-|Kontakte von Apple …|Auf dieser Seite nicht mehr', menue().at(-1));
+pruefe('ohne Angaben: Menü mit „eintragen“', menue().at(-1) === 'Meine Angaben eintragen …|-|Kontakte von Apple … (Esc schließt)|Auf dieser Seite nicht mehr', menue().at(-1));
 pruefe('das Fenster geht auf, Fokus im Vornamen', (await bis(fenster)) && (await bis(() => s.js(`document.activeElement.id === 'md-vorname'`), 2000)));
 await s.bild('angaben-1-leer.png');
 /* 2 · nur mit der Tastatur ausfüllen und speichern */

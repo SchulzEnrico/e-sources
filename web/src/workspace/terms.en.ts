@@ -531,7 +531,7 @@ export const EN: EnglishTerms = {
     contactTitle: 'Fill in contact details: fills the form with your details (⌘⇧E)',
     contactNone: 'There is no empty contact field on this page that matches your saved details.',
     card: 'Fill in credit card …',
-    cardTitle: 'Fill in credit card: opens Apple’s “Credit Card” at the field (⌘⇧B)',
+    cardTitle: 'Fill in credit card: menu at the field with your cards from Apple (⌘⇧B)',
     cardNone: 'There are no credit card fields on this page.',
     passwords: 'Open Passwords',
     passwordsHint: 'Apple’s “Passwords” app, for example for a new login',

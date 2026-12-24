@@ -175,7 +175,7 @@ pruefe('und der Klick öffnet', (await klickIn(z, 'n')) === 1);
   z = await seite('karte');
   pruefe('Kartenfelder: Knopf mit Karte', await bis(() => s.js(`${Q('.win__key')}?.getAttribute('aria-label') === 'Kreditkarte einsetzen …'`), 3000));
   await s.bild('anmeldung-3-karte.png');
-  pruefe('Kartennummer öffnet „Kreditkarte“', (await klickIn(z, 'n')) === 1);
+  pruefe('Kartennummer zeigt das Karten-Menü (A499)', (await klickIn(z, 'n')) === 1);
   pruefe('noch leer: der nächste Klick öffnet wieder (A494, M8)', (await klickIn(z, 'n')) === 1);
   await z.js(`document.getElementById('n').value = 'x'`);
   pruefe('Prüfziffer (als Passwortfeld gebaut) auch, „Passwörter“ nicht', (await klickIn(z, 'p')) === 1 && zahl('passwort') === pw);

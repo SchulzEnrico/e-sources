@@ -42,6 +42,10 @@ Ab A490 (Fassung 1.4.1) läuft `anmeldung.js` auch in eingebetteten Fenstern (`n
 
 `~/Library/Application Support/E-Sources/Angaben/angaben.bin`, verschlüsselt wie die Passwörter und von Time Machine ausgenommen. `bieteKontakt` in `main.js` zeigt das Menü am Feld, `setzeKontakt` in `anmeldung.js` füllt aus. Welche Angabe in welches Feld gehört, entscheidet `kontaktArt`: zuerst `autocomplete` der Seite, dann Name, Kennung und Beschriftung. Landet auf einer Seite etwas falsch, dort die Wörter ergänzen und das Formular in `pruefen/angaben.mjs` nachbauen. Welche Felder zusammen eine Anschrift bilden, entscheidet `anschriften` (A498).
 
+## Karten-Menü (A499, F-289)
+
+`_handleInsertFromCreditCardsCommand:` tut am Mac nichts, wenn die App ihn selbst auslöst. `bieteKarte` in `main.js` zeigt darum ein Menü mit der Angabe `frame`: Nur damit lässt Electron Apples „Automatisch ausfüllen“ zu. Ob danach ein Fenster aufging, steht in `protokoll/anmeldung.jsonl` („Nach dem Karten-Menü verlor E-Sources den Fokus“).
+
 ## Schritt 5: mehrere Monitore (A481)
 
 `fenster.json` im Speicher der App: `anordnungen` (je Kombination der Bildschirme die Lage je Desk, höchstens zwölf) und `offen` (Desks beim Beenden). Gesucht wird zuerst die gleiche Anordnung, dann die ähnlichste, in der der Bildschirm des Desks da ist. Während die Bildschirme wechseln (`umbau`), merkt die App nichts: Was macOS dabei verschiebt, ist keine Wahl von Enrico. Beim Anlegen begrenzt macOS die Größe auf den Hauptbildschirm, darum setzt `zeigeDesk` sie danach noch einmal (A482). Alle Desk-Fenster öffnet die Hülle selbst; `window.open` fände nach einem Neustart die Fenster nicht wieder und legte doppelte an.

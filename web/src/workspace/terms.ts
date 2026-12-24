@@ -666,7 +666,7 @@ export const WEB_PAGE_TEXT = {
   contactTitle: 'Kontaktdaten einsetzen: füllt das Formular mit deinen Angaben (⌘⇧E)',
   contactNone: 'Auf dieser Seite ist kein leeres Kontaktfeld zu sehen, zu dem du Angaben gespeichert hast.',
   card: 'Kreditkarte einsetzen …',
-  cardTitle: 'Kreditkarte einsetzen: öffnet „Kreditkarte“ von Apple am Feld (⌘⇧B)',
+  cardTitle: 'Kreditkarte einsetzen: Menü am Feld mit deinen Karten von Apple (⌘⇧B)',
   cardNone: 'Auf dieser Seite sind keine Felder für eine Kreditkarte zu sehen.',
   passwords: 'Passwörter öffnen',
   passwordsHint: 'Das Programm „Passwörter“ von Apple, zum Beispiel für eine neue Anmeldung',

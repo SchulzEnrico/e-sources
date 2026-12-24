@@ -221,7 +221,8 @@ function rechtsklick(wc, fensterVon) {
     }
     while (punkte.at(-1)?.type === 'separator') punkte.pop();
     const fenster = fensterVon();
-    if (punkte.length && fenster) Menu.buildFromTemplate(punkte).popup({ window: fenster });
+    // A499: Nur mit `frame` lässt Electron Apples „Automatisch ausfüllen“ im Menü zu, sonst fehlt es oder bleibt grau
+    if (punkte.length && fenster) Menu.buildFromTemplate(punkte).popup({ window: fenster, ...(m.isEditable && m.frame ? { frame: m.frame } : {}) });
   });
 }
 
@@ -266,6 +267,8 @@ try {
   const vomMac = JSON.parse(fs.readFileSync(path.join(__dirname, 'befehle.json'), 'utf8'));
   for (const art of ['kontakt', 'karte']) if (/^_handleInsertFrom\w+:$/.test(vomMac[art])) BEFEHL[art] = vomMac[art];
 } catch { /* nicht mit der Startdatei gebaut */ }
+/** Systemeinstellungen › Wallet & Apple Pay, dort liegen „Karten automatisch ausfüllen“ */
+const KARTEN = 'x-apple.systempreferences:com.apple.WalletSettingsExtension';
 const NOCHMAL = 700; // so lange darf das Fenster brauchen, danach folgt ein zweiter Versuch
 const fensterDer = (wc) => BrowserWindow.fromWebContents(wc.hostWebContents ?? wc);
 function sende(art) {
@@ -301,6 +304,7 @@ const frames = (wc) => { const m = gesehen.get(wc) ?? new Map(); const da = wc.i
 function setzeEin(wc, art) {
   if (art === 'passwort') return passwortEin(wc);
   if (art === 'kontakt') return new Promise((ok) => { void feldEin(wc, art, (frame) => void bieteKontakt(wc, frame, true).then(ok, () => ok(false))).then((da) => da || ok(false)); });
+  if (art === 'karte') return feldEin(wc, art, (frame) => bieteKarte(wc, frame));
   return feldEin(wc, art, () => zeigeFenster(wc, art));
 }
 /** Eigener Eintrag zu einem Fenster der Seite, sonst Apples „Passwörter“ */
@@ -329,8 +333,34 @@ ipcMain.on('anmeldefeld', (e, art) => {
   if (!ausSeite(e) || !istArt(art)) return;
   if (art === 'passwort') void bieteAn(e.sender, e.senderFrame, false);
   else if (art === 'kontakt') void bieteKontakt(e.sender, e.senderFrame, false).catch(() => {});
-  else zeigeFenster(e.sender, art);
+  else bieteKarte(e.sender, e.senderFrame);
 });
+
+/**
+ * A499 (F-289): Auf den Kartenbefehl allein reagiert macOS nicht, auf „Kontakt“ und „Passwörter“ schon (am Mac geprüft 24.12.). Darum ein Menü
+ * am Feld wie bei „Meine Angaben“. Mit `frame` hängt macOS „Automatisch ausfüllen › Kreditkarte …“ selbst an. E-Sources sieht die Karte nie.
+ */
+function bieteKarte(wc, frame) {
+  if (wc.isDestroyed() || !frame || !lebt(frame)) return;
+  const o = adresse(frame);
+  const f = fensterDer(wc);
+  if (!f) return;
+  spur('Karten-Menü gezeigt', o);
+  const fremd = frame !== wc.mainFrame && adresse(wc.mainFrame) !== o;
+  const punkte = [
+    ...(fremd && o ? [{ label: `Formular von ${seiteVon(o)}`, enabled: false }] : []),
+    { label: 'Karte einsetzen: „Automatisch ausfüllen › Kreditkarte …“', enabled: false },
+    { label: 'Gespeicherte Karten ansehen …', click: () => void shell.openExternal(KARTEN).catch(() => {}) },
+  ];
+  if (TEST) return void fs.appendFileSync(path.join(TEST.speicher, 'karte.txt'), 'auf\n');
+  // Ob danach Apples Fenster aufging, sagt nur der Fokus. Drei Sekunden genügen, später wäre es ein gewöhnlicher Wechsel der App.
+  const auf = () => spur('Nach dem Karten-Menü verlor E-Sources den Fokus', o);
+  Menu.buildFromTemplate(punkte).popup({ window: f, frame, callback: () => {
+    if (f.isDestroyed()) return;
+    f.once('blur', auf);
+    setTimeout(() => { if (!f.isDestroyed()) f.removeListener('blur', auf); }, 3000);
+  } });
+}
 
 /* ---------- Eigener Passwortspeicher (A491, F-288 Option A) ---------- */
 const testSchluessel = TEST && require('node:crypto').createHash('sha256').update('nur für die Prüfung').digest();
@@ -393,7 +423,7 @@ async function bieteAn(wc, frame, knopf) {
   Menu.buildFromTemplate([
     ...da.map((x) => ({ label: x.name || 'Ohne Benutzername', click: () => void setzeEintrag(wc, frame, x.id) })),
     { type: 'separator' },
-    { label: '„Passwörter“ von Apple …', click: () => setTimeout(() => zeigeFenster(wc, 'passwort'), 150) },
+    { label: '„Passwörter“ von Apple … (Esc schließt)', click: () => setTimeout(() => zeigeFenster(wc, 'passwort'), 150) },
   ]).popup({ window: f });
 }
 
@@ -428,7 +458,7 @@ async function bieteKontakt(wc, frame, knopf) {
     ...stand.saetze.map((x) => ({ label: `${heisst(x, stand.saetze.length > 1)} einsetzen`.replaceAll('&', '&&'), click: () => void setzeAngaben(wc, frame, o, x) })),
     { label: stand.saetze.length ? 'Meine Angaben ändern …' : 'Meine Angaben eintragen …', click: () => zeigeAngaben(wc) },
     { type: 'separator' },
-    { label: stand.saetze.length ? 'Andere Kontakte von Apple …' : 'Kontakte von Apple …', click: () => setTimeout(() => zeigeFenster(wc, 'kontakt'), 150) },
+    { label: stand.saetze.length ? 'Andere Kontakte von Apple … (Esc schließt)' : 'Kontakte von Apple … (Esc schließt)', click: () => setTimeout(() => zeigeFenster(wc, 'kontakt'), 150) },
     ...(knopf ? [] : [{ label: 'Auf dieser Seite nicht mehr', click: () => void meineAngaben.nicht(o).catch(() => {}) }]),
   ];
   spur(knopf ? 'Angaben-Menü über Knopf gezeigt' : 'Angaben-Menü am Feld gezeigt', o);

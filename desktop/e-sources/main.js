@@ -20,6 +20,7 @@ const { pathToFileURL } = require('node:url');
 const lagen = require('./lagen.js');
 const { verbietetEinbetten } = require('./sperre.js');
 const { speicher, herkunft, seiteVon } = require('./passwoerter.js');
+const { angaben, heisst } = require('./angaben.js');
 
 app.setName('E-Sources');
 // Nur für die Prüfung im Arbeitsbereich: nachgestellter Server und eigener Speicher. In der gebauten App ohne Wirkung.
@@ -294,6 +295,7 @@ const frames = (wc) => { const m = gesehen.get(wc) ?? new Map(); const da = wc.i
 /** Knopf und Kurzbefehl: Cursor ins passende Feld, dann das Fenster. false = auf der Seite ist keins. */
 function setzeEin(wc, art) {
   if (art === 'passwort') return passwortEin(wc);
+  if (art === 'kontakt') return new Promise((ok) => { void feldEin(wc, art, (frame) => void bieteKontakt(wc, frame, true).then(ok, () => ok(false))).then((da) => da || ok(false)); });
   return feldEin(wc, art, () => zeigeFenster(wc, art));
 }
 /** Eigener Eintrag zu einem Fenster der Seite, sonst Apples „Passwörter“ */
@@ -309,9 +311,9 @@ function feldEin(wc, art, dann) {
   const ziel = passt ?? wc.mainFrame;
   return new Promise((ok) => {
     const zu = setTimeout(() => fertig(false), 800);
-    const fertig = (da) => { clearTimeout(zu); if (!wc.isDestroyed()) wc.ipc.removeAllListeners('anmeldefeld-bereit'); if (da) dann(); ok(da); };
+    const fertig = (da, frame) => { clearTimeout(zu); if (!wc.isDestroyed()) wc.ipc.removeAllListeners('anmeldefeld-bereit'); if (da) dann(frame); ok(da); };
     wc.ipc.removeAllListeners('anmeldefeld-bereit');
-    wc.ipc.once('anmeldefeld-bereit', (_e, da) => fertig(da === true));
+    wc.ipc.once('anmeldefeld-bereit', (e, da) => fertig(da === true, e.senderFrame));
     const fokus = wc.focusedFrame;
     (fokus && fokus !== wc.mainFrame && lebt(fokus) ? fokus : ziel).send('anmeldefeld-fokus', art);
   });
@@ -321,6 +323,7 @@ const ausSeite = (e) => !e.sender.isDestroyed() && e.sender.getType() === 'webvi
 ipcMain.on('anmeldefeld', (e, art) => {
   if (!ausSeite(e) || !istArt(art)) return;
   if (art === 'passwort') void bieteAn(e.sender, e.senderFrame, false);
+  else if (art === 'kontakt') void bieteKontakt(e.sender, e.senderFrame, false).catch(() => {});
   else zeigeFenster(e.sender, art);
 });
 
@@ -387,6 +390,51 @@ async function bieteAn(wc, frame, knopf) {
     { type: 'separator' },
     { label: '„Passwörter“ von Apple …', click: () => setTimeout(() => zeigeFenster(wc, 'passwort'), 150) },
   ]).popup({ window: f });
+}
+
+/* ---------- A494: „Meine Angaben“ (F-289, Option A) ----------
+ * Eigene Angaben füllen ein ganzes Formular mit einem Klick. Ohne Touch ID (M5): Der Klick im Menü genügt, von selbst geschieht nichts.
+ * Apples „Kontakt“ bleibt für andere Personen und für Seiten ohne https. */
+const meineAngaben = angaben(path.join(app.getPath('userData'), 'Angaben'), krypto);
+const zeigeAngaben = (wc) => { if (!wc.isDestroyed()) wc.hostWebContents?.send('angaben-zeigen'); };
+/** Setzt ein, sofern im Fenster noch dieselbe Seite steht. false = es passte nichts */
+function setzeAngaben(wc, frame, o, satz) {
+  if (wc.isDestroyed() || !lebt(frame) || adresse(frame) !== o) return Promise.resolve(false);
+  wc.focus();
+  return new Promise((ok) => {
+    const zu = setTimeout(() => ok(false), 3000);
+    frame.ipc.removeAllListeners('kontakt-gesetzt');
+    frame.ipc.once('kontakt-gesetzt', (_e, n) => { clearTimeout(zu); ok(n > 0); });
+    const { id: _id, titel: _titel, ...nur } = satz;
+    frame.send('setze-kontakt', nur);
+  });
+}
+/** Klick ins Feld: immer das Menü (M4). Knopf und Kurzbefehl: bei genau einem Satz gleich einsetzen, auch wo das Menü abgeschaltet ist. */
+async function bieteKontakt(wc, frame, knopf) {
+  const o = frame && lebt(frame) ? adresse(frame) : null;
+  const stand = o ? await meineAngaben.liste().catch(() => null) : null;
+  if (wc.isDestroyed() || !frame || !lebt(frame)) return false;
+  if (!stand) { zeigeFenster(wc, 'kontakt'); return true; }
+  if (!knopf && stand.nicht.includes(o)) return true;
+  if (knopf && stand.saetze.length === 1) return setzeAngaben(wc, frame, o, stand.saetze[0]);
+  const fremd = frame !== wc.mainFrame && adresse(wc.mainFrame) !== o; // Formular eines anderen Anbieters in der Seite: sagen, wer es bekommt
+  const punkte = [
+    ...(fremd ? [{ label: `Formular von ${seiteVon(o)}`, enabled: false }] : []),
+    ...stand.saetze.map((x) => ({ label: `${heisst(x, stand.saetze.length > 1)} einsetzen`.replaceAll('&', '&&'), click: () => void setzeAngaben(wc, frame, o, x) })),
+    { label: stand.saetze.length ? 'Meine Angaben ändern …' : 'Meine Angaben eintragen …', click: () => zeigeAngaben(wc) },
+    { type: 'separator' },
+    { label: stand.saetze.length ? 'Andere Kontakte von Apple …' : 'Kontakte von Apple …', click: () => setTimeout(() => zeigeFenster(wc, 'kontakt'), 150) },
+    ...(knopf ? [] : [{ label: 'Auf dieser Seite nicht mehr', click: () => void meineAngaben.nicht(o).catch(() => {}) }]),
+  ];
+  if (TEST) {
+    fs.appendFileSync(path.join(TEST.speicher, 'kontaktmenue.txt'), punkte.map((x) => x.label ?? '-').join('|') + '\n');
+    const wahl = path.join(TEST.speicher, 'wahl.txt'); // die Prüfung nennt vorher, was angeklickt wird
+    if (fs.existsSync(wahl)) punkte.find((x) => x.label === fs.readFileSync(wahl, 'utf8'))?.click?.();
+    return true;
+  }
+  const f = fensterDer(wc);
+  if (f) Menu.buildFromTemplate(punkte).popup({ window: f });
+  return true;
 }
 
 /** Nach dem Absenden: erst fragen, wenn die Anmeldung geklappt hat, also kein Passwortfeld mehr zu sehen ist. */
@@ -471,6 +519,12 @@ ipcMain.handle('passwort-kopieren', async (e, id) => {
   setTimeout(() => { if (clipboard.readText() === d.pw) clipboard.clear(); }, 60_000);
   return true;
 });
+/* „Meine Angaben“ für das Fenster in E-Sources: hier darf die Oberfläche lesen und ändern, sie gehören Enrico und stehen sonst nirgends */
+ipcMain.handle('angaben-liste', (e) => (vonUns(e) ? meineAngaben.liste() : null));
+ipcMain.handle('angaben-sichern', (e, satz) => (vonUns(e) ? meineAngaben.sichere(satz) : false));
+ipcMain.handle('angaben-loeschen', (e, id) => (vonUns(e) ? meineAngaben.loesche(String(id)) : false));
+ipcMain.handle('angaben-anbieten', (e, o) => (vonUns(e) ? meineAngaben.doch(String(o)) : false));
+ipcMain.handle('angaben-leeren', (e) => (vonUns(e) ? meineAngaben.leere() : false));
 ipcMain.on('anmeldung-da', (e, art) => {
   if (!ausSeite(e)) return;
   const m = frames(e.sender);

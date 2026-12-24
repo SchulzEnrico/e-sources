@@ -157,29 +157,30 @@ z = await seite('spaet');
 pruefe('Formular kommt erst später: Schlüssel erscheint', await bis(schluessel, 4000));
 pruefe('und der Klick öffnet', (await klickIn(z, 'n')) === 1);
 { /* F-289: Kontaktdaten */
-  const pw = zahl('passwort'); auf = () => zahl('kontakt');
+  const pw = zahl('passwort'); auf = () => zahl('kontaktmenue'); // A494: am Feld erscheint das Menü, Ablauf in angaben.mjs
   z = await seite('kontakt');
   pruefe('Kontaktformular: Knopf mit Person', await bis(() => s.js(`${Q('.win__key')}?.getAttribute('aria-label') === 'Kontaktdaten einsetzen …'`), 3000));
   await s.bild('anmeldung-2-kontakt.png');
-  pruefe('Vorname öffnet „Kontakt“, nicht „Passwörter“', (await klickIn(z, 'n')) === 1 && zahl('passwort') === pw);
-  await z.js(`document.getElementById('n').value = 'Enrico'`); // so setzt Apple ein: ohne Tasten
-  pruefe('eingesetzt: das nächste Feld öffnet wieder', (await klickIn(z, 'm')) === 1);
+  pruefe('Vorname zeigt das Menü, nicht „Passwörter“', (await klickIn(z, 'n')) === 1 && zahl('passwort') === pw);
+  pruefe('jeder Klick in ein leeres Feld zeigt es wieder', (await klickIn(z, 'n')) + (await klickIn(z, 'm')) + (await klickIn(z, 'a')) === 3);
+  await z.js(`document.getElementById('n').value = 'Enrico'`);
+  pruefe('gefülltes Feld: nichts', (await klickIn(z, 'n')) === 0);
   pruefe('IBAN nie', (await klickIn(z, 'i')) === 0);
-  pruefe('ungenutzt geschlossen: auf dieser Seite Ruhe', (await klickIn(z, 'a')) + (await klickIn(z, 'z')) === 0);
-  { const v = auf(); await s.js(`${Q('.win__key')}.click(); 1`); pruefe('Knopf öffnet trotzdem', await bis(() => auf() === v + 1, 3000)); }
+  { const v = auf(); await s.js(`${Q('.win__key')}.click(); 1`); pruefe('Knopf zeigt es auch', await bis(() => auf() === v + 1, 3000)); }
   z = await seite('jobs');
   pruefe('Jobsuche und einzelne E-Mail: nichts', (await klickIn(z, 'm')) + (await klickIn(z, 'q')) === 0 && !(await schluessel()));
   z = await seite('neu');
   pruefe('Registrieren mit nur einer E-Mail: nichts', (await klickIn(z, 'n')) === 0);
-  const ko = zahl('kontakt'); auf = () => zahl('karte');
+  const ko = zahl('kontaktmenue'); auf = () => zahl('karte');
   z = await seite('karte');
   pruefe('Kartenfelder: Knopf mit Karte', await bis(() => s.js(`${Q('.win__key')}?.getAttribute('aria-label') === 'Kreditkarte einsetzen …'`), 3000));
   await s.bild('anmeldung-3-karte.png');
   pruefe('Kartennummer öffnet „Kreditkarte“', (await klickIn(z, 'n')) === 1);
+  pruefe('noch leer: der nächste Klick öffnet wieder (A494, M8)', (await klickIn(z, 'n')) === 1);
   await z.js(`document.getElementById('n').value = 'x'`);
   pruefe('Prüfziffer (als Passwortfeld gebaut) auch, „Passwörter“ nicht', (await klickIn(z, 'p')) === 1 && zahl('passwort') === pw);
   z = await seite('kasse');
-  pruefe('Kartennummer allein: nichts', (await klickIn(z, 'n')) === 0 && zahl('kontakt') === ko);
+  pruefe('Kartennummer allein: nichts', (await klickIn(z, 'n')) === 0 && zahl('kontaktmenue') === ko);
   pruefe('„Passwörter“ blieb dabei zu', zahl('passwort') === pw);
 }
 { /* Enrico 24.12. 08:40: Stern und Knopf dürfen beim Drücken nicht wegspringen, auch nicht in schmalen Portalen */

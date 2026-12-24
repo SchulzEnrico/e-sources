@@ -5853,7 +5853,7 @@ h3.cases__name { font-size: 1.05em; }
 .sync__steps a, .sync__btns a { color: rgb(var(--tint)); }
 .sync__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 8px; }
 .sync__form label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; }
-.sync__form input {
+.sync__form input, .mydet__f > :is(input, select) {
   /* V59: wie die übrigen Felder (Mulde), sonst im dunklen Design hellgrau; helle Designs setzen input selbst */
   font: inherit;
   padding: 6px 8px;
@@ -15160,3 +15160,11 @@ html.guest-gone #root { visibility: hidden; }
 .pwdlg__list li:nth-child(odd) { background: rgba(var(--tint), 0.06); }
 .pwdlg__who { flex: 1 1 14em; min-width: 0; display: grid; overflow-wrap: anywhere; hyphens: none; }
 .pwdlg__day { font-size: 13px; color: var(--muted); }
+/* A494 (F-289): „Meine Angaben“, angeordnet wie auf einem Briefbogen; schmal untereinander */
+.mydet { width: min(640px, calc(100vw - 24px)); }
+.mydet__form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 14px; }
+.mydet__f { display: grid; gap: 4px; min-width: 0; font-size: 14px; hyphens: none; }
+form .mydet__f > :is(input, select) { width: 100%; min-width: 0; min-height: 36px; padding: 6px 10px; font: inherit; font-size: 16px; }
+.mydet__btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 0; }
+.mydet__btns button { min-height: 34px; padding: 4px 16px; font: inherit; }
+@media (max-width: 520px) { .mydet__f { grid-column: 1 / -1 !important; } }

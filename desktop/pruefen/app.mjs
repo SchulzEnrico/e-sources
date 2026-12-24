@@ -72,7 +72,7 @@ await s.bild('app-1-offline.png');
 await an();
 await s.js(`document.getElementById('neu').click()`);
 pruefe('„Erneut versuchen“ öffnet E-Sources', await da(s));
-pruefe('Zugriffe: nur die feste Liste', (await s.js(`JSON.stringify(Object.keys(window.esApp).sort()) + typeof require + typeof process`)) === '["abmelden","beiAnmeldung","beiEinbetten","beiNeuemTab","beiSpeicherfrage","deskZeigen","einsetzen","fassung","passwoerterOeffnen","passwortFragen","passwortKopieren","passwortLeeren","passwortListe","passwortLoeschen","sicherungAbbrechen","sicherungBeginnen","sicherungFertig","sicherungTeil","sicherungen","sicherungenZeigen","speicherAntwort"]undefinedundefined');
+pruefe('Zugriffe: nur die feste Liste', (await s.js(`JSON.stringify(Object.keys(window.esApp).sort()) + typeof require + typeof process`)) === '["abmelden","angabenAnbieten","angabenLeeren","angabenListe","angabenLoeschen","angabenSichern","beiAngaben","beiAnmeldung","beiEinbetten","beiNeuemTab","beiSpeicherfrage","deskZeigen","einsetzen","fassung","passwoerterOeffnen","passwortFragen","passwortKopieren","passwortLeeren","passwortListe","passwortLoeschen","sicherungAbbrechen","sicherungBeginnen","sicherungFertig","sicherungTeil","sicherungen","sicherungenZeigen","speicherAntwort"]undefinedundefined');
 await s.bild('app-2-online.png');
 
 /* 2 · Menü nennt die Fassung der App */

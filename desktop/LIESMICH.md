@@ -10,6 +10,7 @@
 | `e-sources/preload.js` | die feste Liste der Zugriffe: Fassung, neuer Tab aus einer fremden Seite, „Überall abmelden“, tägliche Sicherung, Desk im eigenen Fenster, „verbietet das Einbetten“ |
 | `e-sources/anmeldung.js` | A489: einziger Baustein in fremden Seiten. Erkennt Anmeldefelder; seit A491 gehen Name und Passwort beim Absenden an die Hülle, nur an sie |
 | `e-sources/passwoerter.js` | A491: eigener Passwortspeicher, ohne Electron darin |
+| `e-sources/angaben.js` | A494: „Meine Angaben“ für Kontaktformulare, ebenso ohne Electron |
 | `e-sources/lagen.js` | Schritt 5: welcher Desk auf welchem Bildschirm liegt, reine Regeln ohne Electron |
 | `e-sources/sperre.js` | liest aus der Antwort einer Seite, ob sie das Einbetten verbietet (F-43) |
 | `e-sources/offline.html` | Seite für den allerersten Start ohne Internet |
@@ -19,6 +20,7 @@
 | `pruefen/sicherung.mjs` | Prüfung von „Alles sichern“, täglicher Sicherung und Laden mit zwei getrennten Speichern, Aufruf ebenso |
 | `pruefen/fenster.mjs` | Prüfung der Desk-Fenster nach dem Neustart und der gesperrten Seiten, Aufruf wie `portale.mjs` |
 | `pruefen/anmeldung.mjs` | Prüfung der Anmeldefelder, der Kontaktformulare, der Kartenfelder und des Knopfs am Portal, Aufruf wie `portale.mjs`. Apples Fenster selbst gibt es nur am Mac |
+| `pruefen/angaben.mjs` | A494: „Meine Angaben“ eintragen, Formulare ausfüllen, abschalten, Neustart, Aufruf wie `portale.mjs` |
 | `pruefen/schliessen.mjs` | A493: Seite schließt sich selbst und öffnet danach ein Fenster, Aufruf wie `portale.mjs` |
 | `protokoll/` (nur lokal) | Ablauf des Bauens und Ergebnis der Probe |
 
@@ -35,6 +37,10 @@ Ab A490 (Fassung 1.4.1) läuft `anmeldung.js` auch in eingebetteten Fenstern (`n
 ## Eigener Passwortspeicher (A491, F-288)
 
 `~/Library/Application Support/E-Sources/Passwoerter/passwoerter.bin`, verschlüsselt mit `safeStorage`; der Schlüssel liegt als „E-Sources Safe Storage“ im Schlüsselbund. Der Ordner ist von Time Machine ausgenommen. Nach einem Neubau erkennt macOS die App womöglich nicht wieder und fragt einmal nach dem Mac-Kennwort („Immer erlauben“). Freigabe mit Touch ID, ohne Touch ID nur Apples Fenster. Die Freigabe ist eine Abfrage der App, kein zusätzlicher Schutz der Datei. Kommt die Frage „Speichern?“ nicht, zeigt `protokoll/anmeldung.jsonl` (A492, nur lokal, je Start neu) den letzten Schritt mit Uhrzeit und Seite, nie Name oder Passwort. Prüfung `pruefen/passwoerter.mjs`, unter Linux mit einem Schlüssel nur für die Prüfung.
+
+## „Meine Angaben“ (A494, F-289)
+
+`~/Library/Application Support/E-Sources/Angaben/angaben.bin`, verschlüsselt wie die Passwörter und von Time Machine ausgenommen. `bieteKontakt` in `main.js` zeigt das Menü am Feld, `setzeKontakt` in `anmeldung.js` füllt aus. Welche Angabe in welches Feld gehört, entscheidet `kontaktArt`: zuerst `autocomplete` der Seite, dann Name, Kennung und Beschriftung. Landet auf einer Seite etwas falsch, dort die Wörter ergänzen und das Formular in `pruefen/angaben.mjs` nachbauen.
 
 ## Schritt 5: mehrere Monitore (A481)
 

@@ -28,6 +28,11 @@ export type FillKind = 'passwort' | 'kontakt' | 'karte';
 export type SaveAsk = { art: 'neu' | 'anders' | 'gesperrt'; seite: string; name: string };
 export type SaveAnswer = 'ja' | 'nein' | 'nie';
 export type PasswordList = { eintraege: { id: string; seite: string; name: string; zeit: number }[]; nie: string[] };
+/** A494 (F-289, Option A): „Meine Angaben“ für Kontaktformulare, aufbewahrt von der Hülle */
+export type DetailKey = 'anrede' | 'vorname' | 'nachname' | 'firma' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'land' | 'telefon' | 'email';
+export type DetailSet = { id: string; titel: string } & Record<DetailKey, string>;
+export type DetailList = { saetze: DetailSet[]; nicht: string[] };
+export const EMPTY_DETAILS: DetailSet = { id: '', titel: '', anrede: '', vorname: '', nachname: '', firma: '', strasse: '', hausnummer: '', plz: '', ort: '', land: '', telefon: '', email: '' };
 interface Shell {
   beiNeuemTab?: (f: (d: { von: number; url: string }) => void) => void;
   beiEinbetten?: (f: (d: { von: number; verboten: boolean }) => void) => void;
@@ -42,6 +47,12 @@ interface Shell {
   passwortLeeren?: () => Promise<boolean>;
   passwortFragen?: (seite: string) => Promise<boolean>;
   passwortKopieren?: (id: string) => Promise<boolean>;
+  beiAngaben?: (f: () => void) => void;
+  angabenListe?: () => Promise<DetailList | null>;
+  angabenSichern?: (satz: DetailSet) => Promise<boolean>;
+  angabenLoeschen?: (id: string) => Promise<boolean>;
+  angabenAnbieten?: (seite: string) => Promise<boolean>;
+  angabenLeeren?: () => Promise<boolean>;
 }
 const shell = (): Shell | undefined => (typeof window === 'undefined' ? undefined : (window as { esApp?: Shell }).esApp);
 
@@ -108,6 +119,18 @@ export function whenBarred(f: (url: string) => void): () => void {
   onBarred = f;
   return () => {
     if (onBarred === f) onBarred = null;
+  };
+}
+
+let onDetails: (() => void) | null = null;
+let detailsHeard = false;
+/** A494: „Meine Angaben eintragen …“ im Menü am Feld. Gibt das Abmelden zurück. */
+export function whenDetails(f: () => void): () => void {
+  onDetails = f;
+  if (!detailsHeard) shell()?.beiAngaben?.(() => onDetails?.());
+  detailsHeard = true;
+  return () => {
+    if (onDetails === f) onDetails = null;
   };
 }
 
@@ -280,7 +303,7 @@ export const inspectPage = (key: string) => pages.get(key)?.view.openDevTools();
 
 /** A489 (F-288, F-289): Kann diese App Apples „Passwörter“, „Kontakt“ und „Kreditkarte“ öffnen? Ab Fassung 1.4.0. */
 export const fillsFields = (): boolean => showsPages() && typeof shell()?.einsetzen === 'function';
-/** Apples Fenster am passenden Feld dieser Seite öffnen. false = kein solches Feld. E-Sources sieht das Eingesetzte nie. */
+/** Am passenden Feld dieser Seite einsetzen: Kontakt ab Fassung 1.6.0 aus „Meine Angaben“, sonst mit Apples Fenster. false = kein solches Feld. */
 export async function fillField(key: string, kind: FillKind): Promise<boolean> {
   const view = pages.get(key)?.view;
   if (!view) return false;
@@ -306,6 +329,13 @@ export const deletePassword = async (id: string): Promise<boolean> => (await she
 export const clearPasswords = async (): Promise<boolean> => (await shell()?.passwortLeeren?.().catch(() => false)) ?? false;
 export const askAgain = async (seite: string): Promise<boolean> => (await shell()?.passwortFragen?.(seite).catch(() => false)) ?? false;
 export const copyPassword = async (id: string): Promise<boolean> => (await shell()?.passwortKopieren?.(id).catch(() => false)) ?? false;
+/** A494: Kann diese App „Meine Angaben“ einsetzen? Ab Fassung 1.6.0. */
+export const keepsDetails = (): boolean => showsPages() && typeof shell()?.angabenListe === 'function';
+export const listDetails = async (): Promise<DetailList | null> => (await shell()?.angabenListe?.().catch(() => null)) ?? null;
+export const saveDetails = async (satz: DetailSet): Promise<boolean> => (await shell()?.angabenSichern?.(satz).catch(() => false)) ?? false;
+export const deleteDetails = async (id: string): Promise<boolean> => (await shell()?.angabenLoeschen?.(id).catch(() => false)) ?? false;
+export const offerDetails = async (seite: string): Promise<boolean> => (await shell()?.angabenAnbieten?.(seite).catch(() => false)) ?? false;
+export const clearDetails = async (): Promise<boolean> => (await shell()?.angabenLeeren?.().catch(() => false)) ?? false;
 /** Das Programm „Passwörter“ öffnen, zum Beispiel um eine neue Anmeldung einzutragen (K6) */
 export const openPasswords = async (): Promise<boolean> => (await shell()?.passwoerterOeffnen?.().catch(() => false)) ?? false;
 

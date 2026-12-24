@@ -4,7 +4,8 @@
  * angeklickt“. Dabei wird nur die Art des Feldes gelesen und ob es leer ist; ausfüllen tun Apples Fenster „Passwörter“, „Kontakt“
  * und „Kreditkarte“.
  * A491 (Option A): Beim Absenden einer Anmeldung gehen Benutzername und Passwort an die App – nur an sie, nicht an die Oberfläche
- * von E-Sources – für die Frage „Speichern?“. Eingesetzt wird nur, was die App nach der Freigabe schickt. Karten und Kontakte nie. Läuft abgeschirmt von der Seite (contextIsolation, sandbox) auch in eingebetteten Fenstern (A490), jedes für sich.
+ * von E-Sources – für die Frage „Speichern?“. Eingesetzt wird nur, was die App nach der Freigabe schickt. Karten nie.
+ * A494 (F-289): „Meine Angaben“ füllt ein ganzes Kontaktformular, erst nach Enricos Klick im Menü; gelesen wird dabei nichts. Läuft abgeschirmt von der Seite (contextIsolation, sandbox) auch in eingebetteten Fenstern (A490), jedes für sich.
  */
 const { contextBridge, ipcRenderer } = require('electron');
 
@@ -126,11 +127,9 @@ addEventListener('DOMContentLoaded', () => {
   new MutationObserver(spaeter).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'hidden', 'style', 'class'] });
 });
 
-/* K3: beim ersten Klick in ein leeres Feld, je Feld einmal. Nur echte Klicks, nichts, was die Seite selbst auslöst. */
-const schon = new WeakSet();
-const getippt = new WeakSet();
-let letztes = null;
-let stumm = false;
+/* K3: beim Klick in ein leeres Feld. Nur echte Klicks, nichts, was die Seite selbst auslöst. */
+let geklickt = null; // von hier aus füllt „Meine Angaben“
+const blieb = new WeakSet(); // nach dem Einsetzen leer geblieben: dazu gibt es keine Angabe
 let zurueck = 0;
 let wartet = 0; // 1 = Fenster angefordert, 2 = es ist offen (die Seite hat den Fokus verloren)
 addEventListener('blur', (e) => { if (e.target === window && wartet === 1) wartet = 2; }, true);
@@ -141,16 +140,14 @@ addEventListener('click', (e) => {
   // A491 (Enrico 24.12. 09:40 „geht jetzt nicht wieder automatisch“): jeder Klick in ein leeres Feld öffnet wieder. Nur der Klick,
   // der das Fenster gerade geschlossen hat, zählt nicht.
   if (anmeldefeld(el)) { if (Date.now() - zurueck > 600) { wartet = 1; ipcRenderer.send('anmeldefeld', 'passwort'); } return; }
-  if (schon.has(el)) return;
-  const art = kartenfeld(el) ? 'karte' : kontaktfeld(el) ? 'kontakt' : '';
-  if (stumm || !art) return;
-  // F-289: Blieb das letzte Fenster ungenutzt (Feld leer oder von Hand getippt), stört es auf dieser Seite nicht weiter.
-  if (letztes && (!letztes.value || getippt.has(letztes))) { stumm = true; return; }
-  schon.add(el);
-  letztes = el;
+  // A494 (M4, M8): auch hier bei jedem Klick in ein leeres Feld. Was „Meine Angaben“ gerade leer ließ, fragt nicht noch einmal.
+  const art = kartenfeld(el) ? 'karte' : kontaktfeld(el) && kontaktArt(el) && !blieb.has(el) ? 'kontakt' : '';
+  if (!art) return;
+  if (art === 'kontakt') geklickt = el; // ein Menü schließt sich selbst: der Klick zurück aus „Meine Angaben“ muss gleich zählen
+  else if (Date.now() - zurueck < 600) return;
+  else wartet = 1;
   ipcRenderer.send('anmeldefeld', art);
 }, true);
-addEventListener('keydown', (e) => { if (e.isTrusted && e.key.length === 1 && !e.metaKey && !e.ctrlKey) getippt.add(e.composedPath()[0]); }, true);
 
 /* Knopf am Portal: Steht der Cursor noch in keinem Feld, kommt er in das erste leere passende. */
 ipcRenderer.on('anmeldefeld-fokus', (_e, art) => {
@@ -158,7 +155,7 @@ ipcRenderer.on('anmeldefeld-fokus', (_e, art) => {
   const drin = a instanceof HTMLInputElement || a instanceof HTMLIFrameElement;
   const el = drin ? a : erstes(art);
   // Auch ein schon gewähltes Feld neu anwählen: Nur so kennt macOS seine Stelle, sonst liegt Apples Fenster daneben (Enrico 09:42)
-  if (el) { el.blur(); el.focus(); schon.add(el); }
+  if (el) { el.blur(); el.focus(); if (art === 'kontakt') geklickt = el; }
   setTimeout(() => ipcRenderer.send('anmeldefeld-bereit', !!el), 120);
 });
 
@@ -221,3 +218,150 @@ ipcRenderer.on('setze-ein', (_e, { name, pw }) => {
   if (nameFeld && name) fuelle(nameFeld, name);
   if (feld && pw) fuelle(feld, pw);
 });
+
+/* ---------- A494: „Meine Angaben“ einsetzen (F-289, Option A) ---------- */
+/** „adresse_plz“, „hausNr“ und „first-name“ in einzelne Wörter zerlegen */
+const zerlegt = (t) => t.replace(/([a-zäöüß])([A-ZÄÖÜ])/g, '$1 $2').replace(/[_\-.:[\]*]+/g, ' ').replace(/\s+/g, ' ').trim();
+const beschriftung = (el) => zerlegt([el.name, el.id, el.placeholder, el.getAttribute('aria-label'), ...[...(el.labels ?? [])].map((l) => l.textContent)].filter(Boolean).join(' · '));
+const VORGABE = { 'honorific-prefix': 'anrede', 'given-name': 'vorname', 'family-name': 'nachname', name: 'voll', organization: 'firma', 'street-address': 'strasseNr', 'address-line1': 'strasseNr', 'postal-code': 'plz', 'address-level2': 'ort', country: 'land', 'country-name': 'land', tel: 'telefon', 'tel-national': 'telefonNational', email: 'email' };
+const VORN = /vor ?name|first ?name|fore ?name|given ?name|\bfname\b/i;
+const HINTEN = /nach ?name|familien ?name|zu ?name|last ?name|sur ?name|family ?name|\blname\b/i;
+const NUMMER = /haus ?(nr|nummer)|\bhausn|street ?n(o|r|umber)\b|house ?n(o|r|umber)/i;
+const STRASSE = /stra(ß|ss)e|street|\bstr\b|anschrift|adresse|address/i;
+/** Welche Angabe gehört in dieses Feld? '' = keine. Zuerst zählt, was die Seite selbst sagt, dann die Beschriftung. */
+function kontaktArt(el) {
+  const v = vorgabe(el).split(/\s+/);
+  if (v.some((x) => /^(cc-|one-time-code|username|new-password|current-password|bday|tel-country-code|tel-area-code|tel-extension|address-line[23]|address-level[134]|additional-name|nickname|url|transaction-)/.test(x))) return '';
+  const w = beschriftung(el);
+  if (NIE.test(w) || SUCHE.test(w)) return '';
+  for (const x of v) if (Object.hasOwn(VORGABE, x)) return VORGABE[x];
+  if (/anrede|salutation|honorific/i.test(w)) return 'anrede';
+  if (/e ?mail/i.test(w) || el.type === 'email') return 'email';
+  if (/vorwahl|dial ?code|country ?calling|\bfax|durchwahl|extension/i.test(w)) return '';
+  if (/telefon|phone|mobil|handy|\btel\b/i.test(w) || el.type === 'tel') return /\bplz\b|postleit|zip|postal|haus/i.test(w) ? (NUMMER.test(w) ? 'hausnummer' : 'plz') : 'telefon';
+  if (/vor ?-? ?(und|&|\/|\+) ?(nach|zu) ?name/i.test(w) || (VORN.test(w) && HINTEN.test(w))) return 'voll';
+  if (VORN.test(w)) return 'vorname';
+  if (HINTEN.test(w)) return 'nachname';
+  if (/firma|firmen|unternehmen|company|organi[sz]ation/i.test(w)) return 'firma';
+  if (/zusatz|address ?(line)? ?[23]\b|adresse ?[23]\b|adress ?zeile ?[23]|apartment|\bapt\b|c\/o|\bsuite\b|etage|stockwerk|homepage|web ?(seite|site|adresse)|\burl\b|bundesland|\bstate\b|province/i.test(w)) return '';
+  const plz = /\bplz\b|postleit|\bzip\b|zip ?code|post(al)? ?code/i.test(w);
+  const ort = /\bort\b|wohn ?ort|\bstadt\b|\bcity\b|\btown\b/i.test(w);
+  if (plz) return ort ? 'plzOrt' : 'plz';
+  if (NUMMER.test(w)) return STRASSE.test(w.replace(/street ?n(o|r|umber)\b/gi, '')) ? 'strasseNr' : 'hausnummer';
+  if (ort) return 'ort';
+  if (/\bland\b|country/i.test(w)) return 'land';
+  if (STRASSE.test(w)) return 'strasseNr';
+  if (/\bname\b/i.test(w) && !/benutzer|user|nutzer|login|projekt|project|datei|file|produkt|product|spitz|nick|\bpet\b|tier|hund|kind|schule|school|bank/i.test(w)) return 'voll';
+  return '';
+}
+
+/** Wirklich zu sehen: Köder für automatisches Ausfüllen sind durchsichtig, winzig oder aus dem Bild geschoben und bekommen nichts. */
+function wirklichZuSehen(el) {
+  if (!zuSehen(el) || el.closest('[aria-hidden=true], [inert]')) return false;
+  if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width < 8 || r.height < 8 || r.right + scrollX <= 0 || r.bottom + scrollY <= 0) return false;
+  for (let u = el; u && u !== document.documentElement; u = hinauf(u)) {
+    const c = getComputedStyle(u);
+    if (parseFloat(c.opacity) < 0.05 || /inset\((50|100)%|circle\(0/.test(c.clipPath) || /rect\((0|1)(px)?,? ?(0|1)?/.test(c.clip)) return false;
+    const b = u.getBoundingClientRect();
+    if (u !== el && c.overflow !== 'visible' && (b.width < 8 || b.height < 8)) return false;
+  }
+  return true;
+}
+
+/** Felder rund um `el`: das Formular, sonst alle ohne eigenes Formular, samt Auswahllisten */
+function umfeld(el) {
+  const alle = [];
+  const gehe = (w) => { for (const x of w.querySelectorAll('*')) { if (x instanceof HTMLInputElement || x instanceof HTMLSelectElement) alle.push(x); if (x.shadowRoot) gehe(x.shadowRoot); } };
+  if (el.form) alle.push(...[...el.form.elements].filter((x) => x instanceof HTMLInputElement || x instanceof HTMLSelectElement));
+  else gehe(document);
+  return alle.filter((x) => (el.form || !x.form) && !x.disabled && !x.readOnly && wirklichZuSehen(x)
+    && (x instanceof HTMLSelectElement || ['text', 'email', 'tel', 'radio'].includes(x.type) || (x.type === 'number' && /plz|hausnummer/.test(kontaktArt(x)))));
+}
+const klein = (t) => t.toLowerCase().replace(/[.\s]+/g, ' ').trim();
+const ANREDEN = [['herr', 'hr', 'mr', 'mister'], ['frau', 'fr', 'mrs', 'ms', 'miss']];
+const anredeWie = (a) => ANREDEN.find((x) => x.includes(klein(a))) ?? [klein(a)];
+/** Ländernamen auf Deutsch und Englisch samt Kürzel, für Auswahllisten */
+function landWie(land) {
+  const ziel = klein(land);
+  const namen = ['de', 'en'].map((l) => new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }));
+  for (let i = 0; i < 676; i++) {
+    const code = String.fromCharCode(65 + Math.floor(i / 26), 65 + (i % 26));
+    const da = namen.map((n) => klein(n.of(code) ?? '')).filter(Boolean);
+    if (da.includes(ziel) || ziel === code.toLowerCase()) return [...new Set([ziel, ...da, code.toLowerCase()])];
+  }
+  return [ziel];
+}
+const leeresFeld = (x) => (x instanceof HTMLSelectElement ? !x.value || x.selectedIndex <= 0 : !x.value);
+const auswahl = (x, worte) => [...x.options].find((o) => !o.disabled && worte.includes(klein(o.text))) ?? [...x.options].find((o) => !o.disabled && o.value && worte.includes(klein(o.value)));
+
+function wertFuer(art, satz, da) {
+  const ganz = [satz.vorname, satz.nachname].filter(Boolean).join(' ');
+  switch (art) {
+    // „Name“ neben „Vorname“ meint den Nachnamen
+    case 'voll': return da.has('vorname') && !da.has('nachname') ? satz.nachname : ganz;
+    // Hat das Formular ein eigenes Feld für die Hausnummer, bleibt sie dort
+    case 'strasseNr': return da.has('hausnummer') ? satz.strasse : [satz.strasse, satz.hausnummer].filter(Boolean).join(' ');
+    case 'plzOrt': return [satz.plz, satz.ort].filter(Boolean).join(' ');
+    case 'telefonNational': return satz.telefon.replace(/^(\+|00)49\s*(\(0\)|0)?\s*/, '0');
+    default: return satz[art] ?? '';
+  }
+}
+function setzeWert(x, art, wert) {
+  if (x instanceof HTMLSelectElement) {
+    const o = wert && auswahl(x, art === 'anrede' ? anredeWie(wert) : art === 'land' ? landWie(wert) : [klein(wert)]);
+    if (!o || o.selected) return false;
+    x.focus();
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(x, o.value);
+    x.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    x.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  if (!wert || x.value || (x.maxLength > 0 && wert.length > x.maxLength) || (x.type === 'number' && !/^\d+$/.test(wert))) return false;
+  fuelle(x, wert);
+  return true;
+}
+/** Anrede zum Anklicken („Herr“, „Frau“): nur, wenn noch nichts gewählt ist */
+function setzeAnrede(alle, anrede) {
+  const worte = anredeWie(anrede);
+  const runde = alle.filter((x) => x.type === 'radio');
+  const treffer = runde.find((x) => [...(x.labels ?? [])].some((l) => worte.includes(klein(l.textContent))) || worte.includes(klein(x.value)));
+  if (!anrede || !treffer || runde.some((x) => x.name === treffer.name && x.checked)) return false;
+  treffer.click();
+  return true;
+}
+/**
+ * Füllt jede Angabe einmal, und zwar in das passende Feld, das dem angeklickten am nächsten steht: Bei zwei Anschriften auf einer Seite
+ * bleibt die andere, wie sie ist. Was schon drinsteht, bleibt immer.
+ */
+async function setzeKontakt(satz) {
+  let von = geklickt?.isConnected ? geklickt : erstes('kontakt');
+  if (!von) return 0;
+  let gesetzt = 0;
+  const runde = (nurLand) => {
+    const alle = umfeld(von);
+    const arten = new Map(alle.filter((x) => x.type !== 'radio').map((x) => [x, kontaktArt(x)]));
+    const da = new Set(arten.values());
+    const hier = Math.max(0, alle.indexOf(von));
+    for (const art of nurLand ? ['land'] : da) {
+      if (!art) continue;
+      const passend = alle.filter((x) => arten.get(x) === art).sort((a, b) => Math.abs(alle.indexOf(a) - hier) - Math.abs(alle.indexOf(b) - hier));
+      // Die E-Mail wird oft zur Sicherheit zweimal verlangt
+      const ziele = art === 'email' ? passend.filter((x, i) => i === 0 || /wiederhol|bestätig|confirm|repeat|erneut|again/i.test(beschriftung(x))) : passend.slice(0, 1);
+      for (const x of ziele) if (setzeWert(x, art, wertFuer(art, satz, da))) gesetzt++;
+    }
+    if (!nurLand) {
+      if (setzeAnrede(alle, satz.anrede)) gesetzt++;
+      for (const x of alle) if (leeresFeld(x)) blieb.add(x);
+    }
+  };
+  // Das Land zuerst: Manche Seiten bauen das Formular danach um
+  const vorher = gesetzt;
+  runde(true);
+  if (gesetzt > vorher) await new Promise((r) => setTimeout(r, 300));
+  if (!von.isConnected) von = erstes('kontakt');
+  if (von) { runde(false); von.focus(); }
+  return gesetzt;
+}
+ipcRenderer.on('setze-kontakt', (_e, satz) => { void setzeKontakt(satz).catch(() => 0).then((n) => ipcRenderer.send('kontakt-gesetzt', n)); });

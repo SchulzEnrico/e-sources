@@ -1,6 +1,7 @@
-import { isSeat, keepsPasswords, showsPages, signOutPages, whenBarred } from './workspace/webPage';
+import { isSeat, keepsDetails, keepsPasswords, showsPages, signOutPages, whenBarred, whenDetails } from './workspace/webPage';
 import { PasswordsDialog } from './components/Passwords';
-import { PASSWORD_TEXT } from './workspace/terms';
+import { MyDetailsDialog } from './components/MyDetails';
+import { DETAILS_TEXT, PASSWORD_TEXT } from './workspace/terms';
 import { desktopOutdated, desktopVersion } from './workspace/desktop';
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
 import { createPortal, flushSync } from 'react-dom';
@@ -792,6 +793,8 @@ function DeskApp(props: DeskProps) {
   /** F-169 Stufe 2: Dialog „Abgleich zwischen Geräten“ */
   const [syncOpen, setSyncOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
+  const [detOpen, setDetOpen] = useState(false);
+  useEffect(() => whenDetails(() => setDetOpen(true)), []); // A494: „Meine Angaben eintragen …“ am Feld einer Seite
   /** V59: Tour „Abgleich einrichten“ (F-169 f) läuft im Dialog; beim ersten Öffnen von selbst, Dialog zu → Tour endet mit. */
   useEffect(() => {
     if (!syncOpen) {
@@ -6948,6 +6951,12 @@ function DeskApp(props: DeskProps) {
                   {PASSWORD_TEXT.menu}
                 </Item>
               )}
+              {/* A494 (F-289): eigene Angaben für Kontaktformulare */}
+              {keepsDetails() && (
+                <Item icon="profile" hint={DETAILS_TEXT.menuHint} onClick={() => (close(), setDetOpen(true))}>
+                  {DETAILS_TEXT.menu}
+                </Item>
+              )}
               {/* A479 (F-80, Entscheidung 10): nur in der Desktop-App – dort bleiben Anmeldungen in fremden Seiten erhalten */}
               {showsPages() && (
                 <Item icon="blocked" hint={WEB_PAGE_TEXT.signOutHint}
@@ -7291,6 +7300,7 @@ function DeskApp(props: DeskProps) {
         />
       )}
       {pwOpen && <PasswordsDialog onClose={() => setPwOpen(false)} />}
+      {detOpen && <MyDetailsDialog name={ws.profile?.name ?? ''} onClose={() => setDetOpen(false)} />}
       {syncOpen && (
         <SyncDialog
           onClose={() => setSyncOpen(false)}

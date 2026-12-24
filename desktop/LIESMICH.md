@@ -19,6 +19,7 @@
 | `pruefen/sicherung.mjs` | Prüfung von „Alles sichern“, täglicher Sicherung und Laden mit zwei getrennten Speichern, Aufruf ebenso |
 | `pruefen/fenster.mjs` | Prüfung der Desk-Fenster nach dem Neustart und der gesperrten Seiten, Aufruf wie `portale.mjs` |
 | `pruefen/anmeldung.mjs` | Prüfung der Anmeldefelder, der Kontaktformulare, der Kartenfelder und des Knopfs am Portal, Aufruf wie `portale.mjs`. Apples Fenster selbst gibt es nur am Mac |
+| `pruefen/schliessen.mjs` | A493: Seite schließt sich selbst und öffnet danach ein Fenster, Aufruf wie `portale.mjs` |
 | `protokoll/` (nur lokal) | Ablauf des Bauens und Ergebnis der Probe |
 
 Den Start ohne Internet macht der Dienst `sw.js` möglich (`web/vite.config.ts`), eingerichtet von `keepOffline()` in `web/src/workspace/desktop.ts`, nur in der App.
@@ -46,6 +47,8 @@ Der Inhalt einer Sicherung entsteht in `web/src/workspace/fullBackup.ts`, diesel
 ## Schritt 3: fremde Seiten im Portal (A479)
 
 Der Baustein `<webview>` steht nur in `web/src/workspace/webPage.ts`. Die Oberfläche nutzt ihn, sobald die App `beiNeuemTab` anbietet (ab Fassung 1.1.0); in älteren Fassungen und im Browser bleibt es beim iframe. Fremde Seiten liegen im Speicher `persist:portale`, getrennt von den Daten von E-Sources.
+
+**Absturz bei `window.close()` (A493):** Electron 45 stürzt ab, wenn eine Seite im `<webview>` sich selbst schließt und danach ein Fenster öffnet (Fehler 56288, behoben ab 46). `anmeldung.js` macht `window.close()` darum wirkungslos, `webPage.ts` nimmt bei „close“ den Baustein sofort weg. Mit Electron 46 neu prüfen, ob beides noch nötig ist.
 
 ## Schritt 1: Probe (A476, bestanden)
 

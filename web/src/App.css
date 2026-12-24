@@ -15133,11 +15133,25 @@ html.guest-gone #root { visibility: hidden; }
 @media (max-width: 560px) { .guestqr { grid-template-columns: 1fr; } }
 
 /* A491 (F-288): eigener Passwortspeicher – Frage am Portal und Liste */
-.pwbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; font-size: 13px; color: var(--text); background: rgba(var(--accent-rgb), 0.14); border-bottom: 1px solid rgba(var(--accent-rgb), 0.45); }
-.pwbar p { flex: 1 1 14em; min-width: 0; margin: 0; overflow-wrap: anywhere; hyphens: none; }
-.pwbar__btns { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.pwbar button, .pwdlg__list button, .pwdlg__all button { min-height: 28px; padding: 3px 12px; font: inherit; }
-.pwbar .is-main { font-weight: 700; }
+/* A493 (Enrico 24.12. 11:08 „nicht gerade auffällig. Das übersieht man zu leicht“): feste Signalfarbe statt Akzent – der ist oft
+   silbergrau, dann fiele sie wieder nicht auf. Beim Erscheinen klappt sie auf und leuchtet zweimal, danach steht sie still. */
+.pwbar { --ask: #ffc21a; --ask-ink: #17130a; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; font-size: 15px; line-height: 1.35; color: var(--ask-ink); background: var(--ask); }
+.pwbar__sign { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; color: var(--ask); background: var(--ask-ink); }
+.pwbar p { flex: 1 1 15em; min-width: 0; margin: 0; overflow-wrap: anywhere; hyphens: none; color: inherit; }
+.pwbar p > b { display: block; font-size: 17px; font-weight: 700; color: inherit; }
+.pwbar__btns { flex-wrap: nowrap; max-width: 100%; }
+.pwdlg__list button, .pwdlg__all button { min-height: 28px; padding: 3px 12px; font: inherit; }
+.win .pwbar.pwbar.pwbar.pwbar .pwbar__btns > button { flex: 0 1 auto; min-height: 36px; height: auto; align-self: stretch; padding: 6px 16px; border: 1px solid var(--ask-ink); border-radius: 18px; font: inherit; font-weight: 600; line-height: 1.2; color: var(--ask-ink); background: var(--ask); box-shadow: none; text-shadow: none; filter: none; transform: none; }
+.win .pwbar.pwbar.pwbar.pwbar .pwbar__btns > button + button { margin-inline-start: -1px !important; }
+.win .pwbar.pwbar.pwbar.pwbar .pwbar__btns > button:is(.is-main, :hover) { color: var(--ask); background: var(--ask-ink); }
+.win .pwbar.pwbar.pwbar.pwbar .pwbar__btns > button.is-main { font-weight: 700; }
+.win .pwbar.pwbar.pwbar.pwbar .pwbar__btns > button:is(.is-main:hover, :active) { text-decoration: underline; text-underline-offset: 3px; }
+.win .pwbar.pwbar.pwbar.pwbar .pwbar__btns > button:focus-visible { outline: 3px solid var(--ask-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pwbar { animation: pwbar-in 0.28s ease-out, pwbar-glow 0.7s ease-in-out 0.28s 2; }
+  @keyframes pwbar-in { from { clip-path: inset(0 0 100% 0); opacity: 0; } }
+  @keyframes pwbar-glow { 50% { box-shadow: inset 0 0 0 4px var(--ask-ink); } }
+}
 .pwdlg__body { line-height: 1.5; }
 .pwdlg__body > p { margin: 0 0 12px; }
 .pwdlg__msg:empty { display: none; }

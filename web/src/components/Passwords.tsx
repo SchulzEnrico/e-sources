@@ -9,26 +9,29 @@ import { PASSWORD_TEXT as T } from '../workspace/terms';
 import * as WP from '../workspace/webPage';
 import { Icon } from './Icon';
 
-/** Leiste am Portal: bleibt, bis geantwortet ist (K5) – eine Frage, keine Meldung. Nimmt den Fokus nicht weg. */
+/**
+ * Leiste am Portal: bleibt, bis geantwortet ist (K5) – eine Frage, keine Meldung. Nimmt den Fokus nicht weg.
+ * A493 (Enrico 24.12. 11:08 „Das übersieht man zu leicht“): feste Signalfarbe, große Schrift, leuchtet beim Erscheinen kurz auf.
+ */
 export function SaveBar({ page, ask, say }: { page: string; ask: WP.SaveAsk; say: (text: string) => void }) {
   const go = (was: WP.SaveAnswer) => void WP.answerSave(page, was).then((ok) => say(!ok ? T.failed : was === 'ja' ? T.saved(ask.seite) : was === 'nie' ? T.neverDone(ask.seite) : ''));
   if (ask.art === 'gesperrt')
     return (
       <div className="pwbar" role="region" aria-label={T.bar}>
-        <Icon name="key" size={14} />
+        <span className="pwbar__sign"><Icon name="key" size={20} /></span>
         <p role="alert">{T.lockedBar(ask.seite)}</p>
-        <span className="pwbar__btns">
+        <span className="pwbar__btns kbar">
           <button type="button" onClick={() => go('nein')}>{T.gotIt}</button>
         </span>
       </div>
     );
   return (
     <div className="pwbar" role="region" aria-label={T.bar}>
-      <Icon name="key" size={14} />
+      <span className="pwbar__sign"><Icon name="key" size={20} /></span>
       <p role="status">
-        {ask.art === 'anders' ? T.askNew(ask.seite) : T.ask(ask.seite)} {ask.name && <b>{ask.name}</b>}
+        <b>{ask.art === 'anders' ? T.askNew(ask.seite) : T.ask(ask.seite)}</b> {ask.name && <span>{ask.name}</span>}
       </p>
-      <span className="pwbar__btns">
+      <span className="pwbar__btns kbar">
         <button type="button" className="is-main" onClick={() => go('ja')}>{ask.art === 'anders' ? T.update : T.save}</button>
         <button type="button" onClick={() => go('nein')}>{T.later}</button>
         {ask.art === 'neu' && <button type="button" onClick={() => go('nie')}>{T.never}</button>}

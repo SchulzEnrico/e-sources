@@ -513,6 +513,8 @@ export const EN: EnglishTerms = {
     loadText: 'Check the internet connection and the address. When the internet comes back, the page loads by itself.',
     goneHead: 'The page has crashed',
     goneText: 'E-Sources keeps running. Reload the page.',
+    closedHead: 'The page closed itself',
+    closedText: 'It does this on its own, for example after signing in. You can load it again or close the tab.',
     outside: 'This source is set to “Outside”.',
     signOut: 'Sign out everywhere',
     signOutHint: 'Deletes sign-ins and cookies of the pages in the portals',

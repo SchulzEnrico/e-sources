@@ -6,7 +6,14 @@
  * A491 (Option A): Beim Absenden einer Anmeldung gehen Benutzername und Passwort an die App – nur an sie, nicht an die Oberfläche
  * von E-Sources – für die Frage „Speichern?“. Eingesetzt wird nur, was die App nach der Freigabe schickt. Karten und Kontakte nie. Läuft abgeschirmt von der Seite (contextIsolation, sandbox) auch in eingebetteten Fenstern (A490), jedes für sich.
  */
-const { ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
+
+/**
+ * A493 (Enrico 24.12. 11:09, Absturz nach der Anmeldung bei der Telekom): Schließt sich eine Seite selbst und öffnet danach ein Fenster,
+ * stürzt Electron 45 samt E-Sources ab (github.com/electron/electron/issues/56288, behoben ab 46). Ein Portal schließt nur Enrico, darum tut
+ * `window.close()` hier nichts – wie im Browser bei einem Tab, den man selbst geöffnet hat. Kommt eine Seite daran vorbei, fängt es webPage.ts ab.
+ */
+try { contextBridge.executeInMainWorld({ func: () => { window.close = () => {}; } }); } catch { /* dann greift webPage.ts */ }
 
 /**
  * A492 (Enrico 24.12. 10:26, GMX: keine Frage „Speichern?“): Viele Seiten kapseln ihre Felder in eigenen Bausteinen (Shadow DOM).

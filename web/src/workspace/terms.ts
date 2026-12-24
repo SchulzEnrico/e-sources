@@ -647,6 +647,8 @@ export const WEB_PAGE_TEXT = {
   loadText: 'Prüfe die Internetverbindung und die Adresse. Kommt das Internet zurück, lädt die Seite von selbst.',
   goneHead: 'Die Seite ist abgestürzt',
   goneText: 'E-Sources läuft weiter. Lade die Seite neu.',
+  closedHead: 'Die Seite hat sich geschlossen',
+  closedText: 'Das macht sie selbst, zum Beispiel nach einer Anmeldung. Du kannst sie wieder laden oder den Tab schließen.',
   outside: 'Für diese Source ist „Außerhalb“ eingestellt.',
   signOut: 'Überall abmelden',
   signOutHint: 'Löscht Anmeldungen und Cookies der Seiten in den Portalen',

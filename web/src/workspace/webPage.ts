@@ -68,7 +68,7 @@ export interface PageState {
   title: string;
   back: boolean;
   fwd: boolean;
-  fault: null | 'load' | 'gone';
+  fault: null | 'load' | 'gone' | 'closed';
   /** A489: Die Seite zeigt ein Anmeldefeld (F-288), ein Kontaktformular oder Kartenfelder (F-289) */
   fill?: FillKind | '';
   /** A491: Frage „Anmeldung speichern?“ steht aus */
@@ -175,7 +175,7 @@ function showFault(key: string, p: Page, fault: PageState['fault']) {
     };
     const row = Object.assign(document.createElement('span'), { className: 'fallback__choice' });
     row.append(btn(T.again, () => reloadPage(key)), btn(T.browser, () => openInBrowser(p.state.url)));
-    box.append(line('fallback__title', fault === 'load' ? T.loadHead : T.goneHead), line('fallback__text', fault === 'load' ? T.loadText : T.goneText), row);
+    box.append(line('fallback__title', fault === 'load' ? T.loadHead : fault === 'closed' ? T.closedHead : T.goneHead), line('fallback__text', fault === 'load' ? T.loadText : fault === 'closed' ? T.closedText : T.goneText), row);
     p.box.append(box);
   }
   changed();
@@ -224,6 +224,13 @@ export function openPage(key: string, url: string): Page {
     showFault(key, p, 'load');
   });
   view.addEventListener('render-process-gone', () => showFault(key, p, 'gone'));
+  // A493: Die Seite hat sich selbst geschlossen. Electron 45 lässt sie halb weiterlaufen und stürzt beim nächsten Fenster ab –
+  // darum sofort ganz wegnehmen. „Erneut laden“ setzt sie wieder ein.
+  view.addEventListener('close', () => {
+    view.remove();
+    p.state = { ...p.state, back: false, fwd: false, fill: '', save: undefined };
+    showFault(key, p, 'closed');
+  });
   box.append(view);
   pages.set(key, p);
   return p;
@@ -261,7 +268,11 @@ export function loadPage(key: string, url: string) {
 export function reloadPage(key: string): boolean {
   const p = pages.get(key);
   if (!p) return false;
-  if (p.state.fault === 'load') loadPage(key, p.state.url);
+  if (p.state.fault === 'closed') {
+    p.view.setAttribute('src', p.state.url);
+    showFault(key, p, null);
+    p.box.prepend(p.view); // neu eingehängt lädt sie von vorn
+  } else if (p.state.fault === 'load') loadPage(key, p.state.url);
   else p.view.reload();
   return true;
 }

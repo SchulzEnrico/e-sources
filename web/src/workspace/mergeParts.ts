@@ -275,9 +275,12 @@ function rescueDesk(ws: Workspace, win: string, newer: Workspace, older: Workspa
     return !!at && at >= (timesOf(newer, part)[k]?._ ?? 0);
   };
   {
-    const d = layoutsOf(ws, win);
-    const list: DeskLayout[] = d.list.filter((l) => !l.saved || !goneThere('deskLayouts', win + SEP + l.id));
     const old = older.deskLayouts?.[win];
+    // A497: Die geltende Seite kennt keine Layouts, die andere genau eins: Es ist dasselbe, Kennung und Name bleiben
+    const sole = !newer.deskLayouts?.[win] && old?.list.length === 1 && old.list[0].id !== layoutsOf(ws, win).active && !deleted('deskLayouts', win + SEP + old.list[0].id) ? old : null;
+    const d = sole ?? layoutsOf(ws, win);
+    if (sole) ws.deskLayouts = { ...ws.deskLayouts, [win]: sole };
+    const list: DeskLayout[] = d.list.filter((l) => !l.saved || !goneThere('deskLayouts', win + SEP + l.id));
     const portals = () => new Set([...ws.panels.map((p) => p.id), ...Object.entries({ ...ws.deskLayouts, [win]: { ...d, list } }).flatMap(([, x]) => x.list.flatMap((l) => l.saved?.panels.map((p) => p.id) ?? []))]);
     for (const l of old?.list ?? []) {
       const k = win + SEP + l.id;
@@ -285,6 +288,11 @@ function rescueDesk(ws: Workspace, win: string, newer: Workspace, older: Workspa
       const saved: LayoutContent = l.saved ?? takeOut(older, win).content;
       if (at >= 0) {
         const mine = list[at];
+        // A497: beide zeigen es – der später gewählte Name gilt, auch wenn der Desk der anderen Seite gewinnt
+        if (!mine.saved && !l.saved && l.name !== mine.name && later('deskLayouts', k) && !list.some((x) => x.name === l.name)) {
+          list[at] = { ...mine, name: l.name };
+          if (hereNewer) n++;
+        }
         if (!mine.saved || !l.saved || !later('deskLayouts', k) || same(mine, l)) continue;
         const own = new Set(mine.saved.panels.map((p) => p.id));
         const known = portals();

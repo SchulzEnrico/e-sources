@@ -259,14 +259,9 @@ export function rescueEmptyDesks(ws: Workspace): Workspace {
     const [, layouts] = pick(next.layouts, win);
     const [, preferred] = pick(next.preferred, win);
     next = putIn({ ...next, layouts, preferred }, win, target.saved);
-    next = list.length > 1 ? withDesk(next, win, { active: target.id, list }) : withoutDesk(next, win, list[0].name);
+    next = withDesk(next, win, { active: target.id, list }); // A497: Kennung bleibt, daran hängen Cases und Standard-Layout
   }
   return next;
-}
-
-/** Bleibt nur ein Layout, braucht der Desk keinen Eintrag mehr – außer für einen eigenen Namen. */
-function withoutDesk(ws: Workspace, win: string, name: string): Workspace {
-  return withDesk(ws, win, { active: FIRST, list: [{ id: FIRST, name }] });
 }
 
 // ---------------------------------------------------------------- F-52 Standard-Layout je Gerät

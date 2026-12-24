@@ -349,11 +349,13 @@ async function setzeKontakt(satz) {
       const passend = alle.filter((x) => arten.get(x) === art).sort((a, b) => Math.abs(alle.indexOf(a) - hier) - Math.abs(alle.indexOf(b) - hier));
       // Die E-Mail wird oft zur Sicherheit zweimal verlangt
       const ziele = art === 'email' ? passend.filter((x, i) => i === 0 || /wiederhol|bestätig|confirm|repeat|erneut|again/i.test(beschriftung(x))) : passend.slice(0, 1);
-      for (const x of ziele) if (setzeWert(x, art, wertFuer(art, satz, da))) gesetzt++;
+      const wert = wertFuer(art, satz, da);
+      for (const x of ziele) if (setzeWert(x, art, wert)) gesetzt++;
+      // A497: Nur was leer bleiben musste, fragt nicht noch einmal. Die zweite Anschrift der Seite (Lieferung, Rechnung) schon
+      if (!nurLand) for (const x of wert ? ziele : passend) if (leeresFeld(x)) blieb.add(x);
     }
     if (!nurLand) {
       if (setzeAnrede(alle, satz.anrede)) gesetzt++;
-      for (const x of alle) if (leeresFeld(x)) blieb.add(x);
     }
   };
   // Das Land zuerst: Manche Seiten bauen das Formular danach um

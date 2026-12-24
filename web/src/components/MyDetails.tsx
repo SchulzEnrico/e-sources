@@ -23,6 +23,14 @@ const FIELDS: { key: Exclude<WP.DetailKey, 'anrede'>; w: number; type?: string; 
 ];
 /** A495: Ein einzelnes Wort im Profil ist der Vorname, sonst ist das letzte Wort der Nachname */
 export const splitName = (words: string[]) => (words.length > 1 ? { vorname: words.slice(0, -1).join(' '), nachname: words.at(-1)! } : { vorname: words[0] ?? '', nachname: '' });
+/** A497: neue Liefer- oder Rechnungsadresse. Person, Land und Erreichbarkeit kommen aus dem ersten Satz, Firma und Anschrift bleiben leer */
+export const addressSet = (saetze: readonly WP.DetailSet[], titel: string): WP.DetailSet => {
+  const { anrede, vorname, nachname, land, telefon, email } = saetze[0] ?? WP.EMPTY_DETAILS;
+  const taken = new Set(saetze.map((s) => s.titel.toLowerCase()));
+  let name = titel;
+  for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${titel} ${i}`;
+  return { ...WP.EMPTY_DETAILS, anrede, vorname, nachname, land, telefon, email, titel: name };
+};
 const who = (s: WP.DetailSet) => [s.vorname, s.nachname].filter(Boolean).join(' ') || s.firma || s.email || s.telefon || s.ort || s.strasse;
 
 export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () => void }) {
@@ -70,11 +78,11 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
       window.setTimeout(() => dlg.current && !dlg.current.contains(document.activeElement) && dlg.current.querySelector<HTMLElement>('.help__x')?.focus(), 60);
     });
   };
-  const open = (s: WP.DetailSet) => {
+  const open = (s: WP.DetailSet, at = s.id ? '#md-vorname' : '#md-titel') => {
     setMsg('');
     setSure('');
     setEdit(s);
-    focus(s.id ? '#md-vorname' : '#md-titel');
+    focus(at);
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -107,6 +115,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
       </header>
       <div className="help__body pwdlg__body">
         <p>{T.intro}</p>
+        {l && edit && !l.saetze.length && <p>{T.later}</p>}
         {!edit && <p className="pwdlg__msg" role="status">{msg}</p>}
         {list === 'error' && <p role="alert">{T.locked}</p>}
         {l && !edit && l.saetze.length > 0 && (
@@ -127,7 +136,12 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
         )}
         {l && !edit && (
           <p className="pwdlg__all">
-            <button type="button" onClick={() => open(fresh(!l.saetze.length))}>{l.saetze.length ? T.more : T.first}</button>
+            <span className="kbar">
+              {l.saetze.length > 0 && [T.delivery, T.billing].map((t) => (
+                <button key={t} type="button" onClick={() => open(addressSet(l.saetze, t), '#md-strasse')} aria-label={T.addLabel(t)}>+ {t}</button>
+              ))}
+              <button type="button" onClick={() => open(fresh(!l.saetze.length))}>{l.saetze.length ? T.more : T.first}</button>
+            </span>
           </p>
         )}
         {l && edit && (

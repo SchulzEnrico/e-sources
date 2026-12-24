@@ -278,6 +278,11 @@ function zeigeFenster(wc, art) {
   if (!f || (!f.isFocused() && !TEST)) return;
   let fertig = false;
   const ende = () => { fertig = true; };
+  // A497: Ob das Fenster am Mac aufging, zeigt sonst nur ein Blick auf den Bildschirm
+  const auf = () => spur(`Apples Fenster ging auf (${art})`, adresse(wc.mainFrame));
+  f.once('blur', auf);
+  setTimeout(() => { if (!f.isDestroyed()) f.removeListener('blur', auf); }, 2 * NOCHMAL);
+  spur(`Apples Fenster angefordert (${art})`, adresse(wc.mainFrame));
   f.once('blur', ende);
   wc.once('before-input-event', ende);
   wc.once('did-start-navigation', ende);
@@ -404,7 +409,7 @@ function setzeAngaben(wc, frame, o, satz) {
   return new Promise((ok) => {
     const zu = setTimeout(() => ok(false), 3000);
     frame.ipc.removeAllListeners('kontakt-gesetzt');
-    frame.ipc.once('kontakt-gesetzt', (_e, n) => { clearTimeout(zu); ok(n > 0); });
+    frame.ipc.once('kontakt-gesetzt', (_e, n) => { clearTimeout(zu); spur(n > 0 ? 'Angaben eingesetzt' : 'Angaben passten in kein Feld', o); ok(n > 0); });
     const { id: _id, titel: _titel, ...nur } = satz;
     frame.send('setze-kontakt', nur);
   });
@@ -426,6 +431,7 @@ async function bieteKontakt(wc, frame, knopf) {
     { label: stand.saetze.length ? 'Andere Kontakte von Apple …' : 'Kontakte von Apple …', click: () => setTimeout(() => zeigeFenster(wc, 'kontakt'), 150) },
     ...(knopf ? [] : [{ label: 'Auf dieser Seite nicht mehr', click: () => void meineAngaben.nicht(o).catch(() => {}) }]),
   ];
+  spur(knopf ? 'Angaben-Menü über Knopf gezeigt' : 'Angaben-Menü am Feld gezeigt', o);
   if (TEST) {
     fs.appendFileSync(path.join(TEST.speicher, 'kontaktmenue.txt'), punkte.map((x) => x.label ?? '-').join('|') + '\n');
     const wahl = path.join(TEST.speicher, 'wahl.txt'); // die Prüfung nennt vorher, was angeklickt wird

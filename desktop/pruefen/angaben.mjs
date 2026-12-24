@@ -154,6 +154,11 @@ wahl('Bewerbung: E. Muster einsetzen');
 z = await seite('zwei'); await klickIn(z, 'v1'); await warte(600);
 pruefe('zwei Sätze stehen mit Bezeichnung im Menü', menue().at(-1).startsWith('Privat: Erika Muster && Söhne einsetzen|Bewerbung: E. Muster einsetzen|Meine Angaben ändern …|-|Andere Kontakte'), menue().at(-1));
 { const d = await steht(['v1', 'n1', 'p1']); pruefe('der gewählte Satz wird eingesetzt', gleich(d, { v1: 'E.', n1: 'Muster', p1: '' }), JSON.stringify(d)); }
+/* A497: danach die andere Anschrift derselben Seite mit einem anderen Satz */
+wahl('Privat: Erika Muster && Söhne einsetzen');
+pruefe('zweite Anschrift: der Klick zeigt das Menü wieder', (await klickIn(z, 'n2')) === 1); await warte(600);
+{ const d = await steht(['v1', 'n1', 'p1', 'v2', 'n2', 'p2']); pruefe('zweite Anschrift gefüllt, die erste bleibt', gleich(d, { v1: 'E.', n1: 'Muster', p1: '', v2: 'Erika', n2: 'Muster & Söhne', p2: '20095' }), JSON.stringify(d)); }
+{ const t = readFileSync(path.join(speicher, 'anmeldung.jsonl'), 'utf8'); pruefe('Spur nennt Menü und Einsetzen, nie Angaben', t.includes('Angaben-Menü am Feld gezeigt') && t.includes('Angaben eingesetzt') && !/Erika|Beispielweg|example\.org|Privat/.test(t)); }
 pruefe('Unbekanntes nimmt der Speicher nicht an', !(await s.js(`window.esApp.angabenListe().then(JSON.stringify)`)).includes('DE00'));
 wahl('Auf dieser Seite nicht mehr');
 z = await seite('kurz'); await klickIn(z, 'na');
@@ -166,6 +171,18 @@ await punkt('Daten & Geräte'); await warte(400); await s.bild('angaben-5-menue.
 pruefe('„Meine Angaben …“ steht unter „Daten & Geräte“', await punkt('Meine Angaben …')); await bis(fenster); await warte(300); await s.bild('angaben-6-zwei.png');
 await s.js(`[...document.querySelectorAll('.mydet button')].find((x) => x.textContent === 'Wieder anbieten').click(); 1`); await warte(400);
 pruefe('„Wieder anbieten“ holt das Menü zurück', !(await s.js(`document.querySelector('.mydet').innerText.includes('Hier erscheint kein Menü')`)));
+const druecke = (t) => s.js(`[...document.querySelectorAll('.mydet button')].find((x) => x.textContent.trim() === ${JSON.stringify(t)}).click(); 1`);
+const feldwert = (id) => s.js(`document.getElementById('md-${id}').value`);
+await druecke('+ Lieferadresse');
+pruefe('Lieferadresse: Fokus in der Straße, Person steht da, Anschrift leer', (await bis(() => s.js(`document.activeElement.id === 'md-strasse'`), 2000)) && gleich([await feldwert('titel'), await feldwert('vorname'), await feldwert('strasse')], ['Lieferadresse', 'Erika', '']));
+await tippe('strasse', 'Lagerweg'); await tippe('ort', 'Bremen'); await s.bild('angaben-7-lieferadresse.png');
+await s.js(`document.getElementById('md-ort').focus(); 1`); await taste('Enter', 13);
+pruefe('gespeichert als eigener Satz', await bis(() => s.js(`document.querySelectorAll('.mydet .pwdlg__list li').length === 3`), 3000)); await s.bild('angaben-8-liste.png');
+await s.js(`[...document.querySelectorAll('.mydet .pwdlg__list li')].find((x) => x.innerText.includes('Lieferadresse')).querySelector('button').click(); 1`); await warte(200);
+await tippe('ort', 'Kiel'); await s.js(`document.getElementById('md-ort').focus(); 1`); await taste('Enter', 13);
+pruefe('später geändert, kein vierter Satz', await bis(() => s.js(`document.querySelector('.mydet').innerText.includes('Kiel') && document.querySelectorAll('.mydet .pwdlg__list li').length === 3`), 3000));
+await s.js(`window.esApp.angabenListe().then((l) => window.esApp.angabenLoeschen(l.saetze.at(-1).id))`);
+await taste('Escape', 27); await warte(200); await s.js(`document.querySelector('button.tb-gear, .tb-gear button').click()`); await warte(400); await punkt('Daten & Geräte'); await warte(400); await punkt('Meine Angaben …'); await bis(fenster); await warte(300);
 await s.js(`[...document.querySelectorAll('.mydet button')].find((x) => x.textContent === 'Löschen').click(); 1`); await warte(150);
 await s.js(`[...document.querySelectorAll('.mydet button')].find((x) => x.textContent === 'Wirklich löschen?').click(); 1`); await warte(400);
 pruefe('Löschen braucht ein zweites Ja', (await s.js(`document.querySelectorAll('.mydet .pwdlg__list li').length`)) === 1);

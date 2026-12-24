@@ -55,6 +55,8 @@ export interface LayoutOps {
   onPickCase: (caseId: string | null, layout?: string) => Called;
   /** A505: Angaben zum Aufrufen benannter Portale auf diesem Desk (für Case-Vorlagen). */
   caseCall: () => CaseCall;
+  /** A506: Source Desk zeigen, wenn eine Vorlage Portale angelegt hat; zurück kommt der Weg für „Rückgängig“. */
+  showSources: () => (() => void) | null;
 }
 
 interface Props {
@@ -756,7 +758,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
       )}
       {/* V88 (BL1): Board-Vorlagen als eigene Gruppe unter den Desk-Layouts – dieselben Werkzeuge an denselben Stellen */}
       <BoardTemplateGroup ws={ws} win={win} dispatch={dispatch} say={say} onNewBoard={onNewBoard} />
-      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={say} onClose={() => setCasesOpen(false)} win={win} call={ops.caseCall} />}
+      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={say} onClose={() => setCasesOpen(false)} win={win} call={ops.caseCall} showSources={ops.showSources} />}
       {stdOpen && (
         <StandardLayout
           ws={ws}

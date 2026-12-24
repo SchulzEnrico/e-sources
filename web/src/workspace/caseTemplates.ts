@@ -235,7 +235,12 @@ export interface Applied {
   sets: number;
   newSets: number;
   away: number;
+  /** Layouts, die auf dem Desk angelegt wurden */
+  layouts: number;
 }
+
+/** A506: Hat das Anlegen auf diesem Desk etwas hingelegt (Layout oder benanntes Portal)? Nur dann wird er gezeigt. */
+export const landsHere = (r: Pick<Applied, 'layouts' | 'sets' | 'away'>): boolean => r.layouts > 0 || r.sets > r.away;
 
 const fold = (s: string) => s.trim().toLocaleLowerCase('de');
 
@@ -325,7 +330,7 @@ export function applyTemplate(ws: Workspace, t: CaseTemplate, win: string, newId
     const gid = casesOf(next).find((x) => x.id === c.id)?.group;
     if (gid && !groupById(next, win, gid)?.panels.length) next = setGroupOn(next, win, null); // eine leere Gruppe hebt nichts hervor
   }
-  return { ws: next, caseId: c.id, spaceId: sp.id, skipped, newSpace, sets: named.ids.length, newSets: named.made, away };
+  return { ws: next, caseId: c.id, spaceId: sp.id, skipped, newSpace, sets: named.ids.length, newSets: named.made, away, layouts: t.layouts.length - skipped.filter((x) => x !== 'group').length };
 }
 
 // ---------------------------------------------------------------- Lesen aus dem Speicher

@@ -5,6 +5,7 @@
  * - CasePicker: Case wählen – ein Layout = gleich gewechselt, mehrere = Angebot.
  * Alles mit nativen Bedienelementen, vollständig per Tastatur (NF-03); Begriffe stehen sichtbar dabei.
  */
+import { focusShown } from './Overflow';
 import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import * as Cs from '../workspace/cases';
 import type { DeskLayout } from '../workspace/deskLayouts';
@@ -169,7 +170,7 @@ function RemoveButton({ name, ask, onRemove }: { name: string; ask: string; onRe
   );
 }
 
-export function CasesDialog({ ws, dispatch, say, onClose, win = '', call }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void; /** V265: Desk, auf dem Vorlagen angelegt werden */ win?: string; /** A505: damit eine Vorlage ihre benannten Portale gleich aufruft */ call?: () => CaseCall }) {
+export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSources }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void; /** V265: Desk, auf dem Vorlagen angelegt werden */ win?: string; /** A505: damit eine Vorlage ihre benannten Portale gleich aufruft */ call?: () => CaseCall; /** A506: Source Desk zeigen, liefert den Rückweg */ showSources?: () => (() => void) | null }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [start] = useState(() => Cs.snapCases(ws));
   const [undo, setUndo] = useState<{ snap: Cs.CasesSnap; name: string } | null>(null);
@@ -190,7 +191,11 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call }: { ws
     if (!el.open) el.showModal();
     el.querySelector<HTMLElement>('.cases__body input, .cases__body button')?.focus();
     return () => {
-      window.setTimeout(() => back?.isConnected && back.focus(), 0);
+      // A506: Aus der Suche geöffnet oder nach dem Wechsel zum Source Desk gibt es den Auslöser nicht mehr – dann ans Rad der Ansicht
+      window.setTimeout(() => {
+        const alive = back?.isConnected && back !== document.body && back.offsetParent;
+        focusShown(alive ? back : document.querySelector<HTMLElement>('header .tb-mode') ?? document.querySelector<HTMLElement>('button.tb-gear'));
+      }, 0);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -340,7 +345,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call }: { ws
           );
         })}
         {spaces.length > 0 && <AfterWorkPart ws={ws} dispatch={dispatch} say={say} />}
-        <TemplatesPart ws={ws} dispatch={dispatch} say={say} win={win} call={call} />
+        <TemplatesPart ws={ws} dispatch={dispatch} say={say} win={win} call={call} showSources={showSources} />
         <section className="cases__space cases__space--new" aria-label={CT.newSpace}>
           <AddForm label={CT.newSpace} hint={CT.newSpaceHint} disabled={spaces.length >= Cs.SPACE_MAX ? CT.fullSpaces(Cs.SPACE_MAX) : undefined} onAdd={addSpace} />
         </section>
@@ -620,14 +625,14 @@ const TPL_SAVE = 'esource:casetplsave';
  * V265 (F-116 Schritt 3, FS9/FS10): Case-Vorlagen – eigene (V1, „Als Vorlage“ am Case) und mitgelieferte (V2).
  * Inhalt vor dem Anlegen zeigen; Anlegen auf dem Desk, aus dem der Dialog geöffnet wurde; Meldungen mit Rückgängig am Ort.
  */
-function TemplatesPart({ ws, dispatch, say, win, call }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; win: string; call?: () => CaseCall }) {
+function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; win: string; call?: () => CaseCall; showSources?: () => (() => void) | null }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [note, setNote] = useState<{ text: string; undo?: Workspace; focus?: string; act?: { label: string; run: () => void } } | null>(null);
+  const [note, setNote] = useState<{ text: string; undo?: Workspace; back?: (() => void) | null; act?: { label: string; run: () => void } } | null>(null);
   const box = useRef<HTMLElement>(null);
   const list = CTpl.templatesOf(ws);
   const deskName = win ? (ws.windows.find((w) => w.id === win)?.name ?? win) : AT.mainDesk;
-  const tell = (text: string, undo?: Workspace, act?: { label: string; run: () => void }) => {
-    setNote({ text, undo, act });
+  const tell = (text: string, undo?: Workspace, act?: { label: string; run: () => void }, back?: (() => void) | null) => {
+    setNote({ text, undo, act, back });
     say(text);
     window.setTimeout(() => box.current?.querySelector<HTMLElement>(undo || act ? '.cases__tplnote button' : '.cases__tplnote')?.focus(), 0);
   };
@@ -666,7 +671,9 @@ function TemplatesPart({ ws, dispatch, say, win, call }: { ws: Workspace; dispat
     if (!r) return tell(TT.cannot);
     dispatch({ type: 'replace', ws: r.ws });
     const name = Cs.casesOf(r.ws).find((x) => x.id === r.caseId)?.name ?? t.name;
-    tell(TT.applied(name, deskName, r.skipped.filter((x) => x !== 'group'), r.skipped.includes('group'), { all: r.sets, fresh: r.newSets, away: r.away }), ws);
+    // A506: Liegt Neues auf diesem Desk, wechselt er dahinter zum Source Desk; „Rückgängig“ bleibt hier und führt zurück
+    const back = CTpl.landsHere(r) ? showSources?.() : null;
+    tell(TT.applied(name, deskName, r.skipped.filter((x) => x !== 'group'), r.skipped.includes('group'), { all: r.sets, fresh: r.newSets, away: r.away }) + (back ? TT.nowSources : ''), ws, undefined, back);
   };
   const remove = (t: CTpl.CaseTemplate) => {
     dispatch({ type: 'replace', ws: CTpl.removeTemplate(ws, t.id) });
@@ -685,7 +692,7 @@ function TemplatesPart({ ws, dispatch, say, win, call }: { ws: Workspace; dispat
             </button>
           )}
           {note.undo && (
-            <button type="button" className="help__run" onClick={() => { dispatch({ type: 'replace', ws: note.undo! }); setNote(null); say(TT.undone); }}>
+            <button type="button" className="help__run" onClick={() => { dispatch({ type: 'replace', ws: note.undo! }); note.back?.(); tell(TT.undone); }}>
               {CT.undo}
             </button>
           )}

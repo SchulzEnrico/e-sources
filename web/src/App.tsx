@@ -2139,16 +2139,18 @@ function DeskApp(props: DeskProps) {
     setFbAt({ anchor: r ? { top: r.top, left: r.left, bottom: r.bottom, right: r.right } : null, place, env, ...(kind ? { kind } : {}) });
   };
   openFeedbackRef.current = openFeedback;
-  const setDeskMode = (m: DeskMode) => {
+  /** `quiet`: ohne eigene Meldung, wenn der Auslöser den Wechsel selbst ansagt (A506) */
+  const setDeskMode = (m: DeskMode, quiet = false) => {
     const next = withMode(deskModes, win, m);
     setDeskModes(next);
     saveModes(next);
+    if (m === 'notes' || m === 'tasks') setPadsHidden(false);
+    if (quiet) return;
     const text = m === 'notes' ? DESK_MODE_TEXT.nowNotes : m === 'tasks' ? DESK_MODE_TEXT.nowTasks : m === 'projects' ? DESK_MODE_TEXT.nowProjects : DESK_MODE_TEXT.nowDesk;
     // am Rad „Notes · Tasks · Projects · Sources“ (Kopfleiste bzw. Menü), sonst am bedienten Element
     const wheel = [...document.querySelectorAll<HTMLElement>('.tb-mode')].find((el) => el.offsetParent !== null);
     notify(text, undefined, false, undefined, wheel ?? (document.activeElement !== document.body ? document.activeElement : null));
     sayLive(text);
-    if (m === 'notes' || m === 'tasks') setPadsHidden(false);
   };
   /**
    * A486 (Enrico 23.12. 18:48 „Der hat die in Sources angelegt“): Slots und Portale gibt es nur in „Sources“. Wer sie aus
@@ -3449,10 +3451,22 @@ function DeskApp(props: DeskProps) {
     }
     if (!res.switched && res.offer.length > 1) openLayouts();
   };
+  /**
+   * A506 (F-116): Eine Vorlage hat Portale auf diesen Desk gelegt – dahinter zum Source Desk wechseln. Der Dialog bleibt offen
+   * und sagt es selbst an. Zurück kommt der Weg für „Rückgängig“ (null = der Source Desk war schon zu sehen).
+   */
+  const showSources = (): (() => void) | null => {
+    setMode({ kind: 'area' });
+    if (phone || deskModeNow === 'desk') return null;
+    const was = deskModeNow;
+    setDeskMode('desk', true);
+    return () => setDeskModeRef.current(was, true);
+  };
   const layoutOps: LayoutOps = {
     evenCount: screenClass(setup.cls).capacity,
     onPickCase: callCaseHere,
     caseCall,
+    showSources,
     onSwitch: (id) => {
       dispatch({ type: 'layoutSwitch', win: here, id });
       setMode({ kind: 'area' });
@@ -7281,7 +7295,7 @@ function DeskApp(props: DeskProps) {
         />
       )}
       {update.found && !asGuest() && <UpdateNotice onReload={() => window.location.reload()} onLater={update.later} />}
-      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} win={win} call={caseCall} />}
+      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} win={win} call={caseCall} showSources={showSources} />}
       {transferPick && (
         <TransferPick
           ws={ws}

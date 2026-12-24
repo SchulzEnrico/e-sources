@@ -575,3 +575,4 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **458 (E-Sources, Abgleich):** Ein verschobenes Portal betrifft zwei Desks. Eine Zeit je Desk reicht nicht, der Platz braucht eine eigene (`deskOf`), sonst ist das Portal doppelt da oder weg.
 - **459 (E-Sources, Fenster):** Zwei Desk-Fenster eines Geräts führen ihre Zeiten über `unionSync` (`staleMerge.ts`) zusammen. Ein einfaches „meins gilt“ verlor die Zeit des anderen Fensters.
 - **460 (Übergabe):** Am Ende prüfen, ob das fertige Paket wirklich im Projektordner liegt. A487 lag halb eingespielt da, das Paket noch in „Claude outputs“ (Mac im Ruhezustand).
+- **461 (Übergabe):** Ein neuer F-Punkt ändert die Zahl in `gpm.test.ts` („V138: zählt alle F-Punkte“). Auch nach einer reinen Textänderung im Lastenheft erst `live_project.py`, dann alle Tests, dann ablegen. A488 ließ den Online-Lauf daran scheitern.

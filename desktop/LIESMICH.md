@@ -8,7 +8,8 @@
 | --- | --- |
 | `e-sources/main.js` | Schritt 2: Fenster, Menüleiste, Rechte, was in der App und was im Browser öffnet. Schritt 3: Regeln für fremde Seiten (`fremdeSeite`), „Überall abmelden“ |
 | `e-sources/preload.js` | die feste Liste der Zugriffe: Fassung, neuer Tab aus einer fremden Seite, „Überall abmelden“, tägliche Sicherung, Desk im eigenen Fenster, „verbietet das Einbetten“ |
-| `e-sources/anmeldung.js` | A489: einziger Baustein in fremden Seiten. Erkennt Anmeldefelder, liest und sendet keinen Inhalt |
+| `e-sources/anmeldung.js` | A489: einziger Baustein in fremden Seiten. Erkennt Anmeldefelder; seit A491 gehen Name und Passwort beim Absenden an die Hülle, nur an sie |
+| `e-sources/passwoerter.js` | A491: eigener Passwortspeicher, ohne Electron darin |
 | `e-sources/lagen.js` | Schritt 5: welcher Desk auf welchem Bildschirm liegt, reine Regeln ohne Electron |
 | `e-sources/sperre.js` | liest aus der Antwort einer Seite, ob sie das Einbetten verbietet (F-43) |
 | `e-sources/offline.html` | Seite für den allerersten Start ohne Internet |
@@ -29,6 +30,10 @@ Die App löst den Befehl `_handleInsertFromPasswordsCommand:` aus, denselben wie
 Die Befehle für „Kontakt …“ und „Kreditkarte …“ waren nirgends veröffentlicht. Die Startdatei liest sie beim Bauen mit `osascript` aus macOS ab und legt sie als `befehle.json` in die App, eine Kopie liegt in `protokoll/`. Fehlt die Datei, gelten die vermuteten Namen in `main.js`.
 
 Ab A490 (Fassung 1.4.1) läuft `anmeldung.js` auch in eingebetteten Fenstern (`nodeIntegrationInSubFrames`, trotzdem ohne Node, weil `sandbox` an bleibt). Welches Fenster ein Feld gemeldet hat, merkt sich `gesehen` in `main.js`.
+
+## Eigener Passwortspeicher (A491, F-288)
+
+`~/Library/Application Support/E-Sources/Passwoerter/passwoerter.bin`, verschlüsselt mit `safeStorage`; der Schlüssel liegt als „E-Sources Safe Storage“ im Schlüsselbund. Der Ordner ist von Time Machine ausgenommen. Nach einem Neubau erkennt macOS die App womöglich nicht wieder und fragt einmal nach dem Mac-Kennwort („Immer erlauben“). Freigabe mit Touch ID, ohne Touch ID nur Apples Fenster. Die Freigabe ist eine Abfrage der App, kein zusätzlicher Schutz der Datei. Prüfung `pruefen/passwoerter.mjs`, unter Linux mit einem Schlüssel nur für die Prüfung.
 
 ## Schritt 5: mehrere Monitore (A481)
 

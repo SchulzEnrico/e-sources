@@ -1,4 +1,6 @@
-import { isSeat, showsPages, signOutPages, whenBarred } from './workspace/webPage';
+import { isSeat, keepsPasswords, showsPages, signOutPages, whenBarred } from './workspace/webPage';
+import { PasswordsDialog } from './components/Passwords';
+import { PASSWORD_TEXT } from './workspace/terms';
 import { desktopOutdated, desktopVersion } from './workspace/desktop';
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
 import { createPortal, flushSync } from 'react-dom';
@@ -789,6 +791,7 @@ function DeskApp(props: DeskProps) {
   const [casesOpen, setCasesOpen] = useState(false);
   /** F-169 Stufe 2: Dialog „Abgleich zwischen Geräten“ */
   const [syncOpen, setSyncOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
   /** V59: Tour „Abgleich einrichten“ (F-169 f) läuft im Dialog; beim ersten Öffnen von selbst, Dialog zu → Tour endet mit. */
   useEffect(() => {
     if (!syncOpen) {
@@ -6939,6 +6942,12 @@ function DeskApp(props: DeskProps) {
                   {GUEST_TEXT.menu}
                 </Item>
               )}
+              {/* A491 (F-288): eigener Passwortspeicher der Desktop-App */}
+              {keepsPasswords() && (
+                <Item icon="key" hint={PASSWORD_TEXT.menuHint} onClick={() => (close(), setPwOpen(true))}>
+                  {PASSWORD_TEXT.menu}
+                </Item>
+              )}
               {/* A479 (F-80, Entscheidung 10): nur in der Desktop-App – dort bleiben Anmeldungen in fremden Seiten erhalten */}
               {showsPages() && (
                 <Item icon="blocked" hint={WEB_PAGE_TEXT.signOutHint}
@@ -7281,6 +7290,7 @@ function DeskApp(props: DeskProps) {
           }}
         />
       )}
+      {pwOpen && <PasswordsDialog onClose={() => setPwOpen(false)} />}
       {syncOpen && (
         <SyncDialog
           onClose={() => setSyncOpen(false)}

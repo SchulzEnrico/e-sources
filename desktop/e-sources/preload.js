@@ -4,6 +4,7 @@
  * A480: tägliche Sicherung (`sicherung…`). Ordner und Dateinamen bestimmt allein die Hülle.
  * A481: Desk im eigenen Fenster (`deskZeigen`), „diese Seite verbietet das Einbetten“ (`beiEinbetten`).
  * A489: „Passwörter“, „Kontakt“ und „Kreditkarte“ von Apple (`beiAnmeldung`, `einsetzen`, `passwoerterOeffnen`). Eingesetztes kommt hier nie vorbei.
+ * A491: eigener Passwortspeicher (`beiSpeicherfrage`, `passwort…`): hier nur Seite, Benutzername und Datum, nie ein Passwort.
  * Gilt allein für die eigenen Seiten; fremde Seiten bekommen nur `anmeldung.js` (nodeIntegrationInSubFrames aus).
  */
 const { contextBridge, ipcRenderer } = require('electron');
@@ -19,6 +20,13 @@ if (START && location.href.startsWith(START)) {
     deskZeigen: (desk) => ipcRenderer.invoke('desk-zeigen', desk),
     beiAnmeldung: (f) => { ipcRenderer.on('anmeldung', (_e, d) => f(d)); },
     einsetzen: (id, art) => ipcRenderer.invoke('einsetzen', id, art),
+    beiSpeicherfrage: (f) => { ipcRenderer.on('speicherfrage', (_e, d) => f(d)); },
+    speicherAntwort: (id, was) => ipcRenderer.invoke('speicher-antwort', id, was),
+    passwortListe: () => ipcRenderer.invoke('passwort-liste'),
+    passwortLoeschen: (id) => ipcRenderer.invoke('passwort-loeschen', id),
+    passwortLeeren: () => ipcRenderer.invoke('passwort-leeren'),
+    passwortFragen: (seite) => ipcRenderer.invoke('passwort-fragen', seite),
+    passwortKopieren: (id) => ipcRenderer.invoke('passwort-kopieren', id),
     passwoerterOeffnen: () => ipcRenderer.invoke('passwoerter-oeffnen'),
     abmelden: () => ipcRenderer.invoke('abmelden'),
     sicherungen: () => ipcRenderer.invoke('sicherungen'),

@@ -6,16 +6,20 @@
  * A479 (Schritt 3): Fremde Seiten liegen im Portal je als eigener kleiner Browser (`<webview>`, web/src/workspace/webPage.ts)
  * in einem getrennten Speicher. Sie bekommen keine Rechte außer Vollbild und „Kopieren“.
  * A489 (F-288): Der einzige Baustein in ihnen ist anmeldung.js. Er erkennt Felder für Anmeldung, Kontakt und
- * Kreditkarte, damit sich Apples Fenster dazu von selbst öffnen. E-Sources liest und speichert nichts davon.
+ * Kreditkarte, damit sich Apples Fenster dazu von selbst öffnen.
+ * A491 (Option A): eigener Passwortspeicher (passwoerter.js). Speichern, Freigeben und Einsetzen macht allein diese Hülle; die
+ * Oberfläche kommt aus dem Netz und erfährt nur Seite und Benutzername.
  * A481 (Schritt 5): Jeder Desk hat ein eigenes Fenster und kommt auf seinen Bildschirm zurück (lagen.js).
  */
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, screen, session, shell, webContents } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, safeStorage, screen, session, shell, systemPreferences, webContents } = require('electron');
+const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const lagen = require('./lagen.js');
 const { verbietetEinbetten } = require('./sperre.js');
+const { speicher, herkunft, seiteVon } = require('./passwoerter.js');
 
 app.setName('E-Sources');
 // Nur für die Prüfung im Arbeitsbereich: nachgestellter Server und eigener Speicher. In der gebauten App ohne Wirkung.
@@ -286,16 +290,26 @@ function zeigeFenster(wc, art) {
 /** Was die Hauptseite und ihre eingebetteten Fenster gerade zeigen */
 const gesehen = new WeakMap();
 const lebt = (f) => { try { return !f.isDestroyed() && !f.detached; } catch { return false; } };
-const frames = (wc) => { const m = gesehen.get(wc) ?? new Map(); for (const [k, x] of m) if (!lebt(x.frame)) m.delete(k); return m; };
+const frames = (wc) => { const m = gesehen.get(wc) ?? new Map(); const da = wc.isDestroyed() ? [] : wc.mainFrame.framesInSubtree; for (const [k, x] of m) if (!lebt(x.frame) || !da.includes(x.frame)) m.delete(k); return m; };
 /** Knopf und Kurzbefehl: Cursor ins passende Feld, dann das Fenster. false = auf der Seite ist keins. */
 function setzeEin(wc, art) {
+  if (art === 'passwort') return passwortEin(wc);
+  return feldEin(wc, art, () => zeigeFenster(wc, art));
+}
+/** Eigener Eintrag zu einem Fenster der Seite, sonst Apples „Passwörter“ */
+async function passwortEin(wc) {
+  const alle = [wc.focusedFrame, ...[...frames(wc).values()].filter((x) => x.art === 'passwort').map((x) => x.frame)].filter((f) => f && lebt(f));
+  for (const f of kannFreigeben() ? alle : []) if ((await tresor.fuer(adresse(f)).catch(() => [])).length && [...frames(wc).values()].some((x) => x.frame === f && x.art === 'passwort')) { await bieteAn(wc, f, true); return true; }
+  return feldEin(wc, 'passwort', () => zeigeFenster(wc, 'passwort'));
+}
+function feldEin(wc, art, dann) {
   wc.focus();
   // Steht der Cursor schon in einem Feld, gilt dieses, auch in einem eingebetteten Fenster. Sonst das Fenster, das ein Feld gemeldet hat.
   const passt = [...frames(wc).values()].find((x) => x.art === art)?.frame;
   const ziel = passt ?? wc.mainFrame;
   return new Promise((ok) => {
     const zu = setTimeout(() => fertig(false), 800);
-    const fertig = (da) => { clearTimeout(zu); if (!wc.isDestroyed()) wc.ipc.removeAllListeners('anmeldefeld-bereit'); if (da) zeigeFenster(wc, art); ok(da); };
+    const fertig = (da) => { clearTimeout(zu); if (!wc.isDestroyed()) wc.ipc.removeAllListeners('anmeldefeld-bereit'); if (da) dann(); ok(da); };
     wc.ipc.removeAllListeners('anmeldefeld-bereit');
     wc.ipc.once('anmeldefeld-bereit', (_e, da) => fertig(da === true));
     const fokus = wc.focusedFrame;
@@ -304,7 +318,134 @@ function setzeEin(wc, art) {
 }
 const istArt = (art) => typeof art === 'string' && Object.hasOwn(BEFEHL, art);
 const ausSeite = (e) => !e.sender.isDestroyed() && e.sender.getType() === 'webview' && !!e.senderFrame;
-ipcMain.on('anmeldefeld', (e, art) => { if (ausSeite(e) && istArt(art)) zeigeFenster(e.sender, art); });
+ipcMain.on('anmeldefeld', (e, art) => {
+  if (!ausSeite(e) || !istArt(art)) return;
+  if (art === 'passwort') void bieteAn(e.sender, e.senderFrame, false);
+  else zeigeFenster(e.sender, art);
+});
+
+/* ---------- Eigener Passwortspeicher (A491, F-288 Option A) ---------- */
+const testSchluessel = TEST && require('node:crypto').createHash('sha256').update('nur für die Prüfung').digest();
+const krypto = TEST ? {
+  zu: async (t) => { const c = require('node:crypto').createCipheriv('aes-256-ctr', testSchluessel, Buffer.alloc(16)); return Buffer.concat([c.update(t, 'utf8'), c.final()]); },
+  auf: async (b) => { const c = require('node:crypto').createDecipheriv('aes-256-ctr', testSchluessel, Buffer.alloc(16)); return Buffer.concat([c.update(b), c.final()]).toString('utf8'); },
+  ordner: (o) => fsp.mkdir(o, { recursive: true }),
+} : {
+  zu: async (t) => { if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new Error('Schlüsselbund nicht verfügbar'); return safeStorage.encryptStringAsync(t); },
+  auf: async (b) => (await safeStorage.decryptStringAsync(b)).result,
+  /** Eigener Ordner, von Time Machine ausgenommen („nie in die Sicherungen“). Das Zeichen haftet am Ordner. */
+  ordner: async (o) => {
+    if (fs.existsSync(o)) return;
+    await fsp.mkdir(o, { recursive: true, mode: 0o700 });
+    await new Promise((ok, nein) => { execFile('/usr/bin/tmutil', ['addexclusion', o], (e) => (e ? nein(e) : ok())); }).catch(async (e) => { await fsp.rmdir(o).catch(() => {}); throw e; });
+  },
+};
+const tresor = speicher(path.join(app.getPath('userData'), 'Passwoerter'), krypto);
+const adresse = (frame) => { try { return herkunft(frame.origin, !!TEST); } catch { return null; } };
+
+/** Freigabe mit Touch ID. Für dieselbe Seite gilt sie 2 Minuten: Eine Anmeldung in zwei Schritten fragt nur einmal. */
+const frei = new Map();
+const kannFreigeben = () => (TEST ? !TEST.ohneTouchId : systemPreferences.canPromptTouchID());
+async function freigabe(id, wofuer) {
+  if (Date.now() - (frei.get(id) ?? 0) < 120_000) return true;
+  if (TEST) fs.appendFileSync(path.join(TEST.speicher, 'touchid.txt'), wofuer + '\n');
+  else await systemPreferences.promptTouchID(wofuer);
+  frei.set(id, Date.now());
+  return true;
+}
+/** Setzt den Eintrag ein – nur in Fenster, deren Adresse jetzt noch passt. */
+async function setzeEintrag(wc, frame, id) {
+  try {
+    const e = await tresor.geheim(id);
+    if (!e) return false;
+    await freigabe(id, `sich bei ${seiteVon(e.seite)} anmelden`);
+    if (wc.isDestroyed() || !lebt(frame)) return false;
+    const o = adresse(frame);
+    if (o !== e.seite && !e.auch.includes(o)) return false; // Während der Freigabe hat die Seite gewechselt
+    wc.focus();
+    frame.send('setze-ein', { name: e.name, pw: o === e.seite ? e.pw : '' });
+    return true;
+  } catch { return false; } // abgebrochen
+}
+/**
+ * Klick ins Feld (`knopf` falsch): kleines Menü mit den Einträgen zur Seite. Knopf und Kurzbefehl: bei genau einem Eintrag gleich die
+ * Freigabe. Gibt es keinen oder kein Touch ID (zugeklapptes MacBook), öffnet sich „Passwörter“ von Apple – das fragt notfalls nach
+ * dem Kennwort des Macs. Eine schwächere eigene Freigabe gibt es nicht.
+ */
+async function bieteAn(wc, frame, knopf) {
+  const da = kannFreigeben() ? await tresor.fuer(adresse(frame)).catch(() => []) : [];
+  if (wc.isDestroyed() || !lebt(frame)) return;
+  if (!da.length) return zeigeFenster(wc, 'passwort');
+  if (knopf && da.length === 1) return void setzeEintrag(wc, frame, da[0].id);
+  if (TEST) { fs.appendFileSync(path.join(TEST.speicher, 'menue.txt'), da.map((x) => x.name).join() + '\n'); return void (TEST.waehle && setzeEintrag(wc, frame, da[0].id)); }
+  const f = fensterDer(wc);
+  if (!f) return;
+  Menu.buildFromTemplate([
+    ...da.map((x) => ({ label: x.name || 'Ohne Benutzername', click: () => void setzeEintrag(wc, frame, x.id) })),
+    { type: 'separator' },
+    { label: '„Passwörter“ von Apple …', click: () => setTimeout(() => zeigeFenster(wc, 'passwort'), 150) },
+  ]).popup({ window: f });
+}
+
+/** Nach dem Absenden: erst fragen, wenn die Anmeldung geklappt hat, also kein Passwortfeld mehr zu sehen ist. */
+const offen = new WeakMap(); // je fremder Seite { name, pw, o, auch, art }, nur im Arbeitsspeicher
+const schritt = new WeakMap(); // Name aus dem ersten Schritt
+const melden = (wc, d) => wc.hostWebContents?.send('speicherfrage', { von: wc.id, ...d });
+async function nochAnmeldung(wc) {
+  const alle = wc.mainFrame.framesInSubtree.filter(lebt);
+  const antworten = await Promise.all(alle.map((f) => new Promise((ok) => {
+    const zu = setTimeout(() => ok(false), 500);
+    f.ipc.removeAllListeners('noch-anmeldung');
+    f.ipc.once('noch-anmeldung', (_e, da) => { clearTimeout(zu); ok(da === true); });
+    try { f.send('noch-anmeldung'); } catch { ok(false); }
+  })));
+  return antworten.some(Boolean);
+}
+ipcMain.on('anmeldung-gesendet', async (e, d) => {
+  if (!ausSeite(e) || typeof d?.name !== 'string' || typeof d?.pw !== 'string') return;
+  const wc = e.sender;
+  const o = adresse(e.senderFrame);
+  if (!o) return;
+  if (!d.pw) { schritt.set(wc, { name: d.name, o, zeit: Date.now() }); return; }
+  const vor = schritt.get(wc);
+  const nah = vor && Date.now() - vor.zeit < 5 * 60_000 && (!d.name || d.name === vor.name) ? vor : null;
+  const neu = { name: d.name || nah?.name || '', pw: d.pw, o, auch: nah ? [nah.o] : [] };
+  offen.set(wc, neu);
+  try {
+    neu.art = await tresor.frage(o, neu.name, neu.pw);
+    if (!neu.art) return void (offen.get(wc) === neu && offen.delete(wc));
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 1200));
+      if (wc.isDestroyed() || offen.get(wc) !== neu) return;
+      if (wc.isLoadingMainFrame() || (await nochAnmeldung(wc))) continue;
+      return melden(wc, { art: neu.art, seite: seiteVon(o), name: neu.name });
+    }
+  } catch { /* Schlüsselbund abgelehnt: nichts anbieten, nichts verändern */ }
+  if (offen.get(wc) === neu) offen.delete(wc); // Passwortfeld blieb stehen: vermutlich falsch getippt
+});
+ipcMain.handle('speicher-antwort', async (e, id, was) => {
+  const wc = vonUns(e) && Number.isInteger(id) ? webContents.fromId(id) : null;
+  const d = wc && wc.hostWebContents === e.sender ? offen.get(wc) : null;
+  if (!d) return false;
+  offen.delete(wc);
+  if (was === 'nie') await tresor.nie(d.o);
+  if (was === 'ja') await tresor.sichere(d.o, d.auch, d.name, d.pw);
+  return true;
+});
+ipcMain.handle('passwort-liste', (e) => (vonUns(e) ? tresor.liste() : null));
+ipcMain.handle('passwort-loeschen', async (e, id) => { if (!vonUns(e)) return false; await tresor.loesche(String(id)); return true; });
+ipcMain.handle('passwort-leeren', async (e) => { if (!vonUns(e)) return false; await tresor.leere(); return true; });
+ipcMain.handle('passwort-fragen', async (e, o) => { if (!vonUns(e)) return false; await tresor.dochFragen(String(o)); return true; });
+/** Kopieren nur nach Freigabe; nach 60 Sekunden ist es aus der Zwischenablage weg, falls dort nichts Neues liegt. */
+ipcMain.handle('passwort-kopieren', async (e, id) => {
+  if (!vonUns(e) || !kannFreigeben()) return false;
+  const d = await tresor.geheim(String(id));
+  if (!d) return false;
+  try { await freigabe(String(id), `das Passwort für ${seiteVon(d.seite)} kopieren`); } catch { return false; }
+  clipboard.writeText(d.pw);
+  setTimeout(() => { if (clipboard.readText() === d.pw) clipboard.clear(); }, 60_000);
+  return true;
+});
 ipcMain.on('anmeldung-da', (e, art) => {
   if (!ausSeite(e)) return;
   const m = frames(e.sender);

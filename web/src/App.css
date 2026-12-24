@@ -15128,3 +15128,18 @@ html.guest-gone #root { visibility: hidden; }
 .guestqr__code { background: #fff; padding: 4px; border-radius: 8px; line-height: 0; }
 .guestqr__url { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 @media (max-width: 560px) { .guestqr { grid-template-columns: 1fr; } }
+
+/* A491 (F-288): eigener Passwortspeicher – Frage am Portal und Liste */
+.pwbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; font-size: 13px; color: var(--text); background: rgba(var(--accent-rgb), 0.14); border-bottom: 1px solid rgba(var(--accent-rgb), 0.45); }
+.pwbar p { flex: 1 1 14em; min-width: 0; margin: 0; overflow-wrap: anywhere; hyphens: none; }
+.pwbar__btns { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.pwbar button, .pwdlg__list button, .pwdlg__all button { min-height: 28px; padding: 3px 12px; font: inherit; }
+.pwbar .is-main { font-weight: 700; }
+.pwdlg__body { line-height: 1.5; }
+.pwdlg__body > p { margin: 0 0 12px; }
+.pwdlg__msg:empty { display: none; }
+.pwdlg__list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 2px; max-height: 46vh; overflow: auto; }
+.pwdlg__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px; border-radius: 6px; }
+.pwdlg__list li:nth-child(odd) { background: rgba(var(--tint), 0.06); }
+.pwdlg__who { flex: 1 1 14em; min-width: 0; display: grid; overflow-wrap: anywhere; hyphens: none; }
+.pwdlg__day { font-size: 13px; color: var(--muted); }

@@ -24,6 +24,10 @@ type View = HTMLElement & {
 };
 /** A489: welches Fenster von Apple zum Feld passt – „Passwörter“ (F-288), „Kontakt“ oder „Kreditkarte“ (F-289) */
 export type FillKind = 'passwort' | 'kontakt' | 'karte';
+/** A491 (F-288, Option A): eigener Passwortspeicher – die Oberfläche erfährt nur Seite, Benutzername und Datum */
+export type SaveAsk = { art: 'neu' | 'anders'; seite: string; name: string };
+export type SaveAnswer = 'ja' | 'nein' | 'nie';
+export type PasswordList = { eintraege: { id: string; seite: string; name: string; zeit: number }[]; nie: string[] };
 interface Shell {
   beiNeuemTab?: (f: (d: { von: number; url: string }) => void) => void;
   beiEinbetten?: (f: (d: { von: number; verboten: boolean }) => void) => void;
@@ -31,6 +35,13 @@ interface Shell {
   beiAnmeldung?: (f: (d: { von: number; art: FillKind | '' }) => void) => void;
   einsetzen?: (id: number, art: FillKind) => Promise<boolean>;
   passwoerterOeffnen?: () => Promise<boolean>;
+  beiSpeicherfrage?: (f: (d: SaveAsk & { von: number }) => void) => void;
+  speicherAntwort?: (id: number, was: SaveAnswer) => Promise<boolean>;
+  passwortListe?: () => Promise<PasswordList | null>;
+  passwortLoeschen?: (id: string) => Promise<boolean>;
+  passwortLeeren?: () => Promise<boolean>;
+  passwortFragen?: (seite: string) => Promise<boolean>;
+  passwortKopieren?: (id: string) => Promise<boolean>;
 }
 const shell = (): Shell | undefined => (typeof window === 'undefined' ? undefined : (window as { esApp?: Shell }).esApp);
 
@@ -60,6 +71,8 @@ export interface PageState {
   fault: null | 'load' | 'gone';
   /** A489: Die Seite zeigt ein Anmeldefeld (F-288), ein Kontaktformular oder Kartenfelder (F-289) */
   fill?: FillKind | '';
+  /** A491: Frage „Anmeldung speichern?“ steht aus */
+  save?: SaveAsk;
 }
 export interface Page {
   /** Hülle für das Portal: Seite und, wenn nötig, die Meldung darüber */
@@ -98,6 +111,13 @@ export function whenBarred(f: (url: string) => void): () => void {
   };
 }
 
+const idOf = (p: Page): number => {
+  try {
+    return p.view.getWebContentsId();
+  } catch {
+    return 0; // noch nicht bereit
+  }
+};
 let wired = false;
 /** Entscheidung 11: Links mit neuem Fenster meldet die App; sie werden ein Tab im selben Portal. */
 function wire() {
@@ -115,6 +135,13 @@ function wire() {
     }
   });
   shell()?.beiEinbetten?.(({ von, verboten }) => barred.set(von, verboten));
+  shell()?.beiSpeicherfrage?.(({ von, ...ask }) => {
+    for (const p of pages.values()) {
+      if (idOf(p) !== von) continue;
+      p.state = { ...p.state, save: ask };
+      changed();
+    }
+  });
   shell()?.beiAnmeldung?.(({ von, art }) => {
     for (const p of pages.values()) {
       let id = 0;
@@ -253,6 +280,21 @@ export async function fillField(key: string, kind: FillKind): Promise<boolean> {
     return false;
   }
 }
+/** A491: Kann diese App Passwörter selbst speichern? Ab Fassung 1.5.0. */
+export const keepsPasswords = (): boolean => showsPages() && typeof shell()?.passwortListe === 'function';
+export async function answerSave(key: string, was: SaveAnswer): Promise<boolean> {
+  const p = pages.get(key);
+  if (!p) return false;
+  const ok = (await shell()?.speicherAntwort?.(idOf(p), was).catch(() => false)) ?? false;
+  p.state = { ...p.state, save: undefined };
+  changed();
+  return ok;
+}
+export const listPasswords = async (): Promise<PasswordList | null> => (await shell()?.passwortListe?.().catch(() => null)) ?? null;
+export const deletePassword = async (id: string): Promise<boolean> => (await shell()?.passwortLoeschen?.(id).catch(() => false)) ?? false;
+export const clearPasswords = async (): Promise<boolean> => (await shell()?.passwortLeeren?.().catch(() => false)) ?? false;
+export const askAgain = async (seite: string): Promise<boolean> => (await shell()?.passwortFragen?.(seite).catch(() => false)) ?? false;
+export const copyPassword = async (id: string): Promise<boolean> => (await shell()?.passwortKopieren?.(id).catch(() => false)) ?? false;
 /** Das Programm „Passwörter“ öffnen, zum Beispiel um eine neue Anmeldung einzutragen (K6) */
 export const openPasswords = async (): Promise<boolean> => (await shell()?.passwoerterOeffnen?.().catch(() => false)) ?? false;
 

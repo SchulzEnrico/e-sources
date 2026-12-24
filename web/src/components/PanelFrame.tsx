@@ -26,6 +26,7 @@ import { StackBar, type StackProps, useSwipe } from './StackBar';
 import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
 import * as WP from '../workspace/webPage';
+import { SaveBar } from './Passwords';
 import { WebPage } from './WebPage';
 import { PORTAL_SHOW_TEXT } from '../workspace/terms';
 import { AFTER_WORK_TEXT, GROUP_TEXT } from '../workspace/terms';
@@ -1899,6 +1900,8 @@ export function PanelFrame(p: Props) {
             +
           </button>
         </div>
+        {/* A491 (F-288): „Anmeldung speichern?“ am Ort, unter der Adresszeile dieses Portals */}
+        {page?.save && <SaveBar page={curKey} ask={page.save} say={(t) => t && p.notify(t)} />}
         {/* F-67: Kopf- und Tab-Leiste gehen über die ganze Breite, die Stapel-Leiste beginnt darunter. */}
         <div className="win__row">
         <div className="win__main">

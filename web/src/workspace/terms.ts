@@ -658,7 +658,7 @@ export const WEB_PAGE_TEXT = {
   inspect: 'Entwicklerwerkzeuge öffnen',
   /** A489 (F-288) */
   password: 'Passwort einsetzen …',
-  passwordTitle: 'Passwort einsetzen: öffnet „Passwörter“ von Apple am Anmeldefeld (⌘⇧L)',
+  passwordTitle: 'Passwort einsetzen: gespeicherte Anmeldung mit Touch ID, sonst „Passwörter“ von Apple (⌘⇧L)',
   passwordNone: 'Auf dieser Seite ist kein Anmeldefeld zu sehen.',
   contact: 'Kontaktdaten einsetzen …',
   contactTitle: 'Kontaktdaten einsetzen: öffnet „Kontakt“ von Apple am Feld (⌘⇧E)',
@@ -669,6 +669,42 @@ export const WEB_PAGE_TEXT = {
   passwords: 'Passwörter öffnen',
   passwordsHint: 'Das Programm „Passwörter“ von Apple, zum Beispiel für eine neue Anmeldung',
   passwordsFailed: '„Passwörter“ lässt sich nicht öffnen.',
+};
+
+/** A491 (F-288, Option A): eigener Passwortspeicher der Desktop-App. */
+export const PASSWORD_TEXT = {
+  menu: 'Gespeicherte Passwörter …',
+  menuHint: 'Anmeldungen, die E-Sources auf diesem Mac verschlüsselt aufbewahrt: ansehen, kopieren, löschen',
+  bar: 'Anmeldung speichern',
+  ask: (s: string) => `Anmeldung für ${s} speichern?`,
+  askNew: (s: string) => `Neues Passwort für ${s} übernehmen?`,
+  save: 'Speichern',
+  update: 'Übernehmen',
+  later: 'Nicht jetzt',
+  never: 'Nie für diese Seite',
+  saved: (s: string) => `Anmeldung für ${s} gespeichert.`,
+  neverDone: (s: string) => `Für ${s} wird nicht mehr gefragt.`,
+  failed: 'Das hat nicht geklappt. Es wurde nichts verändert.',
+  title: 'Gespeicherte Passwörter',
+  close: 'Schließen (Esc)',
+  intro: 'Verschlüsselt und nur auf diesem Mac, nie im Abgleich und nie in einer Sicherung. Geht der Mac kaputt, sind sie weg. Wichtige Passwörter gehören zusätzlich in „Passwörter“ von Apple.',
+  none: 'Noch nichts gespeichert. Melde dich in einem Portal auf einer Seite an, dann fragt E-Sources.',
+  locked: 'Der Schlüsselbund hat den Zugriff nicht erlaubt. Beende E-Sources, öffne es neu und wähle in der Abfrage des Macs „Immer erlauben“.',
+  noName: 'ohne Benutzernamen',
+  copy: 'Kopieren',
+  copyLabel: (s: string, n: string) => `Passwort für ${s}${n ? `, ${n}` : ''} kopieren`,
+  copied: 'Kopiert. Nach 60 Sekunden ist es aus der Zwischenablage weg.',
+  copyFailed: 'Nicht kopiert. Dafür braucht es Touch ID.',
+  remove: 'Löschen',
+  sure: 'Wirklich löschen?',
+  deleteLabel: (s: string, n: string, sure: boolean) => `${sure ? 'Wirklich löschen' : 'Löschen'}: ${s}${n ? `, ${n}` : ''}`,
+  deleted: (s: string) => `Anmeldung für ${s} gelöscht.`,
+  neverHead: 'Hier wird nicht gefragt',
+  askAgain: 'Wieder fragen',
+  askAgainDone: 'E-Sources fragt dort wieder.',
+  all: 'Alle löschen',
+  allSure: 'Wirklich alle löschen?',
+  allDeleted: 'Alles gelöscht.',
 };
 
 /** F-189: Web-Suche und Links aus dem Web. */

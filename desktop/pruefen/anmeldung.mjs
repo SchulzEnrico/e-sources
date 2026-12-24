@@ -32,8 +32,8 @@ const FORM = {
   gmx: '<div><h1>Willkommen!</h1><p>Mit Account anmelden</p><form><label for="n">E-Mail</label><input id="n" name="x"><button>Weiter</button></form><p>Oder neuen Account anlegen</p></div>',
   miro: '<main><h1>Bei Miro anmelden</h1><form><label for="n">E-Mail-Adresse</label><input id="n" type="email" name="email"><button>Mit E-Mail-Adresse fortfahren</button></form></main>',
   brief: '<main><h1>Neuigkeiten</h1><form><p>Newsletter: jetzt anmelden</p><input id="n" type="email" name="email"><button>Anmelden</button></form></main>',
-  rahmen: '<h1>Shop</h1><iframe id="r" src="/innen" style="width:500px;height:200px;border:0"></iframe>',
-  innen: '<form><label>Benutzername <input id="n" name="user"></label><label>Passwort <input id="p" type="password"></label></form>',
+  rahmen: '<h1>Shop</h1><iframe id="r" src="@@/innen" style="width:500px;height:200px;border:0"></iframe>',
+  innen: '<form><label>Benutzername <input id="n" name="user" style="position:absolute;left:0;top:0;width:200px;height:30px"></label><br><br><label>Passwort <input id="p" type="password"></label></form>',
   neu: '<form><input id="n" type="email" name="email"><input id="p" type="password" autocomplete="new-password"><input id="p2" type="password" autocomplete="new-password"></form>',
   suche: '<form><input id="n" type="search" name="user"><input id="q" name="q" placeholder="Jobtitel, Kompetenz oder Firmenname"></form><input id="m" type="email" name="newsletter">',
   kontakt: '<form><label>Vorname <input id="n"></label><label>Nachname <input id="m"></label><label>Straße <input id="a" name="strasse"></label><label>PLZ <input id="z" name="plz"></label><label>IBAN <input id="i" name="iban"></label></form>',
@@ -46,7 +46,7 @@ const FORM = {
 const fremd = createServer((q, a) => {
   const name = new URL(q.url, 'http://x').pathname.slice(1);
   a.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-  a.end(`<title>Seite ${name}</title><body style="font:20px sans-serif">${FORM[name] ?? ''}`);
+  a.end(`<title>Seite ${name}</title><body style="font:20px sans-serif">${(FORM[name] ?? '').replace('@@', `http://localhost:${q.socket.localPort}`)}`);
 });
 fremd.on('connection', (s) => { offen.add(s); s.on('close', () => offen.delete(s)); });
 const hoere = (s, p = 0) => new Promise((r) => s.listen(p, '127.0.0.1', () => r(s.address().port)));
@@ -108,7 +108,7 @@ pruefe('Laden allein öffnet nichts', auf() === 0);
 pruefe('Schlüssel steht am Portal', await bis(schluessel, 3000));
 await s.bild('anmeldung-1.png');
 pruefe('Klick ins Feld Benutzername öffnet das Fenster', (await klickIn(z, 'n')) === 1);
-pruefe('zweiter Klick ins selbe Feld nicht', (await klickIn(z, 'n')) === 0);
+pruefe('zweiter Klick ins leere Feld öffnet wieder', (await klickIn(z, 'n')) === 1);
 pruefe('Passwortfeld, noch leer: öffnet', (await klickIn(z, 'p')) === 1);
 pruefe('Suchfeld daneben nie', (await klickIn(z, 'q')) === 0);
 { const v = auf(); await z.js(`document.getElementById('n').click()`); await warte(300); pruefe('Klick durch die Seite selbst zählt nicht', auf() === v); }
@@ -126,8 +126,8 @@ for (const [n, was] of [['gmx', 'GMX'], ['miro', 'Miro']]) { z = await seite(n);
 z = await seite('brief');
 pruefe('Newsletter mit „Anmelden“: nichts', (await klickIn(z, 'n')) === 0 && !(await schluessel()));
 z = await seite('rahmen');
-await bis(() => z.js(`!!document.getElementById('r').contentDocument?.getElementById('n')`)); await warte(500);
-{ const v = auf(); const [x, y] = JSON.parse(await z.js(`(() => { const r = document.getElementById('r').getBoundingClientRect(), d = document.getElementById('r').contentDocument.getElementById('n').getBoundingClientRect(); return JSON.stringify([r.left + d.left + 10, r.top + d.top + 8]); })()`)); await z.klick(x, y); await warte(350); pruefe('Anmeldung im eingebetteten Fenster: öffnet, Schlüssel da', auf() === v + 1 && (await schluessel()), String(auf() - v)); }
+await bis(schluessel, 4000); // fremde Adresse im Rahmen, wie bei Anmelde- und Zahlungsdiensten
+{ const v = auf(); const [x, y] = JSON.parse(await z.js(`(() => { const r = document.getElementById('r').getBoundingClientRect(); return JSON.stringify([r.left + 60, r.top + 15]); })()`)); await z.klick(x, y); await warte(500); pruefe('Anmeldung im eingebetteten Fenster: öffnet, Schlüssel da', auf() === v + 1 && (await schluessel()), String(auf() - v)); }
 { const v = auf(); await s.js(`${Q('.win__key')}.click(); 1`); pruefe('Schlüssel findet das Feld im eingebetteten Fenster', await bis(() => auf() === v + 1, 3000)); }
 { /* Enrico 24.12. 09:16: Seite nach einer Web-Suche nicht mehr anklickbar */
   z = await seite('eins');

@@ -29,13 +29,12 @@ describe('A489 Passwörter von Apple', () => {
     inApp({ passwoerterOeffnen: async () => { throw new Error('x'); } });
     expect(await openPasswords()).toBe(false);
   });
-  it('der Baustein in fremden Seiten schickt nur Meldungen zur Art des Feldes, nie Inhalt oder Adresse', () => {
+  it('der Baustein in fremden Seiten schickt nur Meldungen zur Art des Feldes; Name und Passwort allein beim Absenden und nur an die Hülle (A491)', () => {
     const code = seite.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect([...code.matchAll(/ipcRenderer\.send\(([^;]*)\);/g)].map((m) => m[1])).toEqual(["'anmeldung-da', (gemeldet = da)", "'anmeldefeld', 'passwort'", "'anmeldefeld', art", "'anmeldefeld-bereit', !!el"]);
-    expect(code).not.toMatch(/exposeInMainWorld|location|cookie|localStorage|\.value\s*=[^=]/);
+    expect([...code.matchAll(/ipcRenderer\.send\(([^;]*)\);/g)].map((m) => m[1])).toEqual(["'anmeldung-da', (gemeldet = da)", "'anmeldefeld', 'passwort'", "'anmeldefeld', art", "'anmeldefeld-bereit', !!el), 120", "'anmeldung-gesendet', { name: name.slice(0, 200), pw: pw ? pw.value.slice(0, 1000) : '' }", "'noch-anmeldung', pwFelder().length > 0)"]);
+    expect(code).not.toMatch(/exposeInMainWorld|location|cookie|localStorage/);
   });
-  it('die Hülle speichert und liest kein Passwort, Aufrufe nur von E-Sources und nur für die eigene Seite', () => {
-    expect(main).not.toMatch(/safeStorage/);
+  it('Aufrufe nur von E-Sources und nur für die eigene Seite', () => {
     const block = main.slice(main.indexOf("ipcMain.handle('einsetzen'"), main.indexOf("ipcMain.handle('passwoerter-oeffnen'"));
     expect(block).toContain('vonUns(e)');
     expect(block).toContain('wc.hostWebContents === e.sender');

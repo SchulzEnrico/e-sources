@@ -1,8 +1,10 @@
 /**
  * A489 (F-288, F-289, Doc „A489 – Passwörter speichern“, Option D): der einzige eigene Baustein in fremden Seiten.
  * Er erkennt Felder zum Anmelden, für Kontaktdaten und für Kreditkarten und meldet der App zwei Dinge: „hier gibt es eins“ und „es wurde eins
- * angeklickt“. Gelesen wird nur die Art des Feldes und ob es leer ist. Kein Inhalt und keine Adresse verlassen die Seite;
- * ausfüllen tun Apples Fenster „Passwörter“, „Kontakt“ und „Kreditkarte“. Läuft abgeschirmt von der Seite (contextIsolation, sandbox) auch in eingebetteten Fenstern (A490), jedes für sich.
+ * angeklickt“. Dabei wird nur die Art des Feldes gelesen und ob es leer ist; ausfüllen tun Apples Fenster „Passwörter“, „Kontakt“
+ * und „Kreditkarte“.
+ * A491 (Option A): Beim Absenden einer Anmeldung gehen Benutzername und Passwort an die App – nur an sie, nicht an die Oberfläche
+ * von E-Sources – für die Frage „Speichern?“. Eingesetzt wird nur, was die App nach der Freigabe schickt. Karten und Kontakte nie. Läuft abgeschirmt von der Seite (contextIsolation, sandbox) auch in eingebetteten Fenstern (A490), jedes für sich.
  */
 const { ipcRenderer } = require('electron');
 
@@ -38,8 +40,9 @@ function ersterSchritt(el, kreis) {
   const felder = [...kreis.querySelectorAll('input')].filter((x) => ['text', 'email', 'tel'].includes(x.type) && zuSehen(x));
   if (felder.length !== 1) return false;
   let um = el.form ?? el;
-  for (let i = 0; i < 5 && um && um !== document.body; i++) {
+  for (let i = 0; i < 5 && um && um !== document.documentElement; i++) {
     const text = um.innerText ?? '';
+    if (um === document.body && text.length > 600) break; // eine große Seite hat „Anmelden“ auch nur im Menü
     if (ANDERES.test(text)) return false;
     if (ANMELDEN.test(text)) return true;
     if (text.length > 600) break;
@@ -95,10 +98,17 @@ const schon = new WeakSet();
 const getippt = new WeakSet();
 let letztes = null;
 let stumm = false;
+let zurueck = 0;
+let wartet = 0; // 1 = Fenster angefordert, 2 = es ist offen (die Seite hat den Fokus verloren)
+addEventListener('blur', (e) => { if (e.target === window && wartet === 1) wartet = 2; }, true);
+addEventListener('focus', (e) => { if (e.target === window && wartet === 2) { zurueck = Date.now(); wartet = 0; } }, true);
 addEventListener('click', (e) => {
   const el = e.composedPath()[0];
-  if (!e.isTrusted || !(el instanceof HTMLInputElement) || el.value || schon.has(el)) return;
-  if (anmeldefeld(el)) { schon.add(el); ipcRenderer.send('anmeldefeld', 'passwort'); return; }
+  if (!e.isTrusted || !(el instanceof HTMLInputElement) || el.value) return;
+  // A491 (Enrico 24.12. 09:40 „geht jetzt nicht wieder automatisch“): jeder Klick in ein leeres Feld öffnet wieder. Nur der Klick,
+  // der das Fenster gerade geschlossen hat, zählt nicht.
+  if (anmeldefeld(el)) { if (Date.now() - zurueck > 600) { wartet = 1; ipcRenderer.send('anmeldefeld', 'passwort'); } return; }
+  if (schon.has(el)) return;
   const art = kartenfeld(el) ? 'karte' : kontaktfeld(el) ? 'kontakt' : '';
   if (stumm || !art) return;
   // F-289: Blieb das letzte Fenster ungenutzt (Feld leer oder von Hand getippt), stört es auf dieser Seite nicht weiter.
@@ -114,6 +124,48 @@ ipcRenderer.on('anmeldefeld-fokus', (_e, art) => {
   const a = document.activeElement;
   const drin = a instanceof HTMLInputElement || a instanceof HTMLIFrameElement;
   const el = drin ? a : erstes(art);
-  if (el && !drin) { el.focus(); schon.add(el); }
-  ipcRenderer.send('anmeldefeld-bereit', !!el);
+  // Auch ein schon gewähltes Feld neu anwählen: Nur so kennt macOS seine Stelle, sonst liegt Apples Fenster daneben (Enrico 09:42)
+  if (el) { el.blur(); el.focus(); schon.add(el); }
+  setTimeout(() => ipcRenderer.send('anmeldefeld-bereit', !!el), 120);
+});
+
+/* ---------- A491: Speichern und Einsetzen ---------- */
+const kreisVon = (el) => el.form ?? document;
+const nameZu = (pw) => {
+  const kreis = kreisVon(pw);
+  const alle = [...kreis.querySelectorAll('input')];
+  const davor = alle.slice(0, alle.indexOf(pw)).filter((x) => ['text', 'email', 'tel'].includes(x.type) && x.value);
+  // Im zweiten Schritt steht der Name oft nur noch in einem versteckten Feld
+  return (alle.find((x) => /\busername\b/.test(vorgabe(x)) && x.value) ?? davor.filter(zuSehen).at(-1) ?? davor.at(-1))?.value.trim() ?? '';
+};
+const pwFelder = () => [...document.querySelectorAll('input[type=password]')].filter(anmeldefeld);
+let zuletzt = '';
+/** Beim Absenden: Passwort samt Name, im ersten Schritt nur der Name. */
+function abgesendet() {
+  const pw = pwFelder().find((x) => x.value);
+  const name = pw ? nameZu(pw) : [...document.querySelectorAll('input')].find((x) => x.type !== 'password' && x.value && anmeldefeld(x))?.value.trim() ?? '';
+  const was = JSON.stringify([name, pw?.value ?? '']);
+  if ((!pw && !name) || was === zuletzt) return;
+  zuletzt = was;
+  ipcRenderer.send('anmeldung-gesendet', { name: name.slice(0, 200), pw: pw ? pw.value.slice(0, 1000) : '' });
+}
+addEventListener('submit', (e) => { if (e.isTrusted) abgesendet(); }, true);
+addEventListener('keydown', (e) => { if (e.isTrusted && e.key === 'Enter' && e.composedPath()[0] instanceof HTMLInputElement && anmeldefeld(e.composedPath()[0])) abgesendet(); }, true);
+// Viele Seiten melden ohne Formular an: ein Klick auf einen Knopf, während ein Anmeldefeld gefüllt ist
+addEventListener('click', (e) => { if (e.isTrusted && e.composedPath().some((x) => x instanceof HTMLElement && x.matches('button, input[type=submit], [role=button], a'))) abgesendet(); }, true);
+ipcRenderer.on('noch-anmeldung', () => ipcRenderer.send('noch-anmeldung', pwFelder().length > 0));
+
+const setzer = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+function fuelle(el, wert) {
+  el.focus();
+  setzer.call(el, wert);
+  el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText' }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+ipcRenderer.on('setze-ein', (_e, { name, pw }) => {
+  const feld = pwFelder()[0];
+  const alle = feld ? [...kreisVon(feld).querySelectorAll('input')] : [...document.querySelectorAll('input')];
+  const nameFeld = alle.filter((x) => x.type !== 'password' && anmeldefeld(x)).at(feld ? -1 : 0);
+  if (nameFeld && name) fuelle(nameFeld, name);
+  if (feld && pw) fuelle(feld, pw);
 });

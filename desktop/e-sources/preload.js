@@ -4,7 +4,7 @@
  * A480: tägliche Sicherung (`sicherung…`). Ordner und Dateinamen bestimmt allein die Hülle.
  * A481: Desk im eigenen Fenster (`deskZeigen`), „diese Seite verbietet das Einbetten“ (`beiEinbetten`).
  * A489: „Passwörter“, „Kontakt“ und „Kreditkarte“ von Apple (`beiAnmeldung`, `einsetzen`, `passwoerterOeffnen`). Eingesetztes kommt hier nie vorbei.
- * Gilt allein für die eigenen Seiten; fremde Seiten bekommen nur `anmeldung.js`, in iframes gar nichts (nodeIntegrationInSubFrames aus).
+ * Gilt allein für die eigenen Seiten; fremde Seiten bekommen nur `anmeldung.js` (nodeIntegrationInSubFrames aus).
  */
 const { contextBridge, ipcRenderer } = require('electron');
 

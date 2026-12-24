@@ -50,3 +50,16 @@ describe('A489 Passwörter von Apple', () => {
     expect(WEB_PAGE_TEXT.cardTitle).toContain('⌘⇧B');
   });
 });
+
+/** A490 (Enrico 24.12. 09:16): fremde Seiten waren nach einer Web-Suche oder einem abgebrochenen Ziehen für die Maus gesperrt. */
+describe('A490 Seiten bleiben anklickbar', () => {
+  const app = read('src/App.tsx');
+  it('Fokus in einer fremden Seite heißt nicht „E-Sources ist im Hintergrund“', () => {
+    expect(app).toContain('searched.current && !document.hasFocus() && !isSeat(document.activeElement)');
+  });
+  it('eine Mausbewegung ohne Taste beendet jedes hängende Ziehen', () => {
+    const at = app.indexOf('const idle = (e: PointerEvent)');
+    const block = app.slice(at, app.indexOf('let stuck = 0', at));
+    for (const must of ['e.buttons', 'setLinkDrag(false)', 'setAway(false)', "classList.remove('gesture')"]) expect(block).toContain(must);
+  });
+});

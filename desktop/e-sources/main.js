@@ -144,7 +144,8 @@ app.on('web-contents-created', (_e, wc) => {
 
   wc.on('will-attach-webview', (ev, prefs, p) => {
     delete prefs.preload; // was die Seite mitgibt, zählt nie
-    Object.assign(prefs, { preload: ANMELDUNG, nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false });
+    // A490: Der Baustein läuft auch in eingebetteten Fenstern (Anmeldung, Zahlungsdienst). Node bekommt dort niemand (sandbox).
+    Object.assign(prefs, { preload: ANMELDUNG, nodeIntegration: false, nodeIntegrationInSubFrames: true, contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false });
     if (!eigen(wc.getURL()) || p.partition !== SEITEN || !webseite(p.src)) ev.preventDefault();
   });
 
@@ -282,21 +283,36 @@ function zeigeFenster(wc, art) {
     if (!fertig && !TEST && !f.isDestroyed() && !wc.isDestroyed() && f.isFocused()) sende(art);
   }, NOCHMAL);
 }
+/** Was die Hauptseite und ihre eingebetteten Fenster gerade zeigen */
+const gesehen = new WeakMap();
+const lebt = (f) => { try { return !f.isDestroyed() && !f.detached; } catch { return false; } };
+const frames = (wc) => { const m = gesehen.get(wc) ?? new Map(); for (const [k, x] of m) if (!lebt(x.frame)) m.delete(k); return m; };
 /** Knopf und Kurzbefehl: Cursor ins passende Feld, dann das Fenster. false = auf der Seite ist keins. */
 function setzeEin(wc, art) {
   wc.focus();
+  // Steht der Cursor schon in einem Feld, gilt dieses, auch in einem eingebetteten Fenster. Sonst das Fenster, das ein Feld gemeldet hat.
+  const passt = [...frames(wc).values()].find((x) => x.art === art)?.frame;
+  const ziel = passt ?? wc.mainFrame;
   return new Promise((ok) => {
     const zu = setTimeout(() => fertig(false), 800);
-    const fertig = (da) => { clearTimeout(zu); wc.ipc.removeAllListeners('anmeldefeld-bereit'); if (da) zeigeFenster(wc, art); ok(da); };
+    const fertig = (da) => { clearTimeout(zu); if (!wc.isDestroyed()) wc.ipc.removeAllListeners('anmeldefeld-bereit'); if (da) zeigeFenster(wc, art); ok(da); };
     wc.ipc.removeAllListeners('anmeldefeld-bereit');
     wc.ipc.once('anmeldefeld-bereit', (_e, da) => fertig(da === true));
-    wc.send('anmeldefeld-fokus', art);
+    const fokus = wc.focusedFrame;
+    (fokus && fokus !== wc.mainFrame && lebt(fokus) ? fokus : ziel).send('anmeldefeld-fokus', art);
   });
 }
 const istArt = (art) => typeof art === 'string' && Object.hasOwn(BEFEHL, art);
-const ausSeite = (e) => !e.sender.isDestroyed() && e.sender.getType() === 'webview' && e.senderFrame?.parent === null;
+const ausSeite = (e) => !e.sender.isDestroyed() && e.sender.getType() === 'webview' && !!e.senderFrame;
 ipcMain.on('anmeldefeld', (e, art) => { if (ausSeite(e) && istArt(art)) zeigeFenster(e.sender, art); });
-ipcMain.on('anmeldung-da', (e, art) => { if (ausSeite(e)) e.sender.hostWebContents?.send('anmeldung', { von: e.sender.id, art: istArt(art) ? art : '' }); });
+ipcMain.on('anmeldung-da', (e, art) => {
+  if (!ausSeite(e)) return;
+  const m = frames(e.sender);
+  m.set(`${e.senderFrame.processId}/${e.senderFrame.routingId}`, { frame: e.senderFrame, art: istArt(art) ? art : '' });
+  gesehen.set(e.sender, m);
+  const da = [...m.values()].map((x) => x.art);
+  e.sender.hostWebContents?.send('anmeldung', { von: e.sender.id, art: ['passwort', 'karte', 'kontakt'].find((x) => da.includes(x)) ?? '' });
+});
 ipcMain.handle('einsetzen', (e, id, art) => {
   const wc = vonUns(e) && Number.isInteger(id) && istArt(art) ? webContents.fromId(id) : null;
   return wc && wc.getType() === 'webview' && wc.hostWebContents === e.sender ? setzeEin(wc, art) : false;

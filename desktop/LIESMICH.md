@@ -28,6 +28,8 @@ Die App löst den Befehl `_handleInsertFromPasswordsCommand:` aus, denselben wie
 
 Die Befehle für „Kontakt …“ und „Kreditkarte …“ waren nirgends veröffentlicht. Die Startdatei liest sie beim Bauen mit `osascript` aus macOS ab und legt sie als `befehle.json` in die App, eine Kopie liegt in `protokoll/`. Fehlt die Datei, gelten die vermuteten Namen in `main.js`.
 
+Ab A490 (Fassung 1.4.1) läuft `anmeldung.js` auch in eingebetteten Fenstern (`nodeIntegrationInSubFrames`, trotzdem ohne Node, weil `sandbox` an bleibt). Welches Fenster ein Feld gemeldet hat, merkt sich `gesehen` in `main.js`.
+
 ## Schritt 5: mehrere Monitore (A481)
 
 `fenster.json` im Speicher der App: `anordnungen` (je Kombination der Bildschirme die Lage je Desk, höchstens zwölf) und `offen` (Desks beim Beenden). Gesucht wird zuerst die gleiche Anordnung, dann die ähnlichste, in der der Bildschirm des Desks da ist. Während die Bildschirme wechseln (`umbau`), merkt die App nichts: Was macOS dabei verschiebt, ist keine Wahl von Enrico. Beim Anlegen begrenzt macOS die Größe auf den Hauptbildschirm, darum setzt `zeigeDesk` sie danach noch einmal (A482). Alle Desk-Fenster öffnet die Hülle selbst; `window.open` fände nach einem Neustart die Fenster nicht wieder und legte doppelte an.

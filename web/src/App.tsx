@@ -3578,8 +3578,26 @@ function DeskApp(props: DeskProps) {
       if (e.relatedTarget === null && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight)) setLinkDrag(false);
     };
     const drop = () => window.setTimeout(() => setLinkDrag(false));
-    const blur = () => window.setTimeout(() => setAway(searched.current && !document.hasFocus()), 50);
+    // A490 (Enrico 24.12. 09:16 „Er bleibt meist im Modus für den Esources Mauszeiger. Und dann kann ich nichts anklicken“): Liegt
+    // der Fokus in einer fremden Seite der App, meldet das Fenster ebenfalls „kein Fokus“. Im Hintergrund ist es deshalb nicht.
+    const behind = () => searched.current && !document.hasFocus() && !isSeat(document.activeElement);
+    const blur = () => window.setTimeout(() => setAway(behind()), 50);
     const focus = () => setAway(false);
+    // Bewegt sich die Maus ohne gedrückte Taste, zieht niemand etwas: Seiten wieder anklickbar machen. Beim Ziehen meldet der
+    // Browser keine Mausbewegung. Ein Link, der aus einer Seite kommt oder daneben losgelassen wird, beendet sich sonst nie.
+    const idle = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.buttons) return;
+      setLinkDrag(false);
+      setAway(false);
+      // ebenso ein Ziehen, dessen Loslassen verloren ging (anderes Fenster, Hinweis des Systems)
+      if (!document.body.classList.contains('gesture')) return void (stuck = 0);
+      if (++stuck < 3) return;
+      stuck = 0;
+      (e.target ?? window).dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: e.pointerId, pointerType: 'mouse', clientX: e.clientX, clientY: e.clientY }));
+      document.body.classList.remove('gesture');
+    };
+    let stuck = 0;
+    const out = () => setAway(behind());
     window.addEventListener('dragstart', start, true);
     window.addEventListener('dragend', end, true);
     window.addEventListener('dragenter', enter, true);
@@ -3587,7 +3605,11 @@ function DeskApp(props: DeskProps) {
     window.addEventListener('drop', drop, true);
     window.addEventListener('blur', blur);
     window.addEventListener('focus', focus);
+    window.addEventListener('pointermove', idle, true);
+    document.documentElement.addEventListener('pointerleave', out);
     return () => {
+      window.removeEventListener('pointermove', idle, true);
+      document.documentElement.removeEventListener('pointerleave', out);
       window.removeEventListener('dragstart', start, true);
       window.removeEventListener('dragend', end, true);
       window.removeEventListener('dragenter', enter, true);

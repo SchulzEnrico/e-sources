@@ -2,7 +2,7 @@
  * A489 (F-288, F-289, Doc „A489 – Passwörter speichern“, Option D): der einzige eigene Baustein in fremden Seiten.
  * Er erkennt Felder zum Anmelden, für Kontaktdaten und für Kreditkarten und meldet der App zwei Dinge: „hier gibt es eins“ und „es wurde eins
  * angeklickt“. Gelesen wird nur die Art des Feldes und ob es leer ist. Kein Inhalt und keine Adresse verlassen die Seite;
- * ausfüllen tun Apples Fenster „Passwörter“, „Kontakt“ und „Kreditkarte“. Läuft abgeschirmt von der Seite (contextIsolation, sandbox) und nur in der Hauptseite, nicht in iframes.
+ * ausfüllen tun Apples Fenster „Passwörter“, „Kontakt“ und „Kreditkarte“. Läuft abgeschirmt von der Seite (contextIsolation, sandbox) auch in eingebetteten Fenstern (A490), jedes für sich.
  */
 const { ipcRenderer } = require('electron');
 
@@ -25,7 +25,27 @@ function anmeldefeld(el) {
   if (el.getAttribute('role') === 'searchbox' || el.inputMode === 'search' || SUCHE.test(worte)) return false;
   if (alle.length > 1 || alle.some((p) => /new-password/.test(vorgabe(p)))) return false;
   if (/\busername\b/.test(v)) return true;
-  return alle.length === 1 && (el.type === 'email' || /\bemail\b/.test(v) || NAME.test(worte));
+  if (!(el.type === 'email' || /\bemail\b/.test(v) || NAME.test(worte))) return false;
+  return alle.length === 1 || (alle.length === 0 && ersterSchritt(el, kreis));
+}
+/**
+ * A490 (Enrico 24.12. 09:11 Miro, 09:17 GMX): Viele Seiten fragen zuerst nur die E-Mail ab, das Passwort kommt auf der nächsten.
+ * Ein einzelnes Feld zählt, wenn rundherum vom Anmelden die Rede ist – aber nicht beim Newsletter, Job-Alarm oder Registrieren.
+ */
+const ANMELDEN = /anmeld|einlogg|log.?in\b|sign.?in\b|willkommen zurück|welcome back/i;
+const ANDERES = /newsletter|abonn|subscribe|benachrichtig|job.?(alert|alarm|agent|mail)|per e-?mail erhalten|passwort vergessen\?? zurück/i;
+function ersterSchritt(el, kreis) {
+  const felder = [...kreis.querySelectorAll('input')].filter((x) => ['text', 'email', 'tel'].includes(x.type) && zuSehen(x));
+  if (felder.length !== 1) return false;
+  let um = el.form ?? el;
+  for (let i = 0; i < 5 && um && um !== document.body; i++) {
+    const text = um.innerText ?? '';
+    if (ANDERES.test(text)) return false;
+    if (ANMELDEN.test(text)) return true;
+    if (text.length > 600) break;
+    um = um.parentElement;
+  }
+  return ANMELDEN.test(document.title);
 }
 
 const KONTAKT = /\b(name|given-name|family-name|email|tel|tel-national|street-address|address-line[1-3]|address-level[12]|postal-code|country-name|organization)\b/;

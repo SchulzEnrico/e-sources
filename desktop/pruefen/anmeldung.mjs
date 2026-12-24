@@ -29,6 +29,11 @@ const offen = new Set();
 const FORM = {
   eins: '<form><label for="n">Benutzername / E-Mail-Adresse</label><input id="n" name="x1"><label for="p">Passwort</label><input id="p" type="password"></form><input id="q" name="suche" placeholder="Suchen">',
   stufe: '<form><input id="n" type="email" autocomplete="username webauthn"></form>',
+  gmx: '<div><h1>Willkommen!</h1><p>Mit Account anmelden</p><form><label for="n">E-Mail</label><input id="n" name="x"><button>Weiter</button></form><p>Oder neuen Account anlegen</p></div>',
+  miro: '<main><h1>Bei Miro anmelden</h1><form><label for="n">E-Mail-Adresse</label><input id="n" type="email" name="email"><button>Mit E-Mail-Adresse fortfahren</button></form></main>',
+  brief: '<main><h1>Neuigkeiten</h1><form><p>Newsletter: jetzt anmelden</p><input id="n" type="email" name="email"><button>Anmelden</button></form></main>',
+  rahmen: '<h1>Shop</h1><iframe id="r" src="/innen" style="width:500px;height:200px;border:0"></iframe>',
+  innen: '<form><label>Benutzername <input id="n" name="user"></label><label>Passwort <input id="p" type="password"></label></form>',
   neu: '<form><input id="n" type="email" name="email"><input id="p" type="password" autocomplete="new-password"><input id="p2" type="password" autocomplete="new-password"></form>',
   suche: '<form><input id="n" type="search" name="user"><input id="q" name="q" placeholder="Jobtitel, Kompetenz oder Firmenname"></form><input id="m" type="email" name="newsletter">',
   kontakt: '<form><label>Vorname <input id="n"></label><label>Nachname <input id="m"></label><label>Straße <input id="a" name="strasse"></label><label>PLZ <input id="z" name="plz"></label><label>IBAN <input id="i" name="iban"></label></form>',
@@ -117,6 +122,30 @@ pruefe('Schlüssel setzt den Cursor ins erste leere Feld', (await z.js('document
 
 z = await seite('stufe');
 pruefe('Benutzername allein auf der ersten Seite: öffnet', (await klickIn(z, 'n')) === 1);
+for (const [n, was] of [['gmx', 'GMX'], ['miro', 'Miro']]) { z = await seite(n); pruefe(`nur E-Mail auf der ersten Seite wie bei ${was}: öffnet, Schlüssel da`, (await klickIn(z, 'n')) === 1 && (await schluessel())); }
+z = await seite('brief');
+pruefe('Newsletter mit „Anmelden“: nichts', (await klickIn(z, 'n')) === 0 && !(await schluessel()));
+z = await seite('rahmen');
+await bis(() => z.js(`!!document.getElementById('r').contentDocument?.getElementById('n')`)); await warte(500);
+{ const v = auf(); const [x, y] = JSON.parse(await z.js(`(() => { const r = document.getElementById('r').getBoundingClientRect(), d = document.getElementById('r').contentDocument.getElementById('n').getBoundingClientRect(); return JSON.stringify([r.left + d.left + 10, r.top + d.top + 8]); })()`)); await z.klick(x, y); await warte(350); pruefe('Anmeldung im eingebetteten Fenster: öffnet, Schlüssel da', auf() === v + 1 && (await schluessel()), String(auf() - v)); }
+{ const v = auf(); await s.js(`${Q('.win__key')}.click(); 1`); pruefe('Schlüssel findet das Feld im eingebetteten Fenster', await bis(() => auf() === v + 1, 3000)); }
+{ /* Enrico 24.12. 09:16: Seite nach einer Web-Suche nicht mehr anklickbar */
+  z = await seite('eins');
+  await s.js(`window.open = () => null; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true, bubbles: true })); 1`); await warte(500);
+  const ging = await s.js(`(() => { const i = document.querySelector('[role=dialog] input, .search input, input[type=search]'); if (!i) return 'kein Feld'; i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'stellen hamburg xyz'); i.dispatchEvent(new Event('input', { bubbles: true })); return new Promise((r) => setTimeout(() => { const b = [...document.querySelectorAll('[role=option], li button, li')].find((x) => /im Web suchen/.test(x.textContent)); b?.click(); r(b ? 'ja' : 'kein Eintrag'); }, 500)); })()`);
+  await warte(600);
+  const pe = () => s.js(`getComputedStyle(${Q('webview')}).pointerEvents`);
+  const m = JSON.parse(await s.js(`(() => { const w = ${Q('webview')}.getBoundingClientRect(); return JSON.stringify([w.left + 60, w.top + 300]); })()`));
+  await s.klick(...m); await warte(400);
+  pruefe('nach einer Web-Suche bleibt die Seite anklickbar', ging === 'ja' && (await pe()) === 'auto', `${ging}, ${await pe()}`);
+  await s.js(`(() => { const d = new DataTransfer(); d.setData('text/uri-list', 'https://example.org'); window.dispatchEvent(new DragEvent('dragenter', { dataTransfer: d, bubbles: true })); return new Promise((r) => setTimeout(r, 200)); })()`);
+  const zu = await pe();
+  await s.ruf('Input.dispatchMouseEvent', { type: 'mouseMoved', x: m[0] + 5, y: m[1] + 5 }); await warte(200);
+  pruefe('ein Link-Ziehen, das nie endet, sperrt die Seite nicht', zu === 'none' && (await pe()) === 'auto', `${zu} → ${await pe()}`);
+  await s.js(`document.body.classList.add('gesture'); 1`);
+  for (let i = 0; i < 4; i++) { await s.ruf('Input.dispatchMouseEvent', { type: 'mouseMoved', x: m[0] + 10 + i * 3, y: m[1] }); await warte(40); }
+  pruefe('ebenso ein verlorenes Loslassen', (await pe()) === 'auto');
+}
 z = await seite('neu');
 pruefe('Registrieren: weder E-Mail noch neues Passwort', (await klickIn(z, 'n')) + (await klickIn(z, 'p')) === 0);
 pruefe('kein Schlüssel beim Registrieren', !(await schluessel()));

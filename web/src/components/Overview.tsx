@@ -131,6 +131,8 @@ export interface OverviewProps {
   onFeedbackTour?: (auto: boolean) => void;
   /** A503 (F-290): benanntes Portal mit allen Seiten aufrufen. */
   onNamedPortal?: (id: string) => void;
+  /** A504 (F-290 S9): Case mit seinen benannten Portalen aufrufen. */
+  onCase?: (id: string) => void;
   /** F-170: Slotmaschine öffnen. */
   onJackpot?: () => void;
   /** F-172: Während einer Tour nicht einklappen, wenn der Fokus ins Hinweisfenster wandert. */
@@ -1098,7 +1100,7 @@ export function Overview(p: OverviewProps) {
             );
           })()}
         {namedOn && p.dispatch && p.onNamedPortal ? (
-          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} say={setSaid} />
+          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} onCase={(id) => p.onCase?.(id)} win={p.win} say={setSaid} />
         ) : decisions && p.dispatch ? (
           <Decisions ws={p.ws} dispatch={p.dispatch} say={setSaid} open={p.openDecision} />
         ) : feedback && p.dispatch ? (

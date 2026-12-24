@@ -1336,11 +1336,11 @@ export const INSPECT_TEXT = {
 /** F-116 (V54): Spaces und Cases – Begriffe sichtbar erklärt. */
 export const CASE_TEXT = {
   spaceTerm: 'Space = ein Lebensbereich, z. B. Privat, Firma oder Schule.',
-  caseTerm: 'Case = ein Fall in genau einem Space, z. B. Kunde XY, Projekt oder Urlaub. Einem Case ordnest du Layouts zu; wählst du ihn, bekommst du sie angeboten.',
+  caseTerm: 'Case = ein Fall in genau einem Space, z. B. Kunde XY, Projekt oder Urlaub. Einem Case ordnest du Layouts und benannte Portale zu; wählst du ihn, gehen sie zusammen auf.',
   title: 'Spaces und Cases',
   manage: 'Spaces und Cases verwalten …',
   manageTitle: 'Spaces und Cases anlegen, umbenennen, einfärben und löschen',
-  intro: 'Ordne deine Arbeit nach Lebensbereichen (Spaces) und Fällen darin (Cases). Einem Case gibst du im Layout-Modus des Cockpits Layouts mit – wählst du den Case, wechselt E-Sources zu seinem Layout.',
+  intro: 'Ordne deine Arbeit nach Lebensbereichen (Spaces) und Fällen darin (Cases). Einem Case gibst du im Layout-Modus des Cockpits Layouts mit – wählst du den Case, wechselt E-Sources zu seinem Layout. Hier ordnest du ihm auch benannte Portale zu, sie gehen dann alle mit ihren Seiten auf.',
   empty: 'Noch keine Spaces. Lege den ersten an, z. B. „Privat“ oder „Firma“.',
   newSpace: 'Neuer Space',
   newSpaceHint: 'z. B. Privat, Firma, Schule',
@@ -1387,7 +1387,7 @@ export const CASE_TEXT = {
   picked: (c: string) => `Case „${c}“ gewählt.`,
   pickedOff: 'Kein Case gewählt.',
   switched: (c: string, layout: string) => `Case „${c}“: Layout „${layout}“ ist jetzt aktiv.`,
-  offer: (c: string, n: number) => `Zu Case „${c}“ gehören ${n} Layouts – welches?`,
+  offer: (c: string, n: number) => `Zu Case „${c}“ gehören ${n} Layouts. Welches?`,
   noLayouts: (c: string) => `Zu Case „${c}“ gehört noch kein Layout. Ordne eins unten unter „Cases zuordnen …“ zu.`,
   switchTo: (layout: string) => `Zu „${layout}“ wechseln`,
   cardCases: (names: string[]) => `Cases: ${names.join(', ')}`,
@@ -7386,6 +7386,24 @@ export const NAMED_TEXT = {
   opened: (n: string, k: number, live: boolean, out: number) => `„${n}“: ${k ? `${k} ${k === 1 ? 'Seite' : 'Seiten'} geöffnet` : live ? 'alles schon offen' : 'geöffnet, noch ohne Seiten'}${out ? `, ${out} nur außerhalb` : ''}`,
 };
 
+/** A504 (F-290 S9): Ein Case ruft benannte Portale zusammen auf */
+export const CASE_SET_TEXT = {
+  head: 'Cases',
+  term: 'Ein Case ruft mehrere benannte Portale zusammen auf, z. B. „Bewerbung“ mit „Jobsuche“ und „Unterlagen“.',
+  manage: 'Spaces und Cases\u00a0…',
+  portals: (names: string[]) => (names.length ? `Portale: ${names.join(', ')}` : 'Noch keine Portale zugeordnet'),
+  assign: 'Portale zuordnen\u00a0…',
+  assignOf: (c: string) => `Portale zu Case „${c}“ zuordnen`,
+  done: 'Fertig',
+  none: 'Es gibt noch kein benanntes Portal. Leg eins im Cockpit unter „Benannte Portale“ an oder gib einem Portal auf dem Desk einen Namen.',
+  assigned: (p: string, c: string, on: boolean) => (on ? `„${p}“ gehört jetzt zu Case „${c}“.` : `„${p}“ gehört nicht mehr zu Case „${c}“.`),
+  call: 'Alle aufrufen',
+  callOf: (c: string, n: number) => `Case „${c}“ aufrufen, ${n} ${n === 1 ? 'Portal' : 'Portale'}`,
+  inCases: (names: string[]) => `${names.length === 1 ? 'Case' : 'Cases'}: ${names.join(', ')}`,
+  called: (c: string, layout: string | null, portals: number, pages: number, away: number, out: number) =>
+    `Case „${c}“: ${layout ? `Layout „${layout}“, ` : ''}${portals} ${portals === 1 ? 'Portal' : 'Portale'}, ${pages ? `${pages} ${pages === 1 ? 'Seite' : 'Seiten'} geöffnet` : 'alles schon offen'}${away ? `, ${away} auf einem anderen Desk` : ''}${out ? `, ${out} nur außerhalb` : ''}`,
+};
+
 /** F-35 (V199): Gesamtübersicht der Sources im Cockpit „Library“ (Nachfolger der Sitemap). */
 export const SOURCE_MAP_TEXT = {
   summary: (cats: number, total: number, open: number) => `${cats} ${cats === 1 ? 'Kategorie' : 'Kategorien'} · ${total} ${total === 1 ? 'Source' : 'Sources'} · davon ${open} gerade in einem Portal`,
@@ -8078,6 +8096,8 @@ export const EXPLAIN_TEXT = {
     formSuggest: { name: 'Aus dem Steckbrief übernehmen', what: 'Knopf an einem leeren Textkapitel, das auf Angaben im Projektsteckbrief aufbaut, z. B. 1.1 „Projekterfolg aus Sicht des Kunden“ (Nutzen, Messgröße, Erfolgskriterien, Business Case).', does: 'Schreibt die ausgefüllten Felder des Steckbriefs als Vorschlag in den Text, je Feld ein Absatz – danach gehört der Text dem Kapitel und lässt sich frei ändern. „Rückgängig“ steht direkt daneben.' },
     formNote: { name: 'Erläuterung am Blatt', what: 'Ein eigener Absatz über oder unter dem Inhalt eines Blatts, z. B. „Begründung der Gliederungsart des PSP“ in der Vorlage „Report 2020“.', does: 'Was du hier schreibst, steht im Bericht als Absatz mit Zwischenüberschrift an derselben Stelle; die Gedankenstütze sagt, worauf es ankommt, und steht nur am Bildschirm. Leer bleibt der Absatz im Bericht weg.' },
     caseTemplates: { name: 'Case-Vorlagen', what: 'Der Abschnitt unten im Dialog „Spaces und Cases“: mitgelieferte (Recherche, Projektarbeit, Lernen) und eigene Vorlagen.', does: '„Inhalt zeigen“ zeigt Space, Layouts mit Portalen und Adressen und die Gruppe. „Anlegen“ legt alles in einem Schritt auf diesem Desk an und wechselt dorthin – mit „Rückgängig“ am Ort.' },
+    caseSets: { name: 'Portale zuordnen', what: 'Der Knopf an einem Case, im Dialog „Spaces und Cases“ und im Cockpit „Benannte Portale“.', does: 'Zeigt alle benannten Portale mit Haken. Angehakte gehen zusammen auf, sobald du den Case wählst.' },
+    caseSetsCall: { name: 'Alle aufrufen', what: 'Der Knopf an einem Case im Cockpit „Benannte Portale“.', does: 'Wechselt zum Layout des Cases, wenn er genau eins hat, und öffnet dann alle seine Portale mit ihren Seiten. Was schon offen ist, bleibt.', affects: ['Auf dem Desk kommen Slots oder Stapel dazu.'] },
     caseTemplateSave: { name: 'Als Vorlage', what: 'Der Knopf an einem Case im Dialog „Spaces und Cases“.', does: 'Speichert den Case als eigene Vorlage: Space, Farbe, alle Layouts mit Portal-Namen und Adressen und seine Gruppe – ohne Notizen, Verläufe und Anmeldungen. Hat der Case noch kein Layout, bietet E-Sources an, das gerade gezeigte Layout zuzuordnen.', affects: ['Die neue Vorlage steht danach unter „Case-Vorlagen“.'] },
     deskName: { name: 'Desk-Name', what: 'Der Name des Desks, auf dem du gerade arbeitest. Ein Desk ist ein eigener Arbeitsplatz mit Slots, Portalen und Pads – z. B. einer je Projekt oder Monitor.', does: 'Zeigt, wo du bist. Ein Desk mit Projekt-Filter trägt den Namen seines Projekts; ein Zusatz-Desk lässt sich hier umbenennen.' },
     projectFilter: { name: 'Projekt-Filter', what: 'Der Chip neben dem Desk-Namen: „Alle Projekte“ oder „Nur <Projekt>“.', does: 'Ein Klick zeigt die Projekte. Wählst du eins, zeigt dieser Desk nur noch dieses Projekt: neue Notizen bekommen es von selbst, Suche, Library-Notizen und Fokus zeigen nur dieses. „Alle Projekte – kein Filter“ hebt das auf.', affects: ['Die Suche sucht dann nur im gewählten Projekt („In allen Projekten suchen“ am Ende hebt das auf).', 'Die Fokusanzeige zählt dann nur die Vorgänge dieses Projekts.'] },

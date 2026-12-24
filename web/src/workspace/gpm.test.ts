@@ -762,7 +762,7 @@ describe('F-235 (V135): Live-Projekt E-Sources', () => {
     const st = (f: string) => D.LIVE_ITEMS.find((i) => i.f === f)?.state;
     expect(st('F-19')).toBe('done'); // V198: Automatisch neu laden
     for (const f of ['F-18', 'F-35', 'F-68', 'F-115']) expect(st(f)).toBe('done'); // V199: Gerätevorschau, Gesamtübersicht, Equalizer
-    for (const f of ['F-16', 'F-53', 'F-62', 'F-100', 'F-119', 'F-198', 'F-199']) expect(st(f)).toBe('open');
+    for (const f of ['F-16', 'F-70', 'F-62', 'F-100', 'F-119', 'F-198', 'F-199']) expect(st(f)).toBe('open');
     expect(st('F-148')).toBe('done'); // V189: D1 gebaut, V194: D3 fertig
     for (const f of ['F-160', 'F-179', 'F-181', 'F-184']) expect(st(f)).toBe('done');
     expect(st('F-104')).toBe('part'); // V174: Kanban gebaut, Scrum später

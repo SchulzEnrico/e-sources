@@ -48,6 +48,8 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'afterWorkPortal', sel: '.win__hidden', help: 'afterWork' },
   { id: 'afterWorkDesk', sel: '.aw-deskhint', help: 'afterWork' },
   { id: 'caseTemplates', sel: '.cases__tpls', help: 'cases' },
+  { id: 'caseSets', sel: '.csets__assign', help: 'cases' },
+  { id: 'caseSetsCall', sel: '.csets__call', affects: ['main'], help: 'cases' },
   { id: 'caseTemplateSave', sel: '.cases__tplsave', affects: ['.cases__tpls'], help: 'cases' },
   // V267 (F-253 Schritt 5): Erläuterungs-Absatz am Blatt; Feierabend-Hinweis kennt „Neue To-do-Liste“
   { id: 'formNote', sel: '.pjf__note', help: 'formOutline' },

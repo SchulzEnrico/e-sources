@@ -25,6 +25,7 @@ import { ARRANGE_TEXT as AT, DESK_LAYOUT_TEXT as LT, DIALOG_TEXT, NOTES_LAYOUT_T
 import { DialogFoot } from './DialogFoot';
 import type { Workspace } from '../workspace/types';
 import * as Cs from '../workspace/cases';
+import type { Called } from '../workspace/caseSets';
 import { CASE_TEXT as CT } from '../workspace/terms';
 import { CasePicker, CasesDialog, Dot, LayoutCases } from './Cases';
 import type { Action } from '../workspace/useWorkspace';
@@ -51,7 +52,7 @@ export interface LayoutOps {
   resetUndoName: string | null;
   onResetUndo: () => void;
   /** F-116: Case wählen (App wechselt bei genau einem Layout und sagt es an). */
-  onPickCase: (caseId: string | null) => ReturnType<typeof Cs.pickCase>;
+  onPickCase: (caseId: string | null, layout?: string) => Called;
 }
 
 interface Props {
@@ -363,7 +364,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
           </h3>
           <span className="lc__head-tools">
             {/* F-116: Case wählen – ein Layout = gleich gewechselt, mehrere = Angebot */}
-            <CasePicker ws={ws} win={win} onPick={ops.onPickCase} onSwitch={ops.onSwitch} say={say} />
+            <CasePicker ws={ws} win={win} onPick={ops.onPickCase} say={say} />
             <button type="button" ref={stdBtn} className="help__run lc__std" onClick={() => setStdOpen(true)} title={`${LT.standardTerm} – ${LT.stdSlots(stdSlots)}`}>
               <Icon name="star" size={13} className="icon icon--inline" /> {LT.standardMenu}
             </button>

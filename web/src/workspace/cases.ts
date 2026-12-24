@@ -49,8 +49,9 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     if (!c || typeof c !== 'object') continue;
     const o = c as Record<string, unknown>;
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
+    const sets = Array.isArray(o.sets) ? [...new Set(o.sets.filter((x): x is string => typeof x === 'string' && !!x))] : [];
     if (typeof o.space !== 'string' || !spaces.some((s) => s.id === o.space)) continue;
-    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}) });
+    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}) });
   }
   return out.slice(0, CASE_MAX * SYNC_ROOM);
 }
@@ -189,7 +190,8 @@ export function layoutsForCase(ws: Workspace, win: string, caseId: string): Desk
  * Case wählen (oder mit null abwählen). Gehört genau ein Layout dazu, wird es gesetzt; sonst kommen
  * die passenden Layouts als Angebot zurück (`offer`, leer = keins zugeordnet).
  */
-export function pickCase(ws: Workspace, win: string, caseId: string | null): { ws: Workspace; offer: DeskLayout[]; switched: DeskLayout | null } {
+export interface CasePick { ws: Workspace; offer: DeskLayout[]; switched: DeskLayout | null }
+export function pickCase(ws: Workspace, win: string, caseId: string | null): CasePick {
   const activeCase = { ...ws.activeCase };
   if (!caseId || !casesOf(ws).some((c) => c.id === caseId)) {
     delete activeCase[win];

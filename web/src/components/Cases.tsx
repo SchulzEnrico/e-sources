@@ -10,11 +10,12 @@ import * as Cs from '../workspace/cases';
 import type { DeskLayout } from '../workspace/deskLayouts';
 import { activeLayout } from '../workspace/deskLayouts';
 import { newId } from '../workspace/workspace';
-import { AFTER_WORK_TEXT as AT, CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
+import { type Called, setsOfCase } from '../workspace/caseSets';
+import { AFTER_WORK_TEXT as AT, CASE_SET_TEXT as ST, CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
 import * as AW from '../workspace/afterWork';
 import * as CTpl from '../workspace/caseTemplates';
 import { CASE_TPL_TEXT as TT } from '../workspace/terms';
-import type { Workspace } from '../workspace/types';
+import type { Case, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { DialogFoot } from './DialogFoot';
 import { Icon } from './Icon';
@@ -329,6 +330,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '' }: { ws: Work
                         </button>
                         <RemoveButton name={c.name} ask={CT.askCase(c.name)} onRemove={() => removed(c.name, { type: 'caseDelete', id: c.id })} />
                       </NameRow>
+                      <CaseSets ws={ws} c={c} dispatch={dispatch} say={say} />
                     </li>
                   ))}
                 </ul>
@@ -354,6 +356,35 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '' }: { ws: Work
       />
     </dialog>
   );
+}
+
+/** A504 (F-290 S9): benannte Portale eines Cases, zuordnen mit Haken – im Dialog und im Cockpit „Benannte Portale“ gleich */
+export function CaseSets({ ws, c, dispatch, say, children }: { ws: Workspace; c: Case; dispatch: (a: Action) => void; say: (text: string) => void; children?: ReactNode }) {
+  const [open, setOpen] = useState(false); const btn = useRef<HTMLButtonElement>(null);
+  const mine = setsOfCase(ws, c); const all = ws.portalSets ?? [];
+  return (
+    <div className="csets" data-case={c.id}>
+      <span className="csets__names">{ST.portals(mine.map((s) => s.name))}</span>
+      <span className="csets__do">
+        {children}
+        <button type="button" ref={btn} className="help__run csets__assign" aria-expanded={open} aria-label={open ? undefined : ST.assignOf(c.name)} onClick={() => setOpen(!open)}>{open ? ST.done : ST.assign}</button>
+      </span>
+      {open && (all.length ? (
+        <div className="csets__pick" role="group" aria-label={ST.assignOf(c.name)} onKeyDown={(e) => escape(e, () => { setOpen(false); btn.current?.focus(); })}>
+          {all.map((s) => { const on = mine.some((m) => m.id === s.id); return (
+            <label key={s.id}><input type="checkbox" checked={on} onChange={() => { dispatch({ type: 'caseSet', caseId: c.id, set: s.id, on: !on }); say(ST.assigned(s.name, c.name, !on)); }} /><Dot color={s.tint?.accent ?? s.tint?.frame} /> {s.name}</label>
+          ); })}
+        </div>
+      ) : <p className="help__text csets__pick">{ST.none}</p>)}
+    </div>
+  );
+}
+
+/** Was nach dem Wählen eines Cases gesagt wird */
+export function caseSaid(c: Case, r: Called): string {
+  if (r.sets.length) return ST.called(c.name, r.switched?.name ?? null, r.sets.length, r.pages, r.away, r.out);
+  if (r.switched) return CT.switched(c.name, r.switched.name);
+  return r.offer.length > 1 ? CT.offer(c.name, r.offer.length) : CT.noLayouts(c.name);
 }
 
 /** Layout-Modus: Cases dieses Layouts als Chips, Zuordnen per Haken (nach Space gruppiert). */
@@ -434,7 +465,7 @@ export function LayoutCases({ ws, win, layout, dispatch, say, onManage, inline =
 }
 
 /** Case wählen; App wechselt bei genau einem Layout und gibt das Ergebnis zurück. */
-export function CasePicker({ ws, win, onPick, onSwitch, say }: { ws: Workspace; win: string; onPick: (caseId: string | null) => ReturnType<typeof Cs.pickCase>; onSwitch: (layout: string) => void; say: (text: string) => void }) {
+export function CasePicker({ ws, win, onPick, say }: { ws: Workspace; win: string; onPick: (caseId: string | null, layout?: string) => Called; say: (text: string) => void }) {
   const active = Cs.activeCaseOf(ws, win);
   const spaces = Cs.spacesOf(ws);
   // V56: Kommt der Case aus der Suche (mehrere Layouts), steht das Angebot beim Öffnen schon da.
@@ -455,8 +486,7 @@ export function CasePicker({ ws, win, onPick, onSwitch, say }: { ws: Workspace; 
             const res = onPick(id);
             setOffer(res.offer.length > 1 ? res.offer : []);
             if (!c) return say(CT.pickedOff);
-            if (res.switched) return say(CT.switched(c.name, res.switched.name));
-            say(res.offer.length > 1 ? CT.offer(c.name, res.offer.length) : CT.noLayouts(c.name));
+            say(caseSaid(c, res));
           }}
         >
           <option value="">{CT.pickNone}</option>
@@ -482,8 +512,9 @@ export function CasePicker({ ws, win, onPick, onSwitch, say }: { ws: Workspace; 
               key={l.id}
               type="button"
               className="help__run"
-              onClick={() => {
-                onSwitch(l.id);
+              onClick={(e) => {
+                e.currentTarget.closest('.lc__case')?.querySelector('select')?.focus(); // der Knopf verschwindet, der Fokus bleibt hier
+                say(caseSaid(active, onPick(active.id, l.id))); // A504: das Layout bringt die Portale des Cases mit
                 setOffer([]);
               }}
             >

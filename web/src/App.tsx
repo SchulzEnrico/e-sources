@@ -140,7 +140,7 @@ import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './work
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
-import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CASE_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
+import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
 import { browserOf, currentUa, modKey } from './workspace/browser';
@@ -158,8 +158,8 @@ import { Colors } from './components/Colors';
 import { Closed as ClosedDialog } from './components/Closed';
 import type { LayoutOps } from './components/DeskLayouts';
 import { type DeletedLayout, type LayoutContent, activeLayout, deleteLayout, findLayout, layoutsOf, resetToStandard, standardContent } from './workspace/deskLayouts';
-import { pickCase } from './workspace/cases';
-import { CasesDialog } from './components/Cases';
+import { type Called, callCase } from './workspace/caseSets';
+import { CasesDialog, caseSaid } from './components/Cases';
 import { PORTAL_MIN_PX, setStandardRef } from './workspace/device';
 import { FocusRule as FocusRuleDialog } from './components/FocusRule';
 import { ImportBookmarks } from './components/ImportBookmarks';
@@ -3426,30 +3426,31 @@ function DeskApp(props: DeskProps) {
     sayLive(text);
     return text;
   };
-  /** F-116: Case aus der Suche wählen – ein Layout = wechseln, mehrere = Layout-Modus des Cockpits zeigt das Angebot. */
+  /** A504 (F-290 S9): Case wählen, dazu seine benannten Portale. Gehören mehrere Layouts dazu, kommen sie mit dem gewählten (`layout`). */
+  const callCaseHere = (caseId: string | null, layout?: string): Called => {
+    const call = { setup, max: rec, near: shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()))?.id, ...(layout ? { layout } : {}) };
+    const res = callCase(ws, here, caseId, call);
+    dispatch({ type: 'casePick', win: here, caseId, call });
+    if (res.switched || res.sets.length) setMode({ kind: 'area' });
+    return res;
+  };
+  /** F-116: Case aus der Suche oder dem Cockpit wählen – ein Layout = wechseln, mehrere = Layout-Modus des Cockpits zeigt das Angebot. */
   const pickCaseHere = (caseId: string) => {
-    const res = pickCase(ws, here, caseId);
-    const c = ws.scenarios.find((x) => x.id === caseId);
-    dispatch({ type: 'casePick', win: here, caseId });
+    const c = ws.scenarios.find((x) => x.id === caseId); const res = callCaseHere(caseId);
     if (!c) return;
-    if (res.switched) {
-      setMode({ kind: 'area' });
-      return notify(CASE_TEXT.switched(c.name, res.switched.name));
+    if (res.sets.length) {
+      setOverview(false);
+      toSources(); // vor der Meldung, sonst überdeckt „Source Desk …“ sie
     }
-    if (res.offer.length > 1) {
-      notify(CASE_TEXT.offer(c.name, res.offer.length));
-      return openLayouts();
+    notify(caseSaid(c, res), 2000);
+    if (res.sets.length) {
+      return setSetCall(res.sets.find((id) => panelsOfSet(res.ws, id, here).length) ?? res.sets[0]!);
     }
-    notify(CASE_TEXT.noLayouts(c.name));
+    if (!res.switched && res.offer.length > 1) openLayouts();
   };
   const layoutOps: LayoutOps = {
     evenCount: screenClass(setup.cls).capacity,
-    onPickCase: (caseId) => {
-      const res = pickCase(ws, here, caseId);
-      dispatch({ type: 'casePick', win: here, caseId });
-      if (res.switched) setMode({ kind: 'area' });
-      return res;
-    },
+    onPickCase: callCaseHere,
     onSwitch: (id) => {
       dispatch({ type: 'layoutSwitch', win: here, id });
       setMode({ kind: 'area' });
@@ -7430,6 +7431,7 @@ function DeskApp(props: DeskProps) {
           open={windows.open}
           onShow={showPanel}
           onNamedPortal={callPortal}
+          onCase={pickCaseHere}
           onFetch={(id) => fetchHere([id])}
           onFetchAll={(from) => fetchHere(ws.panels.filter((x) => (x.win ?? '') === from).map((x) => x.id))}
           onOpenWindow={(target) => {

@@ -117,6 +117,8 @@ export interface Case extends Named {
   space: string;
   /** V209 (F-64, Doc V209 G7): Portal-Gruppe, die beim Wählen dieses Cases hervorgehoben wird (Id aus deskGroups). */
   group?: string;
+  /** A504 (F-290 S9): benannte Portale, die dieser Case zusammen aufruft (Ids aus portalSets). */
+  sets?: string[];
 }
 
 /** V264 (F-116 FS5): Zeitplan – Feierabend ab `off`, Arbeit ab `on` (HH:MM), freie Wochentage ganz Feierabend (0 = Sonntag). */

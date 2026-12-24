@@ -5858,7 +5858,7 @@ function DeskApp(props: DeskProps) {
     try {
       const { file } = await fullBackupFile(ws, device());
       download(file);
-      notify(FULL_BACKUP_TEXT.saved(file.name), 2000, false, undefined, gearBtn());
+      notify(desktopVersion() ? FULL_BACKUP_TEXT.chooseFolder : FULL_BACKUP_TEXT.saved(file.name), 2000, false, undefined, gearBtn());
     } catch (e) {
       setNotice(FULL_BACKUP_TEXT.failed(why(e)));
     }

@@ -681,6 +681,7 @@ export const EN: EnglishTerms = {
     saveHint: 'One file with workspace, pictures, documents, audio, handwriting and settings. For moving to the desktop app',
     working: 'Backing up …',
     saved: (name: string) => `Backed up: ${name}`,
+    chooseFolder: 'The backup is ready. Choose the folder in the window, only then is it stored there',
     failed: (why: string) => `Backup did not work: ${why}`,
     counts: (c: { notes: number; sources: number; files: { Bilder: number; Dokumente: number; Ton: number; Handschrift: number } }) => `notes: ${c.notes}, sources: ${c.sources}, pictures: ${c.files.Bilder}, documents: ${c.files.Dokumente}, audio: ${c.files.Ton}, handwriting: ${c.files.Handschrift}`,
     ask: (device: string, when: string, counts: string) => `Load the backup from “${device}” of ${when}? It contains ${counts}. It replaces the workspace and the settings on this device. ES-zen and the key for the sync are not included.`,

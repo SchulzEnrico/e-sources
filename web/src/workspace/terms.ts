@@ -1577,6 +1577,8 @@ export const FULL_BACKUP_TEXT = {
   saveHint: 'Eine Datei mit Arbeitsfläche, Bildern, Dokumenten, Ton, Handschrift und Einstellungen. Für den Umzug in die Desktop-App',
   working: 'Sichert …',
   saved: (name: string) => `Gesichert: ${name}`,
+  /** A501: Die Desktop-App fragt danach nach dem Ort, gesichert ist da noch nichts */
+  chooseFolder: 'Sicherung ist fertig. Wähle im Fenster den Ordner, erst dann liegt sie dort',
   failed: (why: string) => `Sichern hat nicht geklappt: ${why}`,
   counts: (c: { notes: number; sources: number; files: { Bilder: number; Dokumente: number; Ton: number; Handschrift: number } }) =>
     [many(c.notes, 'Notiz', 'Notizen'), many(c.sources, 'Source', 'Sources'), many(c.files.Bilder, 'Bild', 'Bilder'), many(c.files.Dokumente, 'Dokument', 'Dokumente'), many(c.files.Ton, 'Tonaufnahme', 'Tonaufnahmen'), many(c.files.Handschrift, 'Handschrift', 'Handschriften')].join(', '),

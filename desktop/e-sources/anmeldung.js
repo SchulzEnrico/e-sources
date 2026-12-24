@@ -335,7 +335,7 @@ const zweck = (el) => /\b(shipping|billing)\b/.exec(vorgabe(el))?.[1] ?? '';
 /**
  * Nummer der Anschrift je Feld, `null` bei nur einer. Es sind erst dann mehrere, wenn sich zwei Angaben wiederholen und eine davon zum Ort
  * gehört: Zwei Mitreisende mit einer Anschrift bleiben zusammen. Die Grenze liegt dort, wo die Seite selbst trennt: zuerst `autocomplete`,
- * dann der Kasten, dann eine Überschrift.
+ * dann der Kasten, dann eine Überschrift, zuletzt Firma oder Anrede am Anfang (A501).
  */
 function anschriften(alle, arten) {
   const art = (x) => (x.type === 'radio' ? (istAnrede(x) ? 'anrede' : '') : arten.get(x));
@@ -345,6 +345,15 @@ function anschriften(alle, arten) {
   const titel = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, legend, [role=heading], div, p, span, strong, b')]
     .filter((h) => /^(H\d|LEGEND)$/.test(h.tagName) || h.getAttribute('role') === 'heading' || (h.textContent.length < 60 && TITEL.test(h.textContent) && !h.querySelector('input, select') && !h.closest('label')));
   const titelVor = (i) => titel.some((h) => (felder[i - 1].compareDocumentPosition(h) & 5) === 4 && (h.compareDocumentPosition(felder[i]) & 5) === 4);
+  /* A501: Firma oder Anrede direkt vor der Wiederholung (i) eröffnen die nächste Anschrift, auch wenn die Seite dort nicht sichtbar trennt.
+   * Steht hinter i noch eine Firma und davor keine, nennt die Seite sie jeweils am Schluss: Dann gehört sie zur Anschrift davor. */
+  const vorspann = (j, i) => {
+    const arten2 = felder.slice(j, i).map(art);
+    if (!arten2.every((a) => a === 'firma' || a === 'anrede')) return 0;
+    const firma = (l) => l.some((x) => art(x) === 'firma');
+    if (arten2.includes('firma') && !firma(felder.slice(ab, j)) && firma(felder.slice(i))) return 0;
+    return i - j;
+  };
   const nummer = new Map();
   let n = 0, ab = 0;
   felder.forEach((x, i) => {
@@ -352,7 +361,7 @@ function anschriften(alle, arten) {
     if (vorher >= 0) {
       let grenze = i, best = null;
       for (let j = vorher + 1; j <= i; j++) {
-        const rang = [zweck(felder[j]) !== zweck(felder[j - 1]) ? 1 : 0, -gemeinsam(felder[j - 1], felder[j]), titelVor(j) ? 1 : 0, j];
+        const rang = [zweck(felder[j]) !== zweck(felder[j - 1]) ? 1 : 0, -gemeinsam(felder[j - 1], felder[j]), titelVor(j) ? 1 : 0, vorspann(j, i), j];
         const k = best ? rang.findIndex((r, m) => r !== best[m]) : 0;
         if (!best || rang[k] > best[k]) { best = rang; grenze = j; }
       }

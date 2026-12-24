@@ -33,6 +33,10 @@ const FORM = {
   // A498: Nur eine der beiden Anschriften hat eine Firma, dazu zwei Mitreisende mit einer Anschrift
   firma2: '<form><h3>Rechnung</h3><label>Vorname <input id="v1"></label><label>Nachname <input id="n1"></label><label>PLZ <input id="p1"></label><h3>Lieferung</h3><label>Firma <input id="f2"></label><label>Vorname <input id="v2"></label><label>Nachname <input id="n2"></label><label>PLZ <input id="p2"></label><h3>Kontakt</h3><label>E-Mail <input id="em"></label></form>',
   firma1: '<form><div><div><label><input type="radio" name="a1" value="Herr" id="h1"> Herr</label><label><input type="radio" name="a1" value="Frau"> Frau</label></div><label>Name <input id="v1"></label><label>Straße <input id="s1"></label><label>Nr <input id="x1" name="hausnummer"></label><label>Ort <input id="o1"></label><label>Firma <input id="f1"></label></div><div><div><label><input type="radio" name="a2" value="Herr" id="h2"> Herr</label><label><input type="radio" name="a2" value="Frau"> Frau</label></div><label>Name <input id="v2"></label><label>Straße und Nr. <input id="s2"></label><label>Ort <input id="o2"></label></div></form>',
+  // A501: zwei Anschriften ohne Kasten, Überschrift und Kennzeichnung
+  flach: '<form><label>Vorname <input id="v1"></label><label>Nachname <input id="n1"></label><label>PLZ <input id="p1"></label><label>Ort <input id="o1"></label><label>Firma <input id="f2"></label><label>Vorname <input id="v2"></label><label>Nachname <input id="n2"></label><label>PLZ <input id="p2"></label><label>Ort <input id="o2"></label></form>',
+  flach2: '<form>' + [1, 2].map((i) => `<label>Firma <input id="f${i}"></label><label><input type="radio" name="a${i}" value="Herr" id="h${i}"> Herr</label><label><input type="radio" name="a${i}" value="Frau"> Frau</label><label>Vorname <input id="v${i}"></label><label>Nachname <input id="n${i}"></label><label>PLZ <input id="p${i}"></label><label>Ort <input id="o${i}"></label>`).join('') + '</form>',
+  schluss: '<form>' + [1, 2].map((i) => `<label>Vorname <input id="v${i}"></label><label>Nachname <input id="n${i}"></label><label>PLZ <input id="p${i}"></label><label>Ort <input id="o${i}"></label><label>Firma <input id="f${i}"></label>`).join('') + '</form>',
   reise: '<form><h3>Person 1</h3><label>Vorname <input id="v1"></label><label>Nachname <input id="n1"></label><h3>Person 2</h3><label>Vorname <input id="v2"></label><label>Nachname <input id="n2"></label><h3>Anschrift</h3><label>Firma <input id="fi"></label><label>Straße <input id="st"></label><label>PLZ <input id="pl"></label></form>',
   umbau: '<form id="f"><label>Land <select id="la"><option value="">-</option><option>Deutschland</option></select></label><label>Vorname <input id="vn"></label><label>Ort <input id="or"></label></form><script>la.onchange = () => setTimeout(() => { const alt = document.getElementById("or").closest("label"); alt.outerHTML = "<label>Ort <input id=\\"or\\"></label><label>Nachname <input id=\\"nn\\"></label>"; }, 100)</script>',
   mix: '<form><label>Vorname <input id="vn"></label><label>Nachname <input id="nn"></label></form><form><label>Kartennummer <input id="kn"></label><label>Gültig bis <input id="gb"></label></form>',
@@ -156,6 +160,17 @@ pruefe('… und der Klick in die Firma zeigt das Menü', (await klickIn(z, 'f2')
 z = await seite('firma1'); await klickIn(z, 'v2'); await warte(600);
 { const d = await steht(['v1', 's1', 'x1', 'o1', 'f1', 'v2', 's2', 'o2']); pruefe('Firma nur bei der Rechnung, ohne Überschriften: Lieferung ohne Firma, Hausnummer in der Straße', gleich(d, { v1: '', s1: '', x1: '', o1: '', f1: '', v2: 'Max Test', s2: 'Werkweg 7', o2: 'Berlin' }), JSON.stringify(d)); }
 pruefe('Anrede nur in der angeklickten Anschrift', await z.js(`document.getElementById('h2').checked && !document.getElementById('h1').checked`));
+/* A501: ohne jede Trennung auf der Seite */
+z = await seite('flach'); await klickIn(z, 'v1'); await warte(600);
+{ const d = await steht(['v1', 'o1', 'f2', 'v2', 'o2']); pruefe('ohne Trennung: Firma am Anfang der zweiten Anschrift bleibt leer', gleich(d, { v1: 'Max', o1: 'Berlin', f2: '', v2: '', o2: '' }), JSON.stringify(d)); }
+await klickIn(z, 'v2'); await warte(600);
+{ const d = await steht(['f2', 'v2', 'o2']); pruefe('… und kommt mit dem Klick in die zweite', gleich(d, { f2: 'Test GmbH', v2: 'Max', o2: 'Berlin' }), JSON.stringify(d)); }
+z = await seite('flach2'); await klickIn(z, 'v1'); await warte(600);
+{ const d = await steht(['f1', 'v1', 'o1', 'f2', 'v2', 'o2']); pruefe('beide mit Firma und Anrede am Anfang: nur die erste', gleich(d, { f1: 'Test GmbH', v1: 'Max', o1: 'Berlin', f2: '', v2: '', o2: '' }) && await z.js(`document.getElementById('h1').checked && !document.getElementById('h2').checked`), JSON.stringify(d)); }
+await klickIn(z, 'o2'); await warte(600);
+{ const d = await steht(['f2', 'v2', 'o2']); pruefe('… danach die zweite samt Anrede', gleich(d, { f2: 'Test GmbH', v2: 'Max', o2: 'Berlin' }) && await z.js(`document.getElementById('h2').checked`), JSON.stringify(d)); }
+z = await seite('schluss'); await klickIn(z, 'v2'); await warte(600);
+{ const d = await steht(['f1', 'v1', 'v2', 'o2', 'f2']); pruefe('Firma jeweils am Schluss: nur die zweite', gleich(d, { f1: '', v1: '', v2: 'Max', o2: 'Berlin', f2: 'Test GmbH' }), JSON.stringify(d)); }
 z = await seite('reise'); await klickIn(z, 'v1'); await warte(600);
 { const d = await steht(['v1', 'n1', 'v2', 'n2', 'fi', 'st', 'pl']); pruefe('zwei Mitreisende, eine Anschrift: Person 1 und die Anschrift', gleich(d, { v1: 'Max', n1: 'Test', v2: '', n2: '', fi: 'Test GmbH', st: 'Werkweg 7', pl: '10115' }), JSON.stringify(d)); }
 await s.js(`window.esApp.angabenListe().then((l) => window.esApp.angabenLoeschen(l.saetze.at(-1).id))`);

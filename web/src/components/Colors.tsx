@@ -44,7 +44,7 @@ interface Props {
   onCategoryTint: (change: Change) => void;
   /** F-183 Stufe 2: Zeichen der Kategorie (null = Vorschlag nach Name). */
   onCategoryIcon: (icon: string | null) => void;
-  /** Beim Öffnen auf die Wahl der Kategorie setzen (aus der Frage nach der Kategorie). */
+  /** Beim Öffnen auf die Wahl der Kategorie setzen (über „Kategorie“ am Portal). */
   focusCategory?: boolean;
   /** Portal und Slot auf die Farben des Desks zurücksetzen. */
   onReset: () => void;

@@ -73,6 +73,32 @@ function speicher(ordner, krypto) {
       const e = (await lade()).eintraege.find((x) => x.id === id);
       return e ? { name: e.name, seite: e.seite, auch: e.auch, pw: await krypto.auf(Buffer.from(e.geheim, 'base64')) } : null;
     },
+    /** A502: alles offen, nur für die Sicherungsdatei – geht nie an die Oberfläche */
+    async alles() {
+      const s = await lade();
+      const eintraege = [];
+      for (const e of s.eintraege) eintraege.push({ seite: e.seite, auch: [...e.auch], name: e.name, zeit: e.zeit, pw: await krypto.auf(Buffer.from(e.geheim, 'base64')) });
+      return { eintraege, nie: [...s.nie] };
+    },
+    /** A502: aus der Sicherungsdatei. Gibt es dieselbe Anmeldung schon, gilt die jüngere; gelöscht wird nichts. */
+    uebernimm: (roh, nie = [], auchHttp = false) => nacheinander(async () => {
+      const s = await lade();
+      const ort = (x) => typeof x === 'string' && herkunft(x, auchHttp) === x;
+      const da = [...s.eintraege];
+      const zahl = { neu: 0, ersetzt: 0, gleich: 0 };
+      for (const r of roh) {
+        if (!r || !ort(r.seite) || typeof r.name !== 'string' || r.name.length > 500 || typeof r.pw !== 'string' || !r.pw || r.pw.length > 5000) continue;
+        const i = da.findIndex((e) => e.seite === r.seite && passtName(e, r.name));
+        const zeit = Number.isFinite(r.zeit) ? Math.min(r.zeit, Date.now()) : 0;
+        if (i >= 0 && (da[i].zeit >= zeit || (await krypto.auf(Buffer.from(da[i].geheim, 'base64'))) === r.pw)) { zahl.gleich++; continue; }
+        const auch = [...new Set([...(da[i]?.auch ?? []), ...(Array.isArray(r.auch) ? r.auch.filter(ort) : [])])].filter((x) => x !== r.seite);
+        const e = { id: da[i]?.id ?? randomUUID(), seite: r.seite, auch, name: r.name, geheim: (await krypto.zu(r.pw)).toString('base64'), zeit };
+        if (i >= 0) { da[i] = e; zahl.ersetzt++; } else { da.push(e); zahl.neu++; }
+      }
+      const mehr = nie.filter((o) => ort(o) && !s.nie.includes(o) && !da.some((e) => e.seite === o));
+      if (zahl.neu || zahl.ersetzt || mehr.length) await schreibe({ ...s, eintraege: da, nie: [...s.nie, ...new Set(mehr)] });
+      return zahl;
+    }),
     loesche: (id) => nacheinander(async () => { const s = await lade(); await schreibe({ ...s, eintraege: s.eintraege.filter((e) => e.id !== id) }); }),
     /** Auch dann, wenn sich die Datei nicht mehr öffnen lässt */
     leere: () => nacheinander(async () => { await fs.rm(datei, { force: true }); stand = { eintraege: [], nie: [] }; }),

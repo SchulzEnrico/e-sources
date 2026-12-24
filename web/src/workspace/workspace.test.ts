@@ -2383,7 +2383,7 @@ describe('F-164 Regelübersicht', () => {
 
   it('listet Farbregeln, Seiten und eingebaute Regeln mit Klartext', () => {
     const rows = Ru.ruleList(base());
-    expect(rows.map((r) => r.id)).toEqual(['tint:c-vi', 'site:youtube.com', 'ask', 'offer', 'invite', 'collect', 'pause', 'arbzg']);
+    expect(rows.map((r) => r.id)).toEqual(['tint:c-vi', 'site:youtube.com', 'offer', 'invite', 'collect', 'pause', 'arbzg']);
     expect(rows[0].text).toContain('4. Anahata');
     expect(rows[0].portals).toBe(1);
     expect(rows[1].text).toContain('„Video“');
@@ -2419,7 +2419,7 @@ describe('F-164 Regelübersicht', () => {
     const s = Ru.deleteRule(t.ws, 'site:youtube.com');
     expect(s.ws.siteCategory).toBeUndefined();
     expect(s.ws.rulesOff).toBeUndefined();
-    expect(Ru.deleteRule(s.ws, 'ask').undo).toBeNull();
+    expect(Ru.deleteRule(s.ws, 'offer').undo).toBeNull();
     ws = Ru.restoreRule(Ru.restoreRule(s.ws, s.undo!), t.undo!);
     expect(ws.categories[0].tint).toEqual({ frame: '#64a970' });
     expect(ws.siteCategory).toEqual({ 'youtube.com': 'c-vi' });

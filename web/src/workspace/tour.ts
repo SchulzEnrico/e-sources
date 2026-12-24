@@ -259,7 +259,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'libraryMap',
       title: 'Gesamtübersicht',
       target: `${C}.is-sources .srcc__sum`,
-      text: 'Unter „Sources“ steht, wie viele Kategorien und Sources es gibt und wie viele gerade in einem Portal offen sind. Darunter springst du über das Inhaltsverzeichnis zu einer Kategorie, „Nur offene“ blendet den Rest aus, und „offen“ an einer Source zeigt ihr Portal – auch auf einem anderen Desk.',
+      text: 'Unter „Sources“ steht, wie viele Kategorien und Sources es gibt und wie viele gerade in einem Portal offen sind. Darunter springst du über das Inhaltsverzeichnis zu einer Kategorie, „Nur in Portalen“ blendet den Rest aus, und „Zum Portal“ an einer Source zeigt ihr Portal – auch auf einem anderen Desk.',
     },
     {
       id: 'libraryList',
@@ -302,7 +302,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'rules',
       title: 'Regeln',
       target: `${C}.is-portals .overview__rules`,
-      text: 'Zeigt alles, was E-Sources von selbst tut – bei Portalen Farbregeln je Kategorie, Seite → Kategorie und eingebaute Regeln wie „Nach der Kategorie fragen“, bei Notizen z. B. Board-Regeln. Ein Häkchen schaltet eine Regel ein oder aus; ändern und löschen geht hier auch.',
+      text: 'Zeigt alles, was E-Sources von selbst tut – bei Portalen Farbregeln je Kategorie, Seite → Kategorie und eingebaute Regeln wie „Farbe anbieten“, bei Notizen z. B. Board-Regeln. Ein Häkchen schaltet eine Regel ein oder aus; ändern und löschen geht hier auch.',
     },
     {
       id: 'again',

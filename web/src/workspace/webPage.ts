@@ -23,6 +23,10 @@ type View = HTMLElement & {
   openDevTools(): void;
 };
 /** A489: welches Fenster von Apple zum Feld passt – „Passwörter“ (F-288), „Kontakt“ oder „Kreditkarte“ (F-289) */
+/** A502 (F-288): Ergebnis der Sicherungsdatei – nie ein Passwort, nie der Pfad */
+export type FileError = 'kurz' | 'touchid' | 'leer' | 'abbruch' | 'schreiben' | 'datei' | 'kennwort' | 'nichts';
+export interface FileResult { fehler?: FileError; name?: string; zahl?: number; neu?: number; ersetzt?: number; gleich?: number; saetze?: number }
+export const FILE_WORD_MIN = 12;
 export type FillKind = 'passwort' | 'kontakt' | 'karte';
 /** A491 (F-288, Option A): eigener Passwortspeicher – die Oberfläche erfährt nur Seite, Benutzername und Datum */
 export type SaveAsk = { art: 'neu' | 'anders' | 'gesperrt'; seite: string; name: string };
@@ -47,6 +51,9 @@ interface Shell {
   passwortLeeren?: () => Promise<boolean>;
   passwortFragen?: (seite: string) => Promise<boolean>;
   passwortKopieren?: (id: string) => Promise<boolean>;
+  passwortDateiSichern?: (kennwort: string, angaben: boolean) => Promise<FileResult>;
+  passwortDateiWaehlen?: () => Promise<FileResult>;
+  passwortDateiLaden?: (kennwort: string) => Promise<FileResult>;
   beiAngaben?: (f: () => void) => void;
   angabenListe?: () => Promise<DetailList | null>;
   angabenSichern?: (satz: DetailSet) => Promise<boolean>;
@@ -328,6 +335,12 @@ export const listPasswords = async (): Promise<PasswordList | null> => (await sh
 export const deletePassword = async (id: string): Promise<boolean> => (await shell()?.passwortLoeschen?.(id).catch(() => false)) ?? false;
 export const clearPasswords = async (): Promise<boolean> => (await shell()?.passwortLeeren?.().catch(() => false)) ?? false;
 export const askAgain = async (seite: string): Promise<boolean> => (await shell()?.passwortFragen?.(seite).catch(() => false)) ?? false;
+/** Sicherungsdatei der Passwörter, ab Fassung 1.6.4 */
+export const hasPasswordFile = (): boolean => typeof shell()?.passwortDateiSichern === 'function';
+const NOTHING: FileResult = { fehler: 'nichts' };
+export const savePasswordFile = async (word: string, details: boolean): Promise<FileResult> => (await shell()?.passwortDateiSichern?.(word, details).catch(() => NOTHING)) ?? NOTHING;
+export const pickPasswordFile = async (): Promise<FileResult> => (await shell()?.passwortDateiWaehlen?.().catch(() => NOTHING)) ?? NOTHING;
+export const loadPasswordFile = async (word: string): Promise<FileResult> => (await shell()?.passwortDateiLaden?.(word).catch(() => NOTHING)) ?? NOTHING;
 export const copyPassword = async (id: string): Promise<boolean> => (await shell()?.passwortKopieren?.(id).catch(() => false)) ?? false;
 /** A494: Kann diese App „Meine Angaben“ einsetzen? Ab Fassung 1.6.0. */
 export const keepsDetails = (): boolean => showsPages() && typeof shell()?.angabenListe === 'function';

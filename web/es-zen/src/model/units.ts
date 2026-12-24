@@ -71,6 +71,9 @@ export function qty(n: number | null | undefined, unit: string): string {
   return `${counted(n, unit)} ${u ? (n <= 1 ? u.one : u.many) : unit}`;
 }
 export const unitName = (unit: string): string => UNITS[unit]?.many ?? unit;
+/** A502 (Enrico 24.12. 16:36 „hier fehlt immer die Angabe Gramm. Es ist nicht immer eine Portion“): zur Auswahl ausgeschrieben, nicht „g“ */
+export const isBare = (unit: string): boolean => unit === 'g' || unit === 'ml';
+export const countName = (unit: string): string => (unit === 'g' ? 'Gramm' : unit === 'ml' ? 'Milliliter' : UNITS[unit]?.one ?? unit);
 /** Getippte Menge: deutsche oder englische Schreibweise, höchstens zwei Nachkommastellen; außerhalb der Grenzen → null */
 export function typedNumber(text: string, min: number, max: number): number | null {
   const t = text.trim().replace(/\s/g, ''); if (!/^\d{1,6}([.,]\d{1,3})?$/.test(t)) return null;

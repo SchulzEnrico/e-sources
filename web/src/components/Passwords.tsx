@@ -40,6 +40,89 @@ export function SaveBar({ page, ask, say }: { page: string; ask: WP.SaveAsk; say
   );
 }
 
+/**
+ * A502 (F-288): Sicherungsdatei mit eigenem Kennwort. Das Kennwort steht nur in den Feldern hier, geht einmal an die Hülle und wird danach geleert.
+ * Meldungen stehen gleich unter den Knöpfen.
+ */
+function PasswordFile({ onLoaded }: { onLoaded: () => void }) {
+  const F = T.file;
+  const [mode, setMode] = useState<'' | 'save' | 'load'>('');
+  const [word, setWord] = useState('');
+  const [again, setAgain] = useState('');
+  const [show, setShow] = useState(false);
+  const [details, setDetails] = useState(true);
+  const [file, setFile] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [bad, setBad] = useState(false);
+  const first = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLElement>(null);
+  const from = useRef(0); // welcher der zwei Knöpfe das Formular geöffnet hat: Beim Schließen entsteht er neu
+  useEffect(() => { if (mode) first.current?.focus(); }, [mode]);
+  const say = (text: string, wrong = false) => { setMsg(text); setBad(wrong); };
+  const close = () => { setMode(''); setWord(''); setAgain(''); setShow(false); setFile(''); window.setTimeout(() => box.current?.querySelectorAll<HTMLElement>('.pwdlg__all button')[from.current]?.focus(), 0); };
+  const fail = (r: WP.FileResult) => say(F.errors[r.fehler ?? 'nichts'], true);
+  const pick = async () => {
+    say('');
+    const r = await WP.pickPasswordFile();
+    if (r.fehler || !r.name) return fail(r);
+    setFile(r.name); setMode('load');
+  };
+  const go = async () => {
+    if (busy) return;
+    if (mode === 'save' && [...word].length < WP.FILE_WORD_MIN) return void (say(F.errors.kurz, true), first.current?.focus());
+    if (mode === 'save' && word !== again) return say(F.differs, true);
+    setBusy(true); say(F.busy);
+    const r = mode === 'save' ? await WP.savePasswordFile(word, details) : await WP.loadPasswordFile(word);
+    setBusy(false);
+    if (r.fehler) { fail(r); if (r.fehler === 'kennwort') first.current?.select(); return; }
+    say(mode === 'save' ? F.saved(r.name ?? '', r.zahl ?? 0, r.saetze ?? 0) : F.loaded(r.neu ?? 0, r.ersetzt ?? 0, r.gleich ?? 0, r.saetze ?? 0));
+    if (mode === 'load') onLoaded();
+    close();
+  };
+  const kind = show ? 'text' : 'password';
+  return (
+    <section ref={box} className="pwfile" aria-labelledby="pw-file">
+      <h3 id="pw-file">{F.head}</h3>
+      <p>{F.about}</p>
+      {!mode && (
+        <p className="pwdlg__all">
+          <span className="kbar">
+            <button type="button" onClick={() => { from.current = 0; say(''); setMode('save'); }}>{F.save}</button>
+            <button type="button" onClick={() => { from.current = 1; void pick(); }}>{F.load}</button>
+          </span>
+        </p>
+      )}
+      {mode && (
+        <form className="mydet__form" onSubmit={(e) => { e.preventDefault(); void go(); }}>
+          <p className="pwfile__wide" id="pw-file-hint">{mode === 'save' ? F.hint(WP.FILE_WORD_MIN) : F.picked(file)}</p>
+          <label className="mydet__f" style={{ gridColumn: 'span 3' }}>
+            <span>{F.word}</span>
+            <input ref={first} type={kind} value={word} maxLength={1000} autoComplete="off" spellCheck={false} aria-describedby="pw-file-hint" onChange={(e) => setWord(e.target.value)} />
+          </label>
+          {mode === 'save' && (
+            <label className="mydet__f" style={{ gridColumn: 'span 3' }}>
+              <span>{F.again}</span>
+              <input type={kind} value={again} maxLength={1000} autoComplete="off" spellCheck={false} onChange={(e) => setAgain(e.target.value)} />
+            </label>
+          )}
+          <p className="pwfile__wide pwfile__opts">
+            <label><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> {F.show}</label>
+            {mode === 'save' && <label><input type="checkbox" checked={details} onChange={(e) => setDetails(e.target.checked)} /> {F.details}</label>}
+          </p>
+          <p className="mydet__btns">
+            <span className="kbar">
+              <button type="submit" className="is-main" aria-disabled={busy}>{mode === 'save' ? F.goSave : F.goLoad}</button>
+              <button type="button" onClick={() => { say(''); close(); }}>{F.cancel}</button>
+            </span>
+          </p>
+        </form>
+      )}
+      <p className="pwdlg__msg" role={bad ? 'alert' : 'status'}>{msg}</p>
+    </section>
+  );
+}
+
 export function PasswordsDialog({ onClose }: { onClose: () => void }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [list, setList] = useState<WP.PasswordList | null | 'error'>(null);
@@ -83,7 +166,7 @@ export function PasswordsDialog({ onClose }: { onClose: () => void }) {
         <h2 id="pw-title">{T.title}</h2>
       </header>
       <div className="help__body pwdlg__body">
-        <p>{T.intro}</p>
+        <p>{WP.hasPasswordFile() ? T.introFile : T.intro}</p>
         <p className="pwdlg__msg" role="status">{msg}</p>
         {list === 'error' && <p role="alert">{T.locked}</p>}
         {l && !l.eintraege.length && <p>{T.none}</p>}
@@ -112,6 +195,7 @@ export function PasswordsDialog({ onClose }: { onClose: () => void }) {
             </ul>
           </>
         )}
+        {l && WP.hasPasswordFile() && <PasswordFile onLoaded={() => void load()} />}
         {(list === 'error' || (l && l.eintraege.length + l.nie.length > 0)) && (
           <p className="pwdlg__all">
             <button type="button" onClick={() => (sure === '*' ? done(WP.clearPasswords(), T.allDeleted) : setSure('*'))}>{sure === '*' ? T.allSure : T.all}</button>

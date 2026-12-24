@@ -3,7 +3,7 @@
  * Satz in Klartext:
  * - Farbregeln je Kategorie (F-163) – anlegen, ändern, ein/aus, löschen,
  * - Seite → Kategorie (gemerkte Wahl je Domain, F-163) – anlegen, ändern, ein/aus, löschen,
- * - eingebaute Regeln (Kategorie erfragen, Farbe anbieten, Ansage beim Sammeln F-160) – nur ein/aus.
+ * - eingebaute Regeln (Farbe anbieten, Ansage beim Sammeln F-160) – nur ein/aus.
  * Ausgeschaltete Regeln stehen in Workspace.rulesOff (wandert mit Export/Import der Desks).
  */
 import { NO_CATEGORY } from './bookmarks';
@@ -12,9 +12,9 @@ import { RULES_TEXT } from './terms';
 import type { Tint, TimerRule, Workspace } from './types';
 import { dropTimerRule, putTimerRule, timerRuleId } from './timers';
 
-export type BuiltinRule = 'ask' | 'offer' | 'invite' | 'collect' | 'pause' | 'arbzg';
+export type BuiltinRule = 'offer' | 'invite' | 'collect' | 'pause' | 'arbzg';
 /** V186 (F-90, T9): `pause` = Hinweis nach 90 Minuten Fokus ohne Pause. V195 (Z21): `arbzg` = Pausenhinweis der Stechuhr. */
-export const BUILTIN_RULES: BuiltinRule[] = ['ask', 'offer', 'invite', 'collect', 'pause', 'arbzg'];
+export const BUILTIN_RULES: BuiltinRule[] = ['offer', 'invite', 'collect', 'pause', 'arbzg'];
 
 export type RuleKind = 'tint' | 'site' | 'builtin' | 'timer';
 /** V196: eingebaute Regeln, die zur Gruppe „Zeit“ gehören (dort neben den eigenen Timer-Regeln). */

@@ -5480,6 +5480,9 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 .srcc__group { scroll-margin-top: 8px; }
 .srcc__row { position: relative; }
 .srcc__open { flex: 0 0 auto; font-size: var(--fs-aside); padding: 1px 7px; border-radius: 999px; border: 1px solid rgba(var(--accent-rgb), 0.7); background: rgba(var(--accent-rgb), 0.14); color: var(--strong); white-space: nowrap; }
+/* A502: „Alle wählen“ über jeder Kategorie, der Haken steht in einer Flucht mit denen der Sources */
+.bm-catpick { display: flex; align-items: center; gap: 6px; padding: 3px 6px; font-size: 12px; color: var(--muted); cursor: pointer; hyphens: none; }
+.bm-catpick:hover { color: var(--strong); }
 .srcc__open:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.28); }
 .toast.toast--at.srcc__note { position: absolute; left: auto; right: 4px; bottom: auto; top: calc(100% + 2px); z-index: 5; white-space: normal; max-width: 280px; }
 .overview .srcc__filter { align-self: flex-start; width: min(420px, 100%); max-width: none; }
@@ -15160,6 +15163,12 @@ html.guest-gone #root { visibility: hidden; }
 .pwdlg__list li:nth-child(odd) { background: rgba(var(--tint), 0.06); }
 .pwdlg__who { flex: 1 1 14em; min-width: 0; display: grid; overflow-wrap: anywhere; hyphens: none; }
 .pwdlg__day { font-size: 13px; color: var(--muted); }
+/* A502: Sicherungsdatei der Passwörter */
+.pwfile { margin: 0 0 14px; }
+.pwfile > p { margin: 0 0 10px; }
+.pwfile__wide { grid-column: 1 / -1; margin: 0; }
+.pwfile__opts { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.pwfile__opts label { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; }
 /* A494 (F-289): „Meine Angaben“, angeordnet wie auf einem Briefbogen; schmal untereinander */
 .mydet { width: min(640px, calc(100vw - 24px)); }
 .mydet__form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 14px; }

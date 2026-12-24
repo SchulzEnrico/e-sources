@@ -21,6 +21,7 @@ const lagen = require('./lagen.js');
 const { verbietetEinbetten } = require('./sperre.js');
 const { speicher, herkunft, seiteVon } = require('./passwoerter.js');
 const { angaben, heisst } = require('./angaben.js');
+const pwDatei = require('./passwortdatei.js');
 
 app.setName('E-Sources');
 // Nur für die Prüfung im Arbeitsbereich: nachgestellter Server und eigener Speicher. In der gebauten App ohne Wirkung.
@@ -556,6 +557,59 @@ ipcMain.handle('passwort-kopieren', async (e, id) => {
   setTimeout(() => { if (clipboard.readText() === d.pw) clipboard.clear(); }, 60_000);
   return true;
 });
+/* ---------- A502: Sicherungsdatei für Passwörter (F-288) ----------
+ * Eine Datei mit eigenem Kennwort in einem Ordner nach Wahl, nur auf Knopfdruck. Abgleich, tägliche Sicherung und „Alles sichern“ kennen sie nicht.
+ * Sichern gibt alle Passwörter heraus, darum jedes Mal Touch ID, ohne die Schonfrist von zwei Minuten. Laden zeigt keins, dort genügt das Kennwort. */
+const gewaehlt = new WeakMap(); // Fenster → Datei, die geladen werden soll. Den Pfad bekommt die Oberfläche nie.
+let dateiLaeuft = false;
+const nurEine = (f) => async (e, ...a) => {
+  if (!vonUns(e) || dateiLaeuft) return { fehler: 'nichts' };
+  dateiLaeuft = true;
+  try { return await f(e, ...a); } catch (x) { return { fehler: ['datei', 'kennwort', 'kurz'].includes(x?.message) ? x.message : 'nichts' }; } finally { dateiLaeuft = false; }
+};
+const jetzt = () => { const d = new Date(); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}-${z(d.getMinutes())}`; };
+ipcMain.handle('passwort-datei-sichern', nurEine(async (e, kennwort, mitAngaben) => {
+  if (!pwDatei.taugt(kennwort)) return { fehler: 'kurz' };
+  if (!kannFreigeben()) return { fehler: 'touchid' };
+  const zahl = (await tresor.liste()).eintraege.length;
+  const saetze = mitAngaben === true ? (await meineAngaben.liste()).saetze : [];
+  if (!zahl && !saetze.length) return { fehler: 'leer' };
+  frei.delete('sicherungsdatei');
+  try { await freigabe('sicherungsdatei', 'deine Passwörter in eine Datei sichern'); } catch { return { fehler: 'touchid' }; }
+  frei.delete('sicherungsdatei');
+  const name = `E-Sources Passwörter ${jetzt()}.espw`;
+  const ziel = TEST ? TEST.passwortDatei : (await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), {
+    title: 'Sicherungsdatei für Passwörter', buttonLabel: 'Sichern', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: 'E-Sources Passwörter', extensions: ['espw'] }],
+  })).filePath;
+  if (!ziel) return { fehler: 'abbruch' };
+  const roh = await pwDatei.verpacke({ ...(await tresor.alles()), saetze }, kennwort);
+  const tmp = `${ziel}.neu`;
+  try {
+    await fsp.writeFile(tmp, roh, { mode: 0o600 });
+    // Erst „gesichert“ sagen, wenn sich genau diese Datei wieder öffnen lässt
+    if ((await pwDatei.packeAus(await fsp.readFile(tmp), kennwort)).eintraege.length !== zahl) throw new Error('unvollständig');
+    await fsp.rename(tmp, ziel);
+  } catch { await fsp.rm(tmp, { force: true }).catch(() => {}); return { fehler: 'schreiben' }; }
+  return { name: path.basename(ziel), zahl, saetze: saetze.length };
+}));
+ipcMain.handle('passwort-datei-waehlen', nurEine(async (e) => {
+  const datei = TEST ? TEST.passwortDatei : (await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), {
+    title: 'Sicherungsdatei laden', buttonLabel: 'Wählen', properties: ['openFile'], filters: [{ name: 'E-Sources Passwörter', extensions: ['espw'] }],
+  })).filePaths[0];
+  if (!datei) return { fehler: 'abbruch' };
+  gewaehlt.set(e.sender, datei);
+  return { name: path.basename(datei) };
+}));
+ipcMain.handle('passwort-datei-laden', nurEine(async (e, kennwort) => {
+  const datei = gewaehlt.get(e.sender);
+  if (!datei || typeof kennwort !== 'string' || !kennwort || kennwort.length > 1000) return { fehler: 'kennwort' };
+  if ((await fsp.stat(datei)).size > pwDatei.HOECHSTENS) return { fehler: 'datei' };
+  const d = await pwDatei.packeAus(await fsp.readFile(datei), kennwort);
+  const zahl = await tresor.uebernimm(d.eintraege, d.nie, !!TEST);
+  const saetze = await meineAngaben.uebernimm(d.saetze);
+  gewaehlt.delete(e.sender);
+  return { ...zahl, saetze };
+}));
 /* „Meine Angaben“ für das Fenster in E-Sources: hier darf die Oberfläche lesen und ändern, sie gehören Enrico und stehen sonst nirgends */
 ipcMain.handle('angaben-liste', (e) => (vonUns(e) ? meineAngaben.liste() : null));
 ipcMain.handle('angaben-sichern', (e, satz) => (vonUns(e) ? meineAngaben.sichere(satz) : false));

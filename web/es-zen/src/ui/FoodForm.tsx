@@ -5,7 +5,7 @@ import * as D from '../model/data';
 import { cleanCode, codeProblem, showCode } from '../model/barcode';
 import { askOff, OFF_CREDIT, OFF_NAME, type OffFood, offWhy } from '../model/openFood';
 import { current, update, useZen } from '../model/store';
-import { type Cat, UNITS, type Val, parseVal, showVal } from '../model/units';
+import { type Cat, UNITS, type Val, countName, isBare, parseVal, showVal } from '../model/units';
 import { type ExtraDraft, ExtraFields, NutField } from './NutFields';
 import { ApplyChanges, focusApply } from './Apply';
 import { useRenamed } from './Renamed';
@@ -21,10 +21,12 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const [name, setName] = useState(init?.name ?? props.name ?? '');
   const [base, setBase] = useState<'g' | 'ml'>(init?.base ?? off?.base ?? (props.cat === 'essen' ? 'g' : 'ml'));
   const offUnit = off?.portion ? (off.portion.drink ? (off.portion.amount >= 750 ? 'pk' : off.portion.amount >= 400 ? 'do' : 'fl') : 'por') : '';
-  const [unit, setUnit] = useState(init?.portion?.unit ?? offUnit);
+  // A502: Ein Produkt ohne Portion zählt, wie seine Kachel zählt – meist direkt in Gramm oder Milliliter
+  const [picked, setUnit] = useState(() => init?.portion?.unit ?? (init ? props.profile.tiles.find((t) => t.ref === init.id)?.units[0] ?? init.base : offUnit));
+  const bare = isBare(picked); const unit = bare ? base : picked; // „100 ml“ unten macht aus Gramm Milliliter
   const [amount, setAmount] = useState(init?.portion && !init.noSize ? String(init.portion.amount).replace('.', ',') : off?.portion ? String(off.portion.amount).replace('.', ',') : '');
   // Viele Packungen nennen die Werte je Portion: so eintragen, gespeichert wird je 100 (Feedback Enrico 17.12. 07:59)
-  const [perPortion, setPerPortion] = useState(init?.by === 'portion' && !!init.portion);
+  const [each, setPerPortion] = useState(init?.by === 'portion' && !!init.portion); const perPortion = each && !bare;
   const [basis, setBasis] = useState(!!init || !!off); // steht fest, wofür die Werte gelten (selbst gewählt oder vom Foto)?
   const typed = (v: Val | undefined) => showVal(v && init?.by === 'portion' && init.portion ? D.fromPer100(v, init.portion.amount) : v);
   const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, init ? typed(init.per100?.[id]) : showVal(off?.values[id])])));
@@ -60,6 +62,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
         const each = p.per === '100' ? false : p.per === 'portion' ? true : perPortion;
         setVals(Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, showVal(l.values[id])])));
         if (p.base) setBase(p.base);
+        if (p.per === 'portion') setUnit((u) => (isBare(u) ? first : u)); // Werte je Portion passen nicht zu „Gramm“
         setPerPortion(each); setBasis(!!p.per);
         if (p.name && !name.trim()) setName(p.name);
         if (l.more.extra.length) setExtra((old) => [...old.filter((x) => !l.more.extra.some((n) => n.id === x.id)), ...l.more.extra.map(({ val, ...x }) => ({ ...x, text: showVal(val) }))]);
@@ -80,12 +83,12 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
       const names = `${more.length === 1 ? '1 weiterer Wert' : `${more.length} weitere Werte`}: ${more.map((x) => x.name).join(', ')}`;
       if (!onlyMore) { setVals(Object.fromEntries(D.NUTRIENTS.map(([id]) => [id, showVal(l.values[id])]))); setBase(l.base); setPerPortion(false); } else { if (l.more.litre) setBase('ml'); setPerPortion(false); }
       setBasis(true);
-      if (!onlyMore && l.portion && !amount.trim()) { setAmount(String(l.portion)); if (!unit) setUnit(l.base === 'ml' ? (l.portion >= 750 ? 'pk' : l.portion >= 400 ? 'do' : 'fl') : 'st'); }
+      if (!onlyMore && l.portion && !amount.trim() && !bare) { setAmount(String(l.portion)); if (!unit) setUnit(l.base === 'ml' ? (l.portion >= 750 ? 'pk' : l.portion >= 400 ? 'do' : 'fl') : 'st'); }
       setLook({ msg: `${onlyMore ? `${names}.` : `${got} von ${D.NUTRIENTS.length} Werten gelesen${more.length ? `, dazu ${names}` : ''}.`}${l.more.litre ? ' Die Angaben je Liter sind auf 100 ml umgerechnet.' : ''}${dose} Bitte mit dem Foto vergleichen${check.length ? ' – vor allem die markierten Felder' : ''}.${codeNote}`, url, check });
       if (!onlyMore) setFrom(undefined);
     } catch { setLook({ msg: 'Die Texterkennung ließ sich nicht starten. Du kannst die Werte unten von Hand eintragen.', url, check: before }); }
   };
-  const units = PLAIN[props.cat].filter((u) => u !== 'g' && u !== 'ml');
+  const units = [...PLAIN[props.cat].filter((u) => !isBare(u)), base]; // A502: Gramm bzw. Milliliter als letzte Wahl
   const bad = D.NUTRIENTS.filter(([id]) => vals[id]!.trim() && !parseVal(vals[id]!)).map(([id]) => id);
   const badExtra = extra.filter((x) => x.text.trim() && !parseVal(x.text)).map((x) => x.id);
   const vol = parseVal(volText); const volBad = !!volText.trim() && (!vol || vol.v > 100);
@@ -105,9 +108,9 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
     if (empty.length) { setVals((x) => ({ ...x, ...Object.fromEntries(empty.map((id) => [id, showVal(r.food.values[id])])) })); setFrom('off'); if (!basis) { setBasis(true); setPerPortion(false); setBase(r.food.base); } }
     setLook((l) => ({ ...l, msg: empty.length ? `${empty.length} leere ${empty.length === 1 ? 'Feld' : 'Felder'} mit Werten von ${OFF_NAME} gefüllt. Bitte mit der Packung vergleichen.` : `${OFF_NAME} hat keine Werte für die leeren Felder.`, check: [...l.check.filter((x) => !empty.includes(x)), ...empty, ...(volNew ? ['vol'] : [])] }));
   };
-  const portion = parseVal(amount);
-  const portionBad = !!amount.trim() && (!portion || !portion.v);
-  const word = UNITS[unit]?.one ?? (props.cat === 'essen' ? 'Portion' : 'Glas');
+  const portion = bare ? null : parseVal(amount);
+  const portionBad = !bare && !!amount.trim() && (!portion || !portion.v);
+  const word = (bare ? undefined : UNITS[unit]?.one) ?? (props.cat === 'essen' ? 'Portion' : 'Glas');
   const first = props.cat === 'essen' ? 'por' : 'gl';
   const grams = portion?.v || null;
   // Essen darf ohne Gewicht gezählt werden (Feedback Enrico 17.12. 10:13): 1 Stück = die Werte, wie sie dastehen. Getränke brauchen die ml für die Trinkmenge.
@@ -116,7 +119,7 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const size = grams ?? (free ? 100 : null);
   const to100 = (v: Val): Val => (perPortion && size ? D.toPer100(v, size) : v);
   const per100 = Object.fromEntries(D.NUTRIENTS.flatMap(([id]) => { const v = parseVal(vals[id]!); return v && !noSize ? [[id, to100(v)]] : []; })) as D.Nutrients;
-  const one = size ? D.shortNutrients(D.nutrientsOf(per100, size)) : '';
+  const one = size && !bare ? D.shortNutrients(D.nutrientsOf(per100, size)) : '';
   const hundred = free ? '' : D.shortNutrients(D.nutrientsOf(per100, 100));
   const put = (id: string, v: string) => { if (!perPortion && !look.url) setBasis(true); setVals((x) => ({ ...x, [id]: v })); setLook((l) => ({ ...l, check: l.check.filter((x) => x !== id) })); };
   const broken = !name.trim() || volBad || bad.length > 0 || badExtra.length > 0 || portionBad || !!codeBad || !!twin || (noSize && D.NUTRIENTS.some(([id]) => vals[id]!.trim()));
@@ -124,11 +127,11 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
   const build = (): D.Food | null => {
     if (broken) return null;
     const more = extra.flatMap(({ text, ...x }) => { const val = parseVal(text); return val ? [{ ...x, val: to100(val) }] : []; });
-    const count = unit || (portion || free ? first : '');
+    const count = (bare ? '' : unit) || (portion || free ? first : '');
     const counted = free && (Object.keys(per100).length > 0 || more.length > 0);
     return { id: f?.id ?? freshId, name: name.trim(), cat: props.cat, base, created: f?.created ?? Date.now(), ...(f?.shared ? { shared: f.shared } : {}), ...(code ? { code } : {}), ...(maker.trim() ? { maker: maker.trim() } : {}), ...(from && Object.keys(per100).length ? { from } : {}), ...(Object.keys(per100).length ? { per100 } : {}), ...(more.length ? { extra: more } : {}), ...(vol && !volBad ? { vol } : {}), ...(count && portion ? { portion: { unit: count, amount: portion.v }, ...(perPortion ? { by: 'portion' as const } : {}) } : counted ? { portion: { unit: count, amount: 100 }, by: 'portion' as const, noSize: true as const } : {}) };
   };
-  const tileOf = (food: D.Food) => { const tile = D.tileFromFood(food); if (unit && !portion && !(food.noSize)) tile.units = [unit, base]; return tile; };
+  const tileOf = (food: D.Food) => { const tile = D.tileFromFood(food); if (unit && !bare && !portion && !(food.noSize)) tile.units = [unit, base]; return tile; };
   const save = (eat?: boolean) => {
     setTried(true);
     const food = build(); if (!food) return;
@@ -176,13 +179,15 @@ export function FoodForm(props: { food?: D.Food; name?: string; cat: 'essen' | '
         {tried && codeBad && <p className="err" role="alert">{codeBad}</p>}
         {twin && <p className="err" role="alert">Diesen Strichcode hat schon <b data-fb="Strichcode: anderes Produkt">„{twin.name}“</b>. Ein Strichcode gehört zu genau einem Produkt.</p>}
         {code && !twin && D.NUTRIENTS.some(([id]) => !vals[id]!.trim()) && <button type="button" className="btn btn--wide" aria-busy={asking} onClick={() => void fillOff()}><Icon name="search" size={18} /> <span>{asking ? 'Frage nach …' : `Leere Felder von ${OFF_NAME} füllen`}<small className="soft">Dabei geht nur die Nummer ins Internet</small></span></button>}
-        <Chips label="Womit zählst du es?" options={units.map((u) => UNITS[u]!.one)} value={UNITS[unit]?.one ?? ''} onChange={(v) => { const u = units.find((x) => UNITS[x]!.one === v) ?? ''; setUnit(u); if (!basis && props.cat === 'essen') setPerPortion(!!u); }} />
+        <Chips label="Womit zählst du es?" options={units.map(countName)} value={unit ? countName(unit) : ''} onChange={(v) => { const u = units.find((x) => countName(x) === v) ?? ''; setUnit(u); if (isBare(u)) setPerPortion(false); else if (!basis && props.cat === 'essen') setPerPortion(!!u); }} />
+        {bare ? <p className="hint hint--left">Beim Eintragen stellst du direkt {countName(base)} ein, zum Beispiel {base === 'g' ? '80 g' : '250 ml'}. Die Nährwerte unten gelten für 100 {base}.</p> : <>
         <label className="field">Wie viel {base} {base === 'g' ? 'wiegt' : 'hat'} 1 {word}?<input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" aria-invalid={portionBad || (tried && noSize)} placeholder={base === 'g' ? 'z. B. 35' : 'z. B. 250'} /></label>
         {!portionBad && !grams && <p className={tried && noSize ? 'err' : 'hint hint--left'} role={tried && noSize ? 'alert' : undefined}>{noSize ? `Bitte eintragen – sonst lassen sich die Werte je ${word} nicht umrechnen.` : free ? `Darf leer bleiben – dann zählst du nur in ${UNITS[unit || first]?.many ?? word}. Mit dem Gewicht geht es auch in Gramm.` : `Damit rechnet ES-zen später die Nährwerte für 1 ${word} aus.`}</p>}
         {portionBad && <p className="err" role="alert">Bitte eine Zahl eingeben, zum Beispiel 35.</p>}
+        </>}
         <details className="more" open>
           <summary>Nährwerte von der Packung</summary>
-          <Chips label="Die Werte gelten für" options={[`1 ${word}`, '100 g', '100 ml']} value={perPortion ? `1 ${word}` : `100 ${base}`} onChange={(v) => { if (!v) return; setBasis(true); if (v.startsWith('100 ')) { setPerPortion(false); setBase(v === '100 g' ? 'g' : 'ml'); } else { setPerPortion(true); if (!unit) setUnit(first); } }} />
+          <Chips label="Die Werte gelten für" options={[...(bare ? [] : [`1 ${word}`]), '100 g', '100 ml']} value={perPortion ? `1 ${word}` : `100 ${base}`} onChange={(v) => { if (!v) return; setBasis(true); if (v.startsWith('100 ')) { setPerPortion(false); setBase(v === '100 g' ? 'g' : 'ml'); } else { setPerPortion(true); if (!unit) setUnit(first); } }} />
           <div className="nutri">
             {D.NUTRIENTS.map(([id, n, u]) => <NutField key={id} label={n} unit={u} value={vals[id]!} bad={bad.includes(id)} check={look.check.includes(id)} onChange={(v) => put(id, v)} />)}
           </div>

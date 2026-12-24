@@ -6,6 +6,7 @@
  * A489: „Passwörter“, „Kontakt“ und „Kreditkarte“ von Apple (`beiAnmeldung`, `einsetzen`, `passwoerterOeffnen`). Eingesetztes kommt hier nie vorbei.
  * A491: eigener Passwortspeicher (`beiSpeicherfrage`, `passwort…`): hier nur Seite, Benutzername und Datum, nie ein Passwort.
  * A494: „Meine Angaben“ für Kontaktformulare (`angaben…`, `beiAngaben`), ansehen und ändern im eigenen Fenster von E-Sources.
+ * A502: Sicherungsdatei der Passwörter (`passwortDatei…`). Das Kennwort geht nur hinein, zurück kommen Name der Datei und Anzahl.
  * Gilt allein für die eigenen Seiten; fremde Seiten bekommen nur `anmeldung.js` (nodeIntegrationInSubFrames aus).
  */
 const { contextBridge, ipcRenderer } = require('electron');
@@ -28,6 +29,9 @@ if (START && location.href.startsWith(START)) {
     passwortLeeren: () => ipcRenderer.invoke('passwort-leeren'),
     passwortFragen: (seite) => ipcRenderer.invoke('passwort-fragen', seite),
     passwortKopieren: (id) => ipcRenderer.invoke('passwort-kopieren', id),
+    passwortDateiSichern: (kennwort, angaben) => ipcRenderer.invoke('passwort-datei-sichern', kennwort, angaben),
+    passwortDateiWaehlen: () => ipcRenderer.invoke('passwort-datei-waehlen'),
+    passwortDateiLaden: (kennwort) => ipcRenderer.invoke('passwort-datei-laden', kennwort),
     passwoerterOeffnen: () => ipcRenderer.invoke('passwoerter-oeffnen'),
     beiAngaben: (f) => { ipcRenderer.on('angaben-zeigen', () => f()); },
     angabenListe: () => ipcRenderer.invoke('angaben-liste'),

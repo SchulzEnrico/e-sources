@@ -308,14 +308,6 @@ export const CATEGORY_TEXT = {
   likeCategory: 'Wie Kategorie',
   ruleOff: 'Diese Farbregel ist ausgeschaltet (Cockpit → Regeln) – die Farben gelten gerade nicht.',
   badge: (name: string) => `Kategorie „${name}“ – Farben ändern`,
-  ask: (portal: string, site: string, name: string | null) =>
-    name ? `„${portal}“ zeigt ${site}. Kategorie „${name}“?` : `„${portal}“ zeigt ${site}. Welche Kategorie?`,
-  askNone: (portal: string, site: string) => `„${portal}“ zeigt ${site}. Wie zuletzt ohne Kategorie?`,
-  take: (name: string) => `„${name}“ übernehmen`,
-  other: 'Andere …',
-  choose: 'Kategorie wählen …',
-  keepNone: 'Ohne',
-  done: (portal: string, name: string | null) => (name ? `„${portal}“ gehört jetzt zu „${name}“.` : `„${portal}“ hat keine Kategorie.`),
   // F-183 Stufe 2: Zeichen je Kategorie
   icon: 'Zeichen',
   iconIntro: 'Das Zeichen steht neben dem Namen der Kategorie – im Portal, in der Library und in den Regeln.',
@@ -392,9 +384,8 @@ export const RULES_TEXT = {
   tintText: (cat: string, frame: string | undefined, accent: string | undefined, n: number) =>
     `Portale der Kategorie „${cat}“ bekommen ${frame ? `einen Rahmen in ${frame}` : 'keinen eigenen Rahmen'}${accent ? ` und den Akzent ${accent}` : ''}. ${n === 1 ? 'Betrifft 1 Portal' : `Betrifft ${n} Portale`}; eigene Farben von Portal oder Slot gehen vor.`,
   siteText: (domain: string, cat: string | null) =>
-    cat ? `Zeigt ein Portal ${domain}, schlägt E-Sources die Kategorie „${cat}“ vor.` : `Zeigt ein Portal ${domain}, schlägt E-Sources „ohne Kategorie“ vor.`,
+    cat ? `Zeigt ein Portal ${domain}, bekommt es von selbst die Kategorie „${cat}“.` : `Zeigt ein Portal ${domain}, bleibt es ohne Kategorie.`,
   builtin: {
-    ask: { name: 'Nach der Kategorie fragen', text: 'Zeigt ein Portal ohne Kategorie eine neue Seite, fragt ein Hinweis unten nach der Kategorie.' },
     offer: { name: 'Farbe anbieten', text: 'Nach einem neuen Portal oder Slot bietet der Hinweis unten „Farbe wählen …“ an. Ab Werk aus – Farben gehen immer über ⋮ → „Farben …“.' },
     invite: { name: 'Zur Runde einladen', text: 'Steht der Fokus auf rot, sind 3 oder mehr Duplikate offen oder zeigt ein Slot in allen Portalen dieselbe Source, lädt ein Hinweis unten zu einer Runde Slotmaschine ein – höchstens einmal je Stunde; „Später“ pausiert 4 Stunden.' },
     pause: { name: 'Pause nach 90 Minuten', text: 'Läuft der Fokus-Timer 90 Minuten ohne Pause (Pausen übersprungen), erinnert ein Hinweis an der Uhr in der Kopfleiste an eine Pause. Nichts wird gesperrt.' },
@@ -601,6 +592,8 @@ export const PAUSE_TEXT = {
   pauseNow: 'Jetzt pausieren',
   /** F-202 Stufe 2: Mehrfachauswahl in der Library */
   selectAll: 'Alle angezeigten wählen',
+  selectCatShort: 'Alle wählen',
+  selectCat: (name: string) => `Alle in „${name}“ wählen`,
   selectItem: (title: string) => `„${title}“ auswählen`,
   selected: (n: number) => (n === 1 ? '1 Source gewählt:' : `${n} Sources gewählt:`),
   keepSelected: 'Nie pausieren',
@@ -692,6 +685,36 @@ export const PASSWORD_TEXT = {
   title: 'Gespeicherte Passwörter',
   close: 'Schließen (Esc)',
   intro: 'Verschlüsselt und nur auf diesem Mac, nie im Abgleich und nie in einer Sicherung. Geht der Mac kaputt, sind sie weg. Wichtige Passwörter gehören zusätzlich in „Passwörter“ von Apple.',
+  introFile: 'Verschlüsselt und nur auf diesem Mac, nie im Abgleich, nie in der täglichen Sicherung und nie in „Alles sichern“. Für einen neuen Mac gibt es unten die Sicherungsdatei.',
+  file: {
+    head: 'Sicherungsdatei',
+    about: 'Eine verschlüsselte Datei mit eigenem Kennwort, in einem Ordner deiner Wahl. Damit holst du deine Passwörter auf einen neuen Mac.',
+    save: 'Sicherungsdatei anlegen …',
+    load: 'Sicherungsdatei laden …',
+    word: 'Kennwort für die Datei',
+    again: 'Kennwort wiederholen',
+    hint: (n: number) => `Mindestens ${n} Zeichen. Schreib es auf: Ohne dieses Kennwort öffnet niemand die Datei, auch E-Sources nicht.`,
+    show: 'Kennwort zeigen',
+    details: '„Meine Angaben“ mit sichern',
+    goSave: 'Ordner wählen und sichern',
+    goLoad: 'Laden',
+    cancel: 'Abbrechen',
+    picked: (s: string) => `Gewählt: ${s}. Gib das Kennwort dieser Datei ein.`,
+    differs: 'Die beiden Kennwörter sind verschieden.',
+    busy: 'Einen Moment …',
+    saved: (name: string, n: number, d: number) => `Gesichert: „${name}“ mit ${n} ${n === 1 ? 'Passwort' : 'Passwörtern'}${d ? ` und ${d} ${d === 1 ? 'Satz' : 'Sätzen'} aus „Meine Angaben“` : ''}. Neue Passwörter kommen nicht von selbst dazu.`,
+    loaded: (neu: number, neuer: number, gleich: number, d: number) => `Geladen: ${neu} neu, ${neuer} durch jüngere ersetzt, ${gleich} unverändert${d ? `, dazu ${d} ${d === 1 ? 'Satz' : 'Sätze'} in „Meine Angaben“` : ''}.`,
+    errors: {
+      kurz: 'Das Kennwort ist zu kurz.',
+      touchid: 'Nicht gesichert. Dafür braucht es Touch ID.',
+      leer: 'Es ist noch nichts gespeichert, was sich sichern ließe.',
+      abbruch: '',
+      schreiben: 'Die Datei ließ sich dort nicht anlegen. Wähle einen anderen Ordner.',
+      datei: 'Das ist keine Sicherungsdatei von E-Sources.',
+      kennwort: 'Das Kennwort passt nicht, oder die Datei ist beschädigt. Es wurde nichts verändert.',
+      nichts: 'Das hat nicht geklappt. Es wurde nichts verändert.',
+    },
+  },
   none: 'Noch nichts gespeichert. Melde dich in einem Portal auf einer Seite an, dann fragt E-Sources.',
   locked: 'Der Schlüsselbund hat den Zugriff nicht erlaubt. Beende E-Sources, öffne es neu und wähle in der Abfrage des Macs „Immer erlauben“.',
   noName: 'ohne Benutzernamen',
@@ -717,7 +740,7 @@ export const DETAILS_TEXT = {
   menuHint: 'Name, Anschrift, Telefon und E-Mail, mit denen E-Sources Kontaktformulare ausfüllt',
   title: 'Meine Angaben',
   close: 'Schließen (Esc)',
-  intro: 'Klickst du auf einer Seite in ein leeres Kontaktfeld, füllt E-Sources damit das ganze Formular aus. Verschlüsselt und nur auf diesem Mac, nie im Abgleich und nie in einer Sicherung.',
+  intro: 'Klickst du auf einer Seite in ein leeres Kontaktfeld, füllt E-Sources damit das ganze Formular aus. Verschlüsselt und nur auf diesem Mac, nie im Abgleich und nie in der täglichen Sicherung.',
   first: 'Angaben eintragen',
   later: 'Nach dem Speichern kannst du hier alles ändern und weitere Adressen anlegen, zum Beispiel für Lieferung oder Rechnung.',
   more: 'Weitere Angaben anlegen',
@@ -7319,15 +7342,16 @@ export const TIME_TEXT = {
 
 /** F-35 (V199): Gesamtübersicht der Sources im Cockpit „Library“ (Nachfolger der Sitemap). */
 export const SOURCE_MAP_TEXT = {
-  summary: (cats: number, total: number, open: number) => `${cats} ${cats === 1 ? 'Kategorie' : 'Kategorien'} · ${total} ${total === 1 ? 'Source' : 'Sources'} · davon ${open} gerade offen`,
+  summary: (cats: number, total: number, open: number) => `${cats} ${cats === 1 ? 'Kategorie' : 'Kategorien'} · ${total} ${total === 1 ? 'Source' : 'Sources'} · davon ${open} gerade in einem Portal`,
   index: 'Kategorien',
   jump: (name: string, n: number) => `Zu „${name}“ springen (${n})`,
-  openChip: (n: number) => (n === 1 ? 'offen' : `${n}× offen`),
-  openTitle: (where: string) => `Gerade offen in: ${where}. Klick zeigt das erste Portal.`,
+  /** A502 (Enrico 24.12. 16:56 „offen ist ein schlechter ausdruck“): Der Knopf sagt, was er tut */
+  openChip: (n: number) => (n === 1 ? 'Zum Portal' : `Zum Portal (${n})`),
+  openTitle: (where: string) => `Steht gerade in: ${where}. Klick zeigt das erste Portal.`,
   openWhere: (name: string, desk: string, front: boolean) => `„${name}“ (${desk})${front ? '' : ', Tab im Hintergrund'}`,
   shown: (name: string, desk: string) => `Portal „${name}“ im ${desk} gezeigt.`,
-  onlyOpen: 'Nur offene',
-  onlyOpenTitle: 'Nur Sources zeigen, die gerade in einem Portal offen sind',
+  onlyOpen: 'Nur in Portalen',
+  onlyOpenTitle: 'Nur Sources zeigen, die gerade in einem Portal stehen',
 };
 
 /** V208 (F-37 Rest): wo eine Source aufgeht – Wahl je Source im Editor. */

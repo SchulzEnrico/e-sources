@@ -59,6 +59,19 @@ function angaben(ordner, krypto) {
       await schreibe({ ...s, saetze: da < 0 ? [...s.saetze, neu] : s.saetze.map((x, i) => (i === da ? neu : x)) });
       return true;
     }),
+    /** A502: aus der Sicherungsdatei. Was hier schon steht, bleibt unverändert. */
+    uebernimm: (roh) => nacheinander(async () => {
+      const s = await lade();
+      const inhalt = (x) => JSON.stringify(FELDER.map((f) => x[f]));
+      const neu = [];
+      for (const r of roh) {
+        const satz = sauber(r);
+        if (!satz || s.saetze.length + neu.length >= HOECHSTENS || [...s.saetze, ...neu].some((x) => (satz.id && x.id === satz.id) || inhalt(x) === inhalt(satz))) continue;
+        neu.push({ ...satz, id: satz.id || randomUUID() });
+      }
+      if (neu.length) await schreibe({ ...s, saetze: [...s.saetze, ...neu] });
+      return neu.length;
+    }),
     loesche: (id) => nacheinander(async () => { const s = await lade(); await schreibe({ ...s, saetze: s.saetze.filter((x) => x.id !== id) }); return true; }),
     /** M4: „Auf dieser Seite nicht mehr“ und zurück */
     nicht: (o) => nacheinander(async () => { const s = await lade(); if (o && !s.nicht.includes(o)) await schreibe({ ...s, nicht: [...s.nicht, o] }); }),

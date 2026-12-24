@@ -6,7 +6,7 @@ import { openMap, sourcesSummary, whereOpen } from '../workspace/sourceMap';
 import { LibraryWheel, NoteLibrary, allNotes, useLibMode } from './LibraryNotes';
 import { Icon } from './Icon';
 import { SiteIcon, useDisplay } from './SiteIcon';
-import { KeepToggle, PickBar, togglePicked, useFromNote } from './Bookmarks';
+import { CatPick, KeepToggle, PickBar, togglePicked, useFromNote } from './Bookmarks';
 import { categoryIcon } from '../workspace/icons';
 import { groups } from '../workspace/bookmarks';
 import { hostOf } from '../workspace/workspace';
@@ -113,6 +113,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
               <h4 className="srcc__cat" tabIndex={-1}>
                 {g.category && <Icon name={categoryIcon(g.category)} size={13} className="icon icon--inline" />} {name} <span className="bm-cat__count">{g.items.length}</span>
               </h4>
+              <CatPick name={name} ids={g.items.map((b) => b.id)} picked={picked} setPicked={setPicked} />
               <ul className="srcc__list">
                 {g.items.map((b) => (
                   <li key={b.id} className="srcc__row" title={b.url}>

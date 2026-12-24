@@ -2,8 +2,7 @@
  * F-163: Farbregeln über Kategorien. Es gelten die Kategorien der Library (F-30): Jede kann eine
  * Rahmen- und optional eine Akzentfarbe haben; sie gilt für alle Portale dieser Kategorie.
  * Vorrang der Farben: Portal → Slot → Kategorie → Desk (Entscheidung Enrico, 22.11.2026).
- * Bekommt ein Portal seine erste Adresse, fragt E-Sources nach der Kategorie (Vorschlag vorausgewählt);
- * die Wahl wird je Domain gemerkt und ist beim nächsten Mal der Vorschlag.
+ * Gewählt wird am Portal oder unter „Farben“; die Wahl wird je Domain gemerkt und gilt beim nächsten Mal von selbst (seit A502 ohne Frage).
  */
 import { NO_CATEGORY, addCategory, categoryByName, sameUrl } from './bookmarks';
 import { domainOf, knownSuggestion } from './sortHelp';

@@ -28,6 +28,19 @@ export function goFor(field: Element): HTMLElement | null {
   return null;
 }
 
+/** A502 (Bild Enrico 24.12. 16:35): Wie weit muss gerollt werden, damit das Feld nicht hinter dem stehenden Knopf liegt? Nie so weit, dass es oben verschwindet. */
+export function coveredBy(field: { top: number; bottom: number }, area: { top: number; bottom: number }, goTop: number | null, gap = 22): number {
+  const over = field.bottom + gap - Math.min(area.bottom, goTop ?? area.bottom);
+  return Math.max(0, Math.min(over, field.top - area.top - gap));
+}
+function uncover(field: HTMLElement, go: HTMLElement | null): void {
+  let box = field.parentElement;
+  while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (!box) return;
+  const by = coveredBy(field.getBoundingClientRect(), box.getBoundingClientRect(), go ? go.getBoundingClientRect().top : null);
+  if (by > 0) box.scrollTop += Math.ceil(by);
+}
+
 const NEAR = 140;
 /** Ohne Haupt-Knopf: der Knopf dicht unter dem Feld („Nachsehen“, „Einsprechen“) soll mit zu sehen sein. */
 function besideOf(field: Element): HTMLElement | undefined {
@@ -45,6 +58,8 @@ export function watchKeyboard(): () => void {
   const coarse = matchMedia('(pointer: coarse)');
   let marked: HTMLElement | null = null;
   let was = '';
+  let later: number[] = [];
+  const stop = (): void => { later.forEach((t) => window.clearTimeout(t)); later = []; };
   const show = (): void => {
     const f = document.activeElement;
     const field = root.dataset.kb !== undefined && f?.matches(FIELD) ? (f as HTMLElement) : null;
@@ -54,6 +69,9 @@ export function watchKeyboard(): () => void {
     if (!field || !box) return;
     if (!go && !box.querySelector('.sheet__foot')) besideOf(field)?.scrollIntoView({ block: 'nearest' });
     field.scrollIntoView({ block: 'nearest' });
+    uncover(field, go);
+    // Safari rollt nach dem Aufgehen der Tastatur noch einmal selbst und schiebt das Feld unter den Knopf: danach nachsehen, außer der Finger rollt schon
+    stop(); later = [150, 400, 700].map((ms) => window.setTimeout(() => { if (document.activeElement === field && root.dataset.kb !== undefined) uncover(field, goFor(field)); }, ms));
   };
   const measure = (): void => {
     const v = keyboardView(Math.max(window.innerHeight, root.clientHeight), vv, coarse.matches);
@@ -74,10 +92,12 @@ export function watchKeyboard(): () => void {
   vv.addEventListener('resize', measure);
   vv.addEventListener('scroll', measure);
   document.addEventListener('focusin', onFocus);
+  document.addEventListener('touchmove', stop, { passive: true });
   return () => {
     vv.removeEventListener('resize', measure);
     vv.removeEventListener('scroll', measure);
     document.removeEventListener('focusin', onFocus);
+    document.removeEventListener('touchmove', stop); stop();
     marked?.removeAttribute('data-kb-go');
     delete root.dataset.kb;
   };

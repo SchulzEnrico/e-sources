@@ -17,7 +17,7 @@ import { type Action, reducer } from '../workspace/useWorkspace';
 import type { Bookmark, Workspace } from '../workspace/types';
 import { type BulkChange, NO_CATEGORY, bulkSources, categoryByName, collectionSize, groups, originOf, originText } from '../workspace/bookmarks';
 import { hostOf, newId } from '../workspace/workspace';
-import { BULK_TEXT, DIALOG_TEXT, NOTE_TEXT, PAUSE_TEXT, TERMS } from '../workspace/terms';
+import { CATEGORY_TEXT, BULK_TEXT, DIALOG_TEXT, NOTE_TEXT, PAUSE_TEXT, TERMS } from '../workspace/terms';
 import { offerTourOnce, requestTour } from '../workspace/tour';
 import { flash } from '../workspace/flash';
 
@@ -620,6 +620,7 @@ export function CollectionDrawer(props: {
                 </>
               )}
             </div>
+            <CatPick name={g.category?.name ?? CATEGORY_TEXT.none} ids={g.items.map((b) => b.id)} picked={picked} setPicked={setPicked} />
             <ul className="bm-list">
               {g.items.map((b) => {
                 const mine = b.panels.includes(panelId);
@@ -693,6 +694,26 @@ export function CollectionDrawer(props: {
 }
 
 /** F-202 Stufe 2/3: eine Source in der Auswahl an- oder abwählen. */
+/** A502 (Enrico 24.12. 16:54 „fehlt auch noch sowas wie alle wählen, über jeder Kategorie“): Haken über den Sources einer Kategorie. Wählt nur, was gerade angezeigt ist. */
+export function pickGroup(old: Set<string>, ids: string[], on: boolean): Set<string> {
+  const next = new Set(old);
+  for (const id of ids) if (on) next.add(id); else next.delete(id);
+  return next;
+}
+export function CatPick(p: { name: string; ids: string[]; picked: Set<string>; setPicked: (s: Set<string>) => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  const n = p.ids.filter((id) => p.picked.has(id)).length;
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = n > 0 && n < p.ids.length;
+  });
+  if (!p.ids.length) return null;
+  return (
+    <label className="bm-catpick" title={PAUSE_TEXT.selectCat(p.name)}>
+      <input ref={box} type="checkbox" className="bm-pick" checked={n === p.ids.length} onChange={(e) => p.setPicked(pickGroup(p.picked, p.ids, e.target.checked))} aria-label={PAUSE_TEXT.selectCat(p.name)} />
+      {PAUSE_TEXT.selectCatShort}
+    </label>
+  );
+}
 export function togglePicked(old: Set<string>, id: string): Set<string> {
   const next = new Set(old);
   if (next.has(id)) next.delete(id);

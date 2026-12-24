@@ -760,7 +760,7 @@ function DeskApp(props: DeskProps) {
   const [flashAction, setFlashAction] = useState<{ text: string; actions: FlashAction[] } | null>(null);
   /** F-162: Dialog „Farben“ für dieses Portal (Id). */
   const [colorsFor, setColorsFor] = useState<string | null>(null);
-  // F-163: Dialog „Farben“ aus der Frage nach der Kategorie – Fokus auf die Wahl der Kategorie
+  // F-163: Dialog „Farben“ über „Kategorie“ am Portal – Fokus auf die Wahl der Kategorie
   const [colorsCat, setColorsCat] = useState(false);
   /** F-162: Stand vor „Alle auf Desk-Farben zurücksetzen“, solange der Design-Dialog offen ist. */
   /** F-24: Dialog „Zuletzt geschlossen“. */
@@ -1230,53 +1230,28 @@ function DeskApp(props: DeskProps) {
   const offerColors = (text: string, id?: string) =>
     !ruleOn(wsNow.current, 'offer') ? notify(text) : notify(text, 8000, false, { label: TINT_TEXT.offer, run: () => setColorsFor(id ?? wsNow.current.panels[wsNow.current.panels.length - 1]?.id ?? null) });
   /**
-   * F-163: Bekommt ein Portal dieses Desks eine Adresse und hat noch keine Kategorie, fragt der Hinweis
-   * nach ihr (Vorschlag aus Source, gemerkter Domain, Library oder bekannter Seite). Je Portal und Domain
-   * einmal; Portale, die beim Start schon eine Adresse haben, fragen erst bei einer neuen Domain.
+   * F-163/A502 (Enrico 24.12. 16:48 „Dieses Popup nervt. Das brauchen wir nicht“): Hier fragt nichts mehr nach der Kategorie. Hat Enrico
+   * sich für eine Seite schon eine gemerkt (Regel „Seite → Kategorie“), bekommt ein neues Portal sie still. Sonst bleibt es ohne.
    */
   const askedCat = useRef<Map<string, string> | null>(null);
   useEffect(() => {
     const here = ws.panels.filter((p) => (p.win ?? '') === (win ?? ''));
     if (!askedCat.current) {
       // V203 (M9 „Hierher holen“): alle Portale merken, nicht nur die hiesigen – ein Portal, das aus einem anderen Desk
-      // herüberkommt, ist nicht neu und fragt nicht nach der Kategorie (sonst überdeckt die Frage die Meldung am Ort)
+      // herüberkommt, ist nicht neu und behält, was es hat
       askedCat.current = new Map(ws.panels.map((p) => [p.id, domainOf(activeTab(p).url ?? '')]));
       return;
     }
     for (const p of here) {
       const url = activeTab(p).url;
-      // F-164: Regel „Nach der Kategorie fragen“ ausgeschaltet → nicht fragen (gemerkt wird trotzdem, damit kein Schwall nach dem Einschalten kommt)
       if (p.category !== undefined || !url) continue;
       // A455: ES-zen ist die eigene App, keine Source – sonst schlüge E-Sources die Kategorie des Portfolios vor (gleiche Domain)
       if (isZen(url)) continue;
-      if (!ruleOn(ws, 'ask')) {
-        askedCat.current.set(p.id, domainOf(url));
-        continue;
-      }
       const site = domainOf(url);
       if (askedCat.current.get(p.id) === site) continue;
       askedCat.current.set(p.id, site);
       const sug = suggestCategory(ws, url);
-      const set = (id: string, name: string | null) => {
-        dispatch({ type: 'panelCategory', id: p.id, category: id, url });
-        notify(CATEGORY_TEXT.done(p.name, name));
-      };
-      const other = { label: sug ? CATEGORY_TEXT.other : CATEGORY_TEXT.choose, run: () => (setColorsCat(true), setColorsFor(p.id)) };
-      const none = { label: CATEGORY_TEXT.keepNone, run: () => set('', null) };
-      if (!sug) notify(CATEGORY_TEXT.ask(p.name, site, null), HINT_SHORT, false, [other, none]);
-      else if (sug.id === '') notify(CATEGORY_TEXT.askNone(p.name, site), HINT_SHORT, false, [none, other]);
-      else {
-        const take = {
-          label: CATEGORY_TEXT.take(sug.name),
-          run: () => {
-            if (sug.id) return set(sug.id, sug.name);
-            dispatch({ type: 'panelNewCategory', id: p.id, name: sug.name, catId: newId(), url });
-            notify(CATEGORY_TEXT.done(p.name, sug.name));
-          },
-        };
-        notify(CATEGORY_TEXT.ask(p.name, site, sug.name), HINT_SHORT, false, [take, other, none]);
-      }
-      break;
+      if (sug?.from === 'site' && sug.id !== undefined) dispatch({ type: 'panelCategory', id: p.id, category: sug.id });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ws.panels]);
@@ -3233,7 +3208,7 @@ function DeskApp(props: DeskProps) {
 
   // ---------------------------------------------------------------- F-171 Stufe 2 Tour „Farben“
 
-  /** Tour „Farben“ beim ersten Öffnen des Dialogs (nicht aus der Frage nach der Kategorie – da soll man gleich wählen); Dialog zu → Tour endet mit. */
+  /** Tour „Farben“ beim ersten Öffnen des Dialogs (nicht über „Kategorie“ am Portal – da soll man gleich wählen); Dialog zu → Tour endet mit. */
   const colorsOpen = !!colorsFor;
   useEffect(() => {
     if (!colorsOpen) {

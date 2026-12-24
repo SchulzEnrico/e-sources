@@ -97,7 +97,9 @@ const istKontakt = (el) => {
 };
 /** Kontaktformular: mindestens zwei solche Felder zusammen. Ein einzelnes (Newsletter, „Ort“ in einer Jobsuche) zählt nicht. */
 function kontaktfeld(el) {
-  if (!istKontakt(el) || el.closest('[role=search]')) return false;
+  // A498: „Firma“ zählt mit, aber nur neben zwei anderen Kontaktfeldern. Allein mit einer E-Mail ist es oft eine Anmeldung.
+  const firma = !istKontakt(el) && el instanceof HTMLInputElement && el.type === 'text' && !el.disabled && !el.readOnly && zuSehen(el) && kontaktArt(el) === 'firma';
+  if ((!firma && !istKontakt(el)) || el.closest('[role=search]')) return false;
   const kreis = gruppe(el);
   return !kreis.some((x) => x.type === 'search') && kreis.filter(istKontakt).length > 1;
 }
@@ -322,10 +324,51 @@ function setzeWert(x, art, wert) {
   fuelle(x, wert);
   return true;
 }
+/* ---------- A498: Welche Felder bilden zusammen eine Anschrift? ---------- */
+const ORTSTEIL = new Set(['strasseNr', 'hausnummer', 'plz', 'plzOrt', 'ort', 'land', 'firma']);
+const TEILT = new Set(['vorname', 'nachname', 'voll', 'strasseNr', 'plz', 'plzOrt', 'ort']); // kommt eins davon wieder, beginnt die nächste Anschrift
+const TITEL = /liefer|rechnung|versand|abweich|shipping|billing|delivery|invoice/i;
+const istAnrede = (x) => x.type === 'radio' && ANREDEN.flat().some((w) => klein(x.value) === w || [...(x.labels ?? [])].some((l) => klein(l.textContent) === w));
+const kette = (el) => { const k = []; for (let u = el; u; u = hinauf(u)) k.unshift(u); return k; };
+const gemeinsam = (a, b) => { const x = kette(a), y = kette(b); let i = 0; while (i < x.length && x[i] === y[i]) i++; return i; };
+const zweck = (el) => /\b(shipping|billing)\b/.exec(vorgabe(el))?.[1] ?? '';
+/**
+ * Nummer der Anschrift je Feld, `null` bei nur einer. Es sind erst dann mehrere, wenn sich zwei Angaben wiederholen und eine davon zum Ort
+ * gehört: Zwei Mitreisende mit einer Anschrift bleiben zusammen. Die Grenze liegt dort, wo die Seite selbst trennt: zuerst `autocomplete`,
+ * dann der Kasten, dann eine Überschrift.
+ */
+function anschriften(alle, arten) {
+  const art = (x) => (x.type === 'radio' ? (istAnrede(x) ? 'anrede' : '') : arten.get(x));
+  const felder = alle.filter((x) => ['anrede', 'hausnummer', 'land', 'firma'].includes(art(x)) || TEILT.has(art(x)));
+  const doppelt = [...TEILT].filter((a) => felder.filter((x) => art(x) === a).length > 1);
+  if (doppelt.length < 2 || !doppelt.some((a) => ORTSTEIL.has(a))) return null;
+  const titel = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, legend, [role=heading], div, p, span, strong, b')]
+    .filter((h) => /^(H\d|LEGEND)$/.test(h.tagName) || h.getAttribute('role') === 'heading' || (h.textContent.length < 60 && TITEL.test(h.textContent) && !h.querySelector('input, select') && !h.closest('label')));
+  const titelVor = (i) => titel.some((h) => (felder[i - 1].compareDocumentPosition(h) & 5) === 4 && (h.compareDocumentPosition(felder[i]) & 5) === 4);
+  const nummer = new Map();
+  let n = 0, ab = 0;
+  felder.forEach((x, i) => {
+    const vorher = TEILT.has(art(x)) ? felder.findIndex((y, j) => j >= ab && j < i && art(y) === art(x)) : -1;
+    if (vorher >= 0) {
+      let grenze = i, best = null;
+      for (let j = vorher + 1; j <= i; j++) {
+        const rang = [zweck(felder[j]) !== zweck(felder[j - 1]) ? 1 : 0, -gemeinsam(felder[j - 1], felder[j]), titelVor(j) ? 1 : 0, j];
+        const k = best ? rang.findIndex((r, m) => r !== best[m]) : 0;
+        if (!best || rang[k] > best[k]) { best = rang; grenze = j; }
+      }
+      n++; ab = grenze;
+      for (let j = grenze; j < i; j++) nummer.set(felder[j], n);
+    }
+    nummer.set(x, n);
+  });
+  return nummer;
+}
 /** Anrede zum Anklicken („Herr“, „Frau“): nur, wenn noch nichts gewählt ist */
-function setzeAnrede(alle, anrede) {
+function setzeAnrede(alle, anrede, hierher = () => true) {
   const worte = anredeWie(anrede);
-  const runde = alle.filter((x) => x.type === 'radio');
+  const radios = alle.filter((x) => x.type === 'radio');
+  const eigene = radios.filter((x) => istAnrede(x) && hierher(x));
+  const runde = eigene.length ? eigene : radios;
   const treffer = runde.find((x) => [...(x.labels ?? [])].some((l) => worte.includes(klein(l.textContent))) || worte.includes(klein(x.value)));
   if (!anrede || !treffer || runde.some((x) => x.name === treffer.name && x.checked)) return false;
   treffer.click();
@@ -334,6 +377,7 @@ function setzeAnrede(alle, anrede) {
 /**
  * Füllt jede Angabe einmal, und zwar in das passende Feld, das dem angeklickten am nächsten steht: Bei zwei Anschriften auf einer Seite
  * bleibt die andere, wie sie ist. Was schon drinsteht, bleibt immer.
+ * A498: Hat nur die andere Anschrift ein Feld für Firma, Straße, Ort oder Land, bleibt es leer. Der Klick dorthin zeigt das Menü weiter.
  */
 async function setzeKontakt(satz) {
   let von = geklickt?.isConnected ? geklickt : erstes('kontakt');
@@ -344,18 +388,24 @@ async function setzeKontakt(satz) {
     const arten = new Map(alle.filter((x) => x.type !== 'radio').map((x) => [x, kontaktArt(x)]));
     const da = new Set(arten.values());
     const hier = Math.max(0, alle.indexOf(von));
+    const teile = anschriften(alle, arten);
+    const abstand = (x) => Math.abs(alle.indexOf(x) - hier);
+    const meine = teile && (teile.get(von) ?? teile.get([...teile.keys()].sort((a, b) => abstand(a) - abstand(b))[0]));
+    const hierher = (x) => !teile || teile.get(x) === meine;
     for (const art of nurLand ? ['land'] : da) {
       if (!art) continue;
-      const passend = alle.filter((x) => arten.get(x) === art).sort((a, b) => Math.abs(alle.indexOf(a) - hier) - Math.abs(alle.indexOf(b) - hier));
+      const passend = alle.filter((x) => arten.get(x) === art).sort((a, b) => abstand(a) - abstand(b));
+      const eigene = passend.filter(hierher);
+      const wahl = eigene.length || (teile && ORTSTEIL.has(art)) ? eigene : passend;
       // Die E-Mail wird oft zur Sicherheit zweimal verlangt
-      const ziele = art === 'email' ? passend.filter((x, i) => i === 0 || /wiederhol|bestätig|confirm|repeat|erneut|again/i.test(beschriftung(x))) : passend.slice(0, 1);
-      const wert = wertFuer(art, satz, da);
+      const ziele = art === 'email' ? wahl.filter((x, i) => i === 0 || /wiederhol|bestätig|confirm|repeat|erneut|again/i.test(beschriftung(x))) : wahl.slice(0, 1);
+      const wert = wertFuer(art, satz, eigene.length ? new Set([...arten].filter(([x]) => hierher(x)).map(([, a]) => a)) : da);
       for (const x of ziele) if (setzeWert(x, art, wert)) gesetzt++;
       // A497: Nur was leer bleiben musste, fragt nicht noch einmal. Die zweite Anschrift der Seite (Lieferung, Rechnung) schon
       if (!nurLand) for (const x of wert ? ziele : passend) if (leeresFeld(x)) blieb.add(x);
     }
     if (!nurLand) {
-      if (setzeAnrede(alle, satz.anrede)) gesetzt++;
+      if (setzeAnrede(alle, satz.anrede, hierher)) gesetzt++;
     }
   };
   // Das Land zuerst: Manche Seiten bauen das Formular danach um

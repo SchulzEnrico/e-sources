@@ -40,7 +40,7 @@ Ab A490 (Fassung 1.4.1) läuft `anmeldung.js` auch in eingebetteten Fenstern (`n
 
 ## „Meine Angaben“ (A494, F-289)
 
-`~/Library/Application Support/E-Sources/Angaben/angaben.bin`, verschlüsselt wie die Passwörter und von Time Machine ausgenommen. `bieteKontakt` in `main.js` zeigt das Menü am Feld, `setzeKontakt` in `anmeldung.js` füllt aus. Welche Angabe in welches Feld gehört, entscheidet `kontaktArt`: zuerst `autocomplete` der Seite, dann Name, Kennung und Beschriftung. Landet auf einer Seite etwas falsch, dort die Wörter ergänzen und das Formular in `pruefen/angaben.mjs` nachbauen.
+`~/Library/Application Support/E-Sources/Angaben/angaben.bin`, verschlüsselt wie die Passwörter und von Time Machine ausgenommen. `bieteKontakt` in `main.js` zeigt das Menü am Feld, `setzeKontakt` in `anmeldung.js` füllt aus. Welche Angabe in welches Feld gehört, entscheidet `kontaktArt`: zuerst `autocomplete` der Seite, dann Name, Kennung und Beschriftung. Landet auf einer Seite etwas falsch, dort die Wörter ergänzen und das Formular in `pruefen/angaben.mjs` nachbauen. Welche Felder zusammen eine Anschrift bilden, entscheidet `anschriften` (A498).
 
 ## Schritt 5: mehrere Monitore (A481)
 

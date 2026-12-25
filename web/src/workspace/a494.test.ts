@@ -105,7 +105,7 @@ describe('A494 Regeln der Hülle', () => {
     expect(b.indexOf('adresse(frame) !== o')).toBeGreaterThan(0);
     expect(main.match(/setze-kontakt/g)).toHaveLength(1);
   });
-  it('unsichtbare Felder, IBAN, Ausweis, Steuer und Geburtsdatum bekommen nichts', () => {
+  it('unsichtbare Felder, IBAN, Ausweis und Steuer bekommen nichts, der Geburtstag seit A509 schon', () => {
     expect(seite).toContain('&& wirklichZuSehen(x)');
     const b = seite.slice(seite.indexOf('function kontaktArt'), seite.indexOf('function wirklichZuSehen'));
     expect(b).toContain('NIE.test(w)');

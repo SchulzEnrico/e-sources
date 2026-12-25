@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A508", day: "2026-12-25" };
+export const LIVE_STAND = { chat: "A509", day: "2026-12-25" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -144,7 +144,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-71", "title": "Zusätzlich Anmeldung über GitHub, Apple und Google.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-72", "title": "Passwort zurücksetzen, Konto löschen, eigene Daten exportieren.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-73", "title": "Jeder Nutzer sieht nur seine eigenen Sources und Layouts", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 15, "day": "2026-11-20", "base": true},
+  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 16, "day": "2026-11-20", "base": true},
   {"f": "F-81", "title": "Mit Konto werden Library, Layouts und Darstellung zwischen allen Geräten abgeglichen, soba", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-82", "title": "Änderungen an verschiedenen Geräten werden pro Eintrag zusammengeführt; bei echtem Konflik", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-83", "title": "Die Synchronisierung lässt sich abschalten (rein lokale Nutzung ohne Konto).", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -191,7 +191,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-286", "title": "Zwischen Desks ziehen (Enrico 23.12", "state": "part", "group": "Fokus und Timer", "chats": 5, "day": "2026-12-23", "base": false},
   {"f": "F-287", "title": "„New“ zeigt, was entsteht (Enrico 23.12", "state": "part", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-23", "base": false},
   {"f": "F-288", "title": "Passwörter speichern (Enrico 24.12", "state": "done", "group": "Fokus und Timer", "chats": 7, "day": "2026-12-24", "base": false},
-  {"f": "F-289", "title": "Kontaktdaten und Kreditkarten einsetzen (Enrico 24.12", "state": "part", "group": "Fokus und Timer", "chats": 10, "day": "2026-12-24", "base": false},
+  {"f": "F-289", "title": "Kontaktdaten und Kreditkarten einsetzen (Enrico 24.12", "state": "part", "group": "Fokus und Timer", "chats": 11, "day": "2026-12-24", "base": false},
   {"f": "F-290", "title": "Benannte Portale mit zugeordneten Lesezeichen (Enrico 24.12", "state": "done", "group": "Fokus und Timer", "chats": 4, "day": "2026-12-24", "base": false},
   {"f": "F-281", "title": "**Weiterbildungs-Dokumente in den Sources**", "state": "part", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-20", "base": false},
   {"f": "F-269", "title": "Prüfliste als Aufgaben in E-Sources (Enrico 05.12.2026, 18:17/18:19", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-05", "base": false},
@@ -212,7 +212,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-104", "title": "Kanban- und Scrum-Board als Portal-Typ", "state": "part", "group": "Toolbox und Integrationen", "chats": 10, "day": "2026-11-20", "base": false},
   {"f": "F-105", "title": "Lokaler und Cloud-Dateizugriff (erweitert F-17)", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-116", "title": "Drei Ebenen", "state": "done", "group": "Toolbox und Integrationen", "chats": 14, "day": "2026-12-01", "base": false},
-  {"f": "F-117", "title": "Cases wechseln von selbst", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
+  {"f": "F-117", "title": "Cases wechseln von selbst", "state": "part", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-12-25", "base": false},
   {"f": "F-118", "title": "Beziehungen als Kern", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-119", "title": "Cockpit statt Monolith", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-106", "title": "Gedankenparkplatz", "state": "done", "group": "Toolbox und Integrationen", "chats": 2, "day": "2026-11-20", "base": false},
@@ -263,7 +263,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 2, "day": "2026-11-20", "group": "Layouts", "fs": ["F-198", "F-199"], "title": "Layouts: 2 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 4, "done": 0},
   {"no": 3, "day": "2026-11-20", "group": "Synchronisierung", "fs": ["F-120", "F-121"], "title": "Synchronisierung: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 2},
   {"no": 4, "day": "2026-11-20", "group": "Fokus und Timer", "fs": ["F-281", "F-270", "F-271", "F-272", "F-273", "F-274", "F-275", "F-276"], "title": "Fokus und Timer: 8 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 48, "done": 7},
-  {"no": 5, "day": "2026-11-20", "group": "Toolbox und Integrationen", "fs": ["F-100", "F-101", "F-102", "F-103", "F-104", "F-117", "F-118", "F-119", "F-106", "F-107", "F-109", "F-110", "F-111", "F-112", "F-113"], "title": "Toolbox und Integrationen: 15 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 52, "done": 3},
+  {"no": 5, "day": "2026-11-20", "group": "Toolbox und Integrationen", "fs": ["F-100", "F-101", "F-102", "F-103", "F-104", "F-118", "F-119", "F-106", "F-107", "F-109", "F-110", "F-111", "F-112", "F-113"], "title": "Toolbox und Integrationen: 14 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 50, "done": 3},
   {"no": 6, "day": "2026-11-21", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-123", "F-124", "F-125", "F-126", "F-127", "F-128", "F-129", "F-130", "F-131", "F-132", "F-134"], "title": "Schwebender Launcher (bisher Ablage): 11 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 22, "done": 11},
   {"no": 7, "day": "2026-11-21", "group": "Darstellung", "fs": ["F-122"], "title": "F-122 Eigenes Symbol für E-Sources", "why": "Die Darstellung sollte sich jedem Menschen anpassen – nicht umgekehrt.", "hours": 2, "done": 1},
   {"no": 8, "day": "2026-11-22", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-135", "F-136", "F-137", "F-138", "F-139", "F-140", "F-142", "F-143", "F-144", "F-145", "F-146", "F-147", "F-149", "F-150", "F-151", "F-152", "F-153", "F-154", "F-155", "F-158", "F-159", "F-160", "F-161", "F-162", "F-163", "F-164", "F-165", "F-166", "F-167", "F-169", "F-170", "F-171", "F-172", "F-173", "F-174", "F-175", "F-176", "F-177", "F-178", "F-179", "F-180", "F-181", "F-182", "F-183", "F-184", "F-185", "F-186"], "title": "Schwebender Launcher (bisher Ablage): 47 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 130, "done": 47},
@@ -320,7 +320,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 59, "day": "2026-12-23", "group": "Fokus und Timer", "fs": ["F-278", "F-285", "F-286", "F-287"], "title": "Fokus und Timer: 4 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 32, "done": 1},
   {"no": 60, "day": "2026-12-24", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-168"], "title": "F-168 Hinweis „Neue Version verfügbar“", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 4, "done": 1},
   {"no": 61, "day": "2026-12-24", "group": "Layouts", "fs": ["F-189"], "title": "F-189 Web-Suche", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 8, "done": 0},
-  {"no": 62, "day": "2026-12-24", "group": "Fokus und Timer", "fs": ["F-288", "F-289", "F-290"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 42, "done": 2},
+  {"no": 62, "day": "2026-12-24", "group": "Fokus und Timer", "fs": ["F-288", "F-289", "F-290"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 44, "done": 2},
   {"no": 63, "day": "2026-12-24", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 1},
-  {"no": 64, "day": "2026-12-25", "group": "Toolbox und Integrationen", "fs": ["F-108"], "title": "F-108 Verknüpfte Portale", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 2, "done": 1},
+  {"no": 64, "day": "2026-12-25", "group": "Toolbox und Integrationen", "fs": ["F-117", "F-108"], "title": "Toolbox und Integrationen: 2 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 4, "done": 1},
 ];

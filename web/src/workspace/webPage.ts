@@ -6,6 +6,7 @@
  * Eigene Seiten (gleiche Adresse wie E-Sources) und eingebettete Player bleiben auch in der App im iframe: Untersuchen
  * und Rollbalken-Farbe lesen sie direkt, Player verlangen eine einbettende Seite.
  */
+import { desktopOutdated, desktopVersion } from './desktop';
 import { WEB_PAGE_TEXT as T } from './terms';
 import { isEmbedPlayer } from './workspace';
 
@@ -33,10 +34,10 @@ export type SaveAsk = { art: 'neu' | 'anders' | 'gesperrt'; seite: string; name:
 export type SaveAnswer = 'ja' | 'nein' | 'nie';
 export type PasswordList = { eintraege: { id: string; seite: string; name: string; zeit: number }[]; nie: string[] };
 /** A494 (F-289, Option A): „Meine Angaben“ für Kontaktformulare, aufbewahrt von der Hülle */
-export type DetailKey = 'anrede' | 'vorname' | 'nachname' | 'firma' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'land' | 'telefon' | 'email';
+export type DetailKey = 'anrede' | 'vorname' | 'nachname' | 'firma' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'land' | 'telefon' | 'email' | 'geburtstag';
 export type DetailSet = { id: string; titel: string } & Record<DetailKey, string>;
 export type DetailList = { saetze: DetailSet[]; nicht: string[] };
-export const EMPTY_DETAILS: DetailSet = { id: '', titel: '', anrede: '', vorname: '', nachname: '', firma: '', strasse: '', hausnummer: '', plz: '', ort: '', land: '', telefon: '', email: '' };
+export const EMPTY_DETAILS: DetailSet = { id: '', titel: '', anrede: '', vorname: '', nachname: '', firma: '', strasse: '', hausnummer: '', plz: '', ort: '', land: '', telefon: '', email: '', geburtstag: '' };
 interface Shell {
   beiNeuemTab?: (f: (d: { von: number; url: string }) => void) => void;
   beiEinbetten?: (f: (d: { von: number; verboten: boolean }) => void) => void;
@@ -344,7 +345,12 @@ export const loadPasswordFile = async (word: string): Promise<FileResult> => (aw
 export const copyPassword = async (id: string): Promise<boolean> => (await shell()?.passwortKopieren?.(id).catch(() => false)) ?? false;
 /** A494: Kann diese App „Meine Angaben“ einsetzen? Ab Fassung 1.6.0. */
 export const keepsDetails = (): boolean => showsPages() && typeof shell()?.angabenListe === 'function';
-export const listDetails = async (): Promise<DetailList | null> => (await shell()?.angabenListe?.().catch(() => null)) ?? null;
+export const listDetails = async (): Promise<DetailList | null> => {
+  const l = (await shell()?.angabenListe?.().catch(() => null)) ?? null;
+  return l && { ...l, saetze: l.saetze.map((s) => ({ ...EMPTY_DETAILS, ...s })) }; // ältere Sätze kennen den Geburtstag nicht
+};
+/** A509: Geburtstag ab Fassung 1.6.5, eine ältere Hülle würde ihn stillschweigend weglassen */
+export const keepsBirthday = (): boolean => keepsDetails() && !desktopOutdated(desktopVersion(), '1.6.5');
 export const saveDetails = async (satz: DetailSet): Promise<boolean> => (await shell()?.angabenSichern?.(satz).catch(() => false)) ?? false;
 export const deleteDetails = async (id: string): Promise<boolean> => (await shell()?.angabenLoeschen?.(id).catch(() => false)) ?? false;
 export const offerDetails = async (seite: string): Promise<boolean> => (await shell()?.angabenAnbieten?.(seite).catch(() => false)) ?? false;

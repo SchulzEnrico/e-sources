@@ -12,7 +12,8 @@ import { Icon } from './Icon';
 const FIELDS: { key: Exclude<WP.DetailKey, 'anrede'>; w: number; type?: string; auto: string }[] = [
   { key: 'vorname', w: 3, auto: 'given-name' },
   { key: 'nachname', w: 3, auto: 'family-name' },
-  { key: 'firma', w: 6, auto: 'organization' },
+  { key: 'geburtstag', w: 2, type: 'date', auto: 'bday' },
+  { key: 'firma', w: 4, auto: 'organization' },
   { key: 'strasse', w: 4, auto: 'address-line1' },
   { key: 'hausnummer', w: 2, auto: 'off' },
   { key: 'plz', w: 2, auto: 'postal-code' },
@@ -25,11 +26,11 @@ const FIELDS: { key: Exclude<WP.DetailKey, 'anrede'>; w: number; type?: string; 
 export const splitName = (words: string[]) => (words.length > 1 ? { vorname: words.slice(0, -1).join(' '), nachname: words.at(-1)! } : { vorname: words[0] ?? '', nachname: '' });
 /** A497: neue Liefer- oder Rechnungsadresse. Person, Land und Erreichbarkeit kommen aus dem ersten Satz, Firma und Anschrift bleiben leer */
 export const addressSet = (saetze: readonly WP.DetailSet[], titel: string): WP.DetailSet => {
-  const { anrede, vorname, nachname, land, telefon, email } = saetze[0] ?? WP.EMPTY_DETAILS;
+  const { anrede, vorname, nachname, land, telefon, email, geburtstag } = saetze[0] ?? WP.EMPTY_DETAILS;
   const taken = new Set(saetze.map((s) => s.titel.toLowerCase()));
   let name = titel;
   for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${titel} ${i}`;
-  return { ...WP.EMPTY_DETAILS, anrede, vorname, nachname, land, telefon, email, titel: name };
+  return { ...WP.EMPTY_DETAILS, anrede, vorname, nachname, land, telefon, email, geburtstag, titel: name };
 };
 const who = (s: WP.DetailSet) => [s.vorname, s.nachname].filter(Boolean).join(' ') || s.firma || s.email || s.telefon || s.ort || s.strasse;
 
@@ -95,6 +96,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
     done(() => WP.saveDetails(edit), T.saved, () => setEdit(null));
   };
   const l = list && list !== 'error' ? list : null;
+  const birthday = WP.keepsBirthday();
   const put = (key: WP.DetailKey | 'titel', v: string) => setEdit((s) => s && { ...s, [key]: v });
   return (
     <dialog
@@ -158,8 +160,8 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
                 <option value="Frau">{T.ms}</option>
               </select>
             </label>
-            {FIELDS.map((f) => (
-              <label key={f.key} className="mydet__f" style={{ gridColumn: `span ${f.w}` }}>
+            {FIELDS.filter((f) => birthday || f.key !== 'geburtstag').map((f) => (
+              <label key={f.key} className="mydet__f" style={{ gridColumn: `span ${f.key === 'firma' && !birthday ? 6 : f.w}` }}>
                 <span>{T.fields[f.key]}</span>
                 <input id={`md-${f.key}`} type={f.type ?? 'text'} value={edit[f.key]} maxLength={200} autoComplete={f.auto} onChange={(e) => put(f.key, e.target.value)} />
               </label>

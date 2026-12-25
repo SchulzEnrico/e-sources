@@ -29,6 +29,13 @@ const TEST = !app.isPackaged && process.env.ES_APP_TEST ? JSON.parse(process.env
 // Der Ort des Speichers ist fest: Daten und Anmeldungen bleiben beim Neubau der App erhalten.
 app.setPath('userData', TEST ? TEST.speicher : path.join(app.getPath('appData'), 'E-Sources'));
 
+/**
+ * A509: Touch ID, Schlüsselbund und Apples „Automatisch ausfüllen“ gibt es nur am Mac. Unter Windows bietet die App weder das Speichern von
+ * Passwörtern noch Karten an, „Meine Angaben“ gehen auch dort. Die Prüfungen stellen den Mac nach, außer sie verlangen Windows.
+ */
+const MAC = TEST ? !TEST.windows : process.platform === 'darwin';
+if (process.platform === 'win32') app.setAppUserModelId('io.github.schulzenrico.e-sources'); // Mitteilungen und Taskleiste
+
 const START = TEST ? TEST.start : 'https://schulzenrico.github.io/e-sources/';
 const URSPRUNG = new URL(START).origin;
 const OFFLINE = pathToFileURL(path.join(__dirname, 'offline.html')).href;
@@ -100,10 +107,10 @@ function bildschirmeNeu() {
 }
 
 const EINSTELLUNG = () => ({
-  minWidth: 480, minHeight: 360, backgroundColor: '#0c0c0f',
+  minWidth: 480, minHeight: 360, backgroundColor: '#0c0c0f', ...(MAC ? {} : { autoHideMenuBar: true }), // Windows: Menü mit Alt
   webPreferences: {
     preload: path.join(__dirname, 'preload.js'),
-    additionalArguments: [`--es-start=${START}`, `--es-fassung=${FASSUNG}`],
+    additionalArguments: [`--es-start=${START}`, `--es-fassung=${FASSUNG}`, `--es-mac=${MAC ? 1 : 0}`],
     contextIsolation: true, sandbox: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: true,
   },
 });
@@ -278,6 +285,7 @@ function sende(art) {
 }
 /** Geht das Fenster auf, verliert unseres den Fokus. Bleibt er, einmal nachfassen – aber nie, wenn schon getippt wurde. */
 function zeigeFenster(wc, art) {
+  if (!MAC) return;
   const f = fensterDer(wc);
   if (!f || (!f.isFocused() && !TEST)) return;
   let fertig = false;
@@ -303,6 +311,7 @@ const lebt = (f) => { try { return !f.isDestroyed() && !f.detached; } catch { re
 const frames = (wc) => { const m = gesehen.get(wc) ?? new Map(); const da = wc.isDestroyed() ? [] : wc.mainFrame.framesInSubtree; for (const [k, x] of m) if (!lebt(x.frame) || !da.includes(x.frame)) m.delete(k); return m; };
 /** Knopf und Kurzbefehl: Cursor ins passende Feld, dann das Fenster. false = auf der Seite ist keins. */
 function setzeEin(wc, art) {
+  if (!MAC && art !== 'kontakt') return false;
   if (art === 'passwort') return passwortEin(wc);
   if (art === 'kontakt') return new Promise((ok) => { void feldEin(wc, art, (frame) => void bieteKontakt(wc, frame, true).then(ok, () => ok(false))).then((da) => da || ok(false)); });
   if (art === 'karte') return feldEin(wc, art, (frame) => bieteKarte(wc, frame));
@@ -331,7 +340,7 @@ function feldEin(wc, art, dann) {
 const istArt = (art) => typeof art === 'string' && Object.hasOwn(BEFEHL, art);
 const ausSeite = (e) => !e.sender.isDestroyed() && e.sender.getType() === 'webview' && !!e.senderFrame;
 ipcMain.on('anmeldefeld', (e, art) => {
-  if (!ausSeite(e) || !istArt(art)) return;
+  if (!ausSeite(e) || !istArt(art) || (!MAC && art !== 'kontakt')) return;
   if (art === 'passwort') void bieteAn(e.sender, e.senderFrame, false);
   else if (art === 'kontakt') void bieteKontakt(e.sender, e.senderFrame, false).catch(() => {});
   else bieteKarte(e.sender, e.senderFrame);
@@ -377,6 +386,7 @@ const krypto = TEST ? {
   ordner: async (o) => {
     if (fs.existsSync(o)) return;
     await fsp.mkdir(o, { recursive: true, mode: 0o700 });
+    if (!MAC) return; // Time Machine gibt es nur am Mac
     const ruf = (was, werte) => new Promise((ok, nein) => { execFile(was, werte, (e) => (e ? nein(e) : ok())); });
     // Verweigert macOS `tmutil` (Festplattenvollzugriff), setzt `xattr` dasselbe Zeichen selbst (A492)
     await ruf('/usr/bin/tmutil', ['addexclusion', o]).catch(() => ruf('/usr/bin/xattr', ['-wx', 'com.apple.metadata:com_apple_backup_excludeItem', '62706c69737430305f1011636f6d2e6170706c652e6261636b75706408000000000000010100000000000000010000000000000000000000000000001c', o])).catch(async (e) => { await fsp.rmdir(o).catch(() => {}); throw e; });
@@ -387,7 +397,7 @@ const adresse = (frame) => { try { return herkunft(frame.origin, !!TEST); } catc
 
 /** Freigabe mit Touch ID. Für dieselbe Seite gilt sie 2 Minuten: Eine Anmeldung in zwei Schritten fragt nur einmal. */
 const frei = new Map();
-const kannFreigeben = () => (TEST ? !TEST.ohneTouchId : systemPreferences.canPromptTouchID());
+const kannFreigeben = () => MAC && (TEST ? !TEST.ohneTouchId : systemPreferences.canPromptTouchID());
 async function freigabe(id, wofuer) {
   if (Date.now() - (frei.get(id) ?? 0) < 120_000) return true;
   if (TEST) fs.appendFileSync(path.join(TEST.speicher, 'touchid.txt'), wofuer + '\n');
@@ -460,7 +470,7 @@ async function bieteKontakt(wc, frame, knopf) {
     ...stand.saetze.map((x) => ({ label: `${heisst(x, stand.saetze.length > 1)} einsetzen`.replaceAll('&', '&&'), click: () => void setzeAngaben(wc, frame, o, x) })),
     { label: stand.saetze.length ? 'Meine Angaben ändern …' : 'Meine Angaben eintragen …', click: () => zeigeAngaben(wc) },
     { type: 'separator' },
-    { label: stand.saetze.length ? 'Andere Kontakte von Apple … (Esc schließt)' : 'Kontakte von Apple … (Esc schließt)', click: () => setTimeout(() => zeigeFenster(wc, 'kontakt'), 150) },
+    ...(MAC ? [{ label: stand.saetze.length ? 'Andere Kontakte von Apple … (Esc schließt)' : 'Kontakte von Apple … (Esc schließt)', click: () => setTimeout(() => zeigeFenster(wc, 'kontakt'), 150) }] : []),
     ...(knopf ? [] : [{ label: 'Auf dieser Seite nicht mehr', click: () => void meineAngaben.nicht(o).catch(() => {}) }]),
   ];
   spur(knopf ? 'Angaben-Menü über Knopf gezeigt' : 'Angaben-Menü am Feld gezeigt', o);
@@ -503,7 +513,7 @@ async function nochAnmeldung(wc) {
   return antworten.some(Boolean);
 }
 ipcMain.on('anmeldung-gesendet', async (e, d) => {
-  if (!ausSeite(e) || typeof d?.name !== 'string' || typeof d?.pw !== 'string') return;
+  if (!MAC || !ausSeite(e) || typeof d?.name !== 'string' || typeof d?.pw !== 'string') return;
   const wc = e.sender;
   const o = adresse(e.senderFrame);
   if (!o) return spur('keine https-Adresse');
@@ -623,7 +633,7 @@ ipcMain.on('anmeldung-da', (e, art) => {
   gesehen.set(e.sender, m);
   if (art === 'passwort') spur('Anmeldefeld erkannt', adresse(e.senderFrame));
   const da = [...m.values()].map((x) => x.art);
-  e.sender.hostWebContents?.send('anmeldung', { von: e.sender.id, art: ['passwort', 'karte', 'kontakt'].find((x) => da.includes(x)) ?? '' });
+  e.sender.hostWebContents?.send('anmeldung', { von: e.sender.id, art: (MAC ? ['passwort', 'karte', 'kontakt'] : ['kontakt']).find((x) => da.includes(x)) ?? '' });
 });
 ipcMain.handle('einsetzen', (e, id, art) => {
   const wc = vonUns(e) && Number.isInteger(id) && istArt(art) ? webContents.fromId(id) : null;
@@ -697,7 +707,28 @@ ipcMain.handle('sicherungen-zeigen', nurWir(async () => {
   return TEST ? true : (await shell.openPath(SICHERUNGEN)) === '';
 }));
 
+/** Neu laden: Die eingebaute Rolle tut nichts, solange kein Fenster von E-Sources vorn ist. */
+const neuLaden = { label: 'Neu laden', accelerator: 'CmdOrCtrl+R', click: (_p, f) => (f ?? BrowserWindow.getFocusedWindow() ?? zeigt('') ?? BrowserWindow.getAllWindows()[0])?.webContents.reload() };
+/** Windows: ohne die Punkte, die es nur am Mac gibt */
+function menueWindows() {
+  return Menu.buildFromTemplate([
+    { label: 'E-Sources', submenu: [{ role: 'about', label: 'Über E-Sources' }, { type: 'separator' }, { role: 'quit', label: 'E-Sources beenden', accelerator: 'Ctrl+Q' }] },
+    { label: 'Bearbeiten', submenu: [
+      { role: 'undo', label: 'Rückgängig' }, { role: 'redo', label: 'Wiederholen' }, { type: 'separator' },
+      { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einfügen' },
+      { role: 'pasteAndMatchStyle', label: 'Einfügen ohne Formatierung' }, { role: 'selectAll', label: 'Alles auswählen' }, { type: 'separator' },
+      { label: 'Kontaktdaten einsetzen …', accelerator: 'CmdOrCtrl+Shift+E', click: imMenue('kontakt') },
+    ] },
+    { label: 'Darstellung', submenu: [
+      neuLaden, { type: 'separator' },
+      { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },
+      { role: 'togglefullscreen', label: 'Vollbild' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
+    ] },
+    { label: 'Fenster', submenu: [{ role: 'minimize', label: 'Minimieren' }, { role: 'close', label: 'Fenster schließen' }] },
+  ]);
+}
 function menueleiste() {
+  if (!MAC) return menueWindows();
   return Menu.buildFromTemplate([
     { label: 'E-Sources', submenu: [
       { role: 'about', label: 'Über E-Sources' }, { type: 'separator' },
@@ -713,8 +744,7 @@ function menueleiste() {
       { label: 'Kreditkarte einsetzen …', accelerator: 'CmdOrCtrl+Shift+B', click: imMenue('karte') },
     ] },
     { label: 'Darstellung', submenu: [
-      // Die eingebaute Rolle tut nichts, solange kein Fenster von E-Sources vorn ist.
-      { label: 'Neu laden', accelerator: 'CmdOrCtrl+R', click: (_p, f) => (f ?? BrowserWindow.getFocusedWindow() ?? zeigt('') ?? BrowserWindow.getAllWindows()[0])?.webContents.reload() }, { type: 'separator' },
+      neuLaden, { type: 'separator' },
       { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },
       { role: 'togglefullscreen', label: 'Vollbild' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
     ] },

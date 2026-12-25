@@ -10,7 +10,7 @@ import { desktopOutdated, desktopVersion } from './workspace/desktop';
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
 import { createPortal, flushSync } from 'react-dom';
 import * as AW from './workspace/afterWork';
-import { AFTER_WORK_TEXT } from './workspace/terms';
+import { AFTER_WORK_TEXT, CASE_TIME_TEXT } from './workspace/terms';
 import { uiLocale } from './workspace/lang';
 import { FreeMark } from './components/FreeMark';
 import { refreshSample } from './workspace/sampleRefresh';
@@ -161,6 +161,8 @@ import { Closed as ClosedDialog } from './components/Closed';
 import type { LayoutOps } from './components/DeskLayouts';
 import { type DeletedLayout, type LayoutContent, activeLayout, deleteLayout, findLayout, layoutsOf, resetToStandard, standardContent } from './workspace/deskLayouts';
 import { type CaseCall, callCase } from './workspace/caseSets';
+import { CASE_SEEN_KEY, readSeen, runningKey, suggestCase, writeSeen } from './workspace/caseTime';
+import { CaseHint } from './components/CaseTime';
 import { CasesDialog, caseSaid } from './components/Cases';
 import { PORTAL_MIN_PX, setStandardRef } from './workspace/device';
 import { FocusRule as FocusRuleDialog } from './components/FocusRule';
@@ -3433,8 +3435,23 @@ function DeskApp(props: DeskProps) {
   /** A504 (F-290 S9): Angaben zum Aufrufen der benannten Portale eines Cases auf diesem Desk */
   const caseCall = (): CaseCall => ({ setup, max: rec, near: shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()))?.id });
   /** F-116: Case aus der Suche oder dem Cockpit wählen – seine benannten Portale kommen auf den Desk, das Layout bleibt (A507). */
+  // A509 (F-117): Case, der zur Uhrzeit passt – die Antwort gilt auf allen Desks dieses Geräts bis zur nächsten Zeit
+  const [caseSeen, setCaseSeen] = useState(readSeen);
+  useEffect(() => {
+    const on = (e: StorageEvent) => { if (e.key === CASE_SEEN_KEY || e.key === null) setCaseSeen(readSeen()); };
+    window.addEventListener('storage', on); return () => window.removeEventListener('storage', on);
+  }, []);
+  const caseNow = useMemo(() => (phone || asGuest() ? null : suggestCase(ws, awNow, caseSeen, offF)), [ws, awNow, caseSeen, offF, phone]);
+  const caseDone = (c: (typeof ws.scenarios)[number]) => { const key = runningKey(c, Date.now()) ?? runningKey(c, awNow); if (key) setCaseSeen(writeSeen(ws, c.id, key)); };
+  /** Der Knopf verschwindet mit der Antwort: Fokus auf das Rad der Ansicht daneben */
+  const besideHint = () => { const at = document.querySelector<HTMLElement>('header .tb-mode'); if (at) focusQuiet(at); return at; };
+  const caseSkip = (c: (typeof ws.scenarios)[number]) => {
+    caseDone(c); const at = besideHint();
+    notify(CASE_TIME_TEXT.skipped(c.name), 2000, false, undefined, at); sayLive(CASE_TIME_TEXT.skipped(c.name));
+  };
   const pickCaseHere = (caseId: string) => {
     const c = ws.scenarios.find((x) => x.id === caseId); if (!c) return;
+    caseDone(c);
     const call = caseCall(); const res = callCase(ws, here, caseId, call);
     dispatch({ type: 'casePick', win: here, caseId, call });
     if (res.sets.length) {
@@ -4349,7 +4366,7 @@ function DeskApp(props: DeskProps) {
 
   // F-228 (V111): Überlauf der Kopfleiste – die Mitte wird knapp (Suche bleibt), „»“ zeigt sie schwebend ganz
   const tbCenterRef = useRef<HTMLDivElement>(null);
-  const tbOvf = useOverflow(tbCenterRef, { label: OVERFLOW_TEXT.toolbar, keep: '.tb-clock, .focus-meter, .tb-mode', fill: true });
+  const tbOvf = useOverflow(tbCenterRef, { label: OVERFLOW_TEXT.toolbar, keep: '.tb-clock, .focus-meter, .tb-mode, .tb-casebox--keep', fill: true });
 
   /** V111 (Enrico): „Entscheidung“ neben den Sheets – freie Entscheidung anlegen, im Pad im Vollbild öffnen (E1-C). */
   const newDecisionHere = () => {
@@ -6217,6 +6234,8 @@ function DeskApp(props: DeskProps) {
             )}
           </span>
         )}
+        {/* A509 (F-117): passt ein Case zur Uhrzeit, steht er hier – in der Leiste, nie über der Fläche */}
+        {caseNow && <CaseHint key={caseNow.id} c={caseNow} say={(t) => { sayLive(t); const at = barSpot('.tb-casebox'); if (at && !at.classList.contains('tb-casebox')) notify(t, 2000, false, undefined, at); }} onCall={() => { besideHint(); pickCaseHere(caseNow.id); }} onSkip={() => caseSkip(caseNow)} />}
         {/* V227 (Enrico 09:06 „Es fehlt jetzt aber der Umschalter“): wieder an seinem Platz links neben der Suche, nie unter „weitere“.
             V75 (F-215, Entscheidung Enrico V72): Umschalter Desk | Notes bei den Layout-Ansichten, je Desk;
             V83 (F-216): als Umschalt-Rad */}

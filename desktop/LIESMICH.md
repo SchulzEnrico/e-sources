@@ -2,6 +2,8 @@
 
 **Bauen und starten:** Doppelklick auf `E-Sources bauen und öffnen.command`. Die fertige App liegt danach in `build/`. Neu bauen ist nur nötig, wenn das Zahnrad-Menü von E-Sources eine neue Fassung der Desktop-App meldet; E-Sources selbst kommt immer aktuell aus dem Netz.
 
+**Windows (A509):** `npm ci && node windows_bauen.mjs` in diesem Ordner, auf dem Mac oder unter Linux, rund eine halbe Minute. Ergebnis `build/E-Sources-Windows-<Fassung>.zip`: entpacken, `E-Sources.exe` starten. Daten unter `%APPDATA%\E-Sources`. Ohne Zertifikat warnt Windows beim ersten Start. Was es nur am Mac gibt, hängt an `MAC` in `main.js` und `NUR_MAC` in `preload.js`; `pruefen/windows.mjs` prüft diesen Weg unter Linux, Windows selbst nicht.
+
 **Speicher der App:** `~/Library/Application Support/E-Sources`. Er ist vom Browser getrennt und bleibt beim Neubau erhalten. Sicherungen liegen in „Dokumente/E-Sources Sicherungen“.
 
 | Datei | Inhalt |

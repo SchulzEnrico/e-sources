@@ -15037,6 +15037,21 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 .win__fault > .fallback__text { max-width: 44ch; }
 .greeting__invite + .greeting__actions { margin-top: 12px; }
 
+/* A509 (F-117): Uhrzeit am Case und „Passt jetzt“ in der Kopfleiste – Knopfleiste, nur die Enden rund */
+.csets__when { flex: 1 0 100%; display: grid; gap: 6px; padding: 6px 8px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); } .csets__when p { margin: 0; }
+.tb-casebox { flex: none; } .toolbar .tb-casebar > button { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; } .tb-caseno { justify-content: center; }
+.tb-casename { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1180px) { .tb-casebox--keep > .tb-padname { display: none; } .tb-casebox--keep .tb-casename { max-width: 10ch; } }
+/* Glas und Chromrahmen trägt die Leiste, wie bei Glocke, Abgleich und Zahnrad */
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-casebar {
+  border-radius: 999px; border: 1px solid transparent;
+  background: linear-gradient(180deg, #2a2c2f 0%, #111214 48%, #000 52%, #050506 100%) padding-box, linear-gradient(180deg, #8a9098 0%, #3b3f45 22%, #08090a 50%, #26292d 72%, #6c727a 100%) border-box;
+  box-shadow: 0 0 0 1px #000, 0 4px 6px -2px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-casebar > button { border: 0; border-radius: 999px; background: none; box-shadow: none; color: #f2f4f6; min-height: 30px; padding: 0 12px; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-casebar > .tb-caseno { border-inline-start: 1px solid rgba(255, 255, 255, 0.2); padding: 0 10px; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-casebar > button:is(:hover, :active) { background: rgba(255, 255, 255, 0.14); }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-casebar > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* ---------- A480 (Enrico 23.12. 08:20: „Die Buttons in den Slots & Portalen sollten auch alle das edle Design wie im Header haben“):
    Die Portal-Leiste bekommt dasselbe schwarze Glas mit Chromrahmen wie die Kopfleiste, 24 px hoch. Knopfleisten tragen Glas,
    Rahmen und Glanz als Ganzes (A477), einzelne Knöpfe für sich. „Stage“ bleibt helles Glas (V160, damit man ihn sofort erkennt).

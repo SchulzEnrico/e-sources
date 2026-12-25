@@ -121,7 +121,12 @@ export interface Case extends Named {
   group?: string;
   /** A504 (F-290 S9): benannte Portale, die dieser Case zusammen aufruft (Ids aus portalSets). */
   sets?: string[];
+  /** A509 (F-117): zu dieser Zeit schlägt sich der Case in der Kopfleiste vor */
+  when?: CaseWhen;
 }
+
+/** A509 (F-117): Uhrzeit von–bis (HH:MM) an diesen Wochentagen (0 = Sonntag); `to` vor `from` = über Mitternacht. */
+export interface CaseWhen { from: string; to: string; days: number[] }
 
 /** V264 (F-116 FS5): Zeitplan – Feierabend ab `off`, Arbeit ab `on` (HH:MM), freie Wochentage ganz Feierabend (0 = Sonntag). */
 export interface WorkPlan {

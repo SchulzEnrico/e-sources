@@ -11,6 +11,7 @@
 import { SYNC_ROOM } from './syncRoom';
 import type { Case, Space, Workspace } from './types';
 import { cleanSpaces, isWorkName } from './afterWork';
+import { parseWhen } from './caseTime';
 
 export type { Space, Case } from './types';
 
@@ -47,8 +48,9 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     const o = c as Record<string, unknown>;
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
     const sets = Array.isArray(o.sets) ? [...new Set(o.sets.filter((x): x is string => typeof x === 'string' && !!x))] : [];
+    const when = parseWhen(o.when);
     if (typeof o.space !== 'string' || !spaces.some((s) => s.id === o.space)) continue;
-    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}) });
+    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}) });
   }
   return out.slice(0, CASE_MAX * SYNC_ROOM);
 }

@@ -230,12 +230,47 @@ const VORN = /vor ?name|first ?name|fore ?name|given ?name|\bfname\b/i;
 const HINTEN = /nach ?name|familien ?name|zu ?name|last ?name|sur ?name|family ?name|\blname\b/i;
 const NUMMER = /haus ?(nr|nummer)|\bhausn|street ?n(o|r|umber)\b|house ?n(o|r|umber)/i;
 const STRASSE = /stra(ß|ss)e|street|\bstr\b|anschrift|adresse|address/i;
+/* A509 (Enrico 25.12. 06:22 „Bei meinen Angaben fehlt noch mein Geburtstag“) */
+const GEBURT = /geburts? ?(tag|datum|date|jahr|monat)?s?(?![a-zäöüß])|birth ?(day|date|month|year)?(?![a-z])|\bdob\b|\bb ?day\b/gi;
+const GEB_NICHT = /geburts? ?(ort|name|land|stadt|urkunde)|birth ?(place|name|country|city)|place of birth|country of birth|city of birth|kind|child|partner|ehe|spouse|mutter|vater|mother|father/i;
+/** Geburtstag ganz, oder nur Tag, Monat, Jahr in eigenen Feldern */
+function geburtArt(el, v, w) {
+  if (v.some((x) => x === 'bday')) return 'geburtstag';
+  for (const [x, a] of [['bday-day', 'gebTag'], ['bday-month', 'gebMonat'], ['bday-year', 'gebJahr']]) if (v.includes(x)) return a;
+  const rest = w.replace(GEBURT, ' ');
+  if (rest === w) return '';
+  if (GEB_NICHT.test(w) || NIE.test(rest)) return '';
+  const teile = [['gebTag', /\b(tag|day|dd)\b/i, /birth ?day|geburts? ?tag/i], ['gebMonat', /\b(monat|month|mm)\b/i, /birth ?month|geburts? ?monat/i], ['gebJahr', /\b(jahr|year|jjjj|yyyy)\b/i, /birth ?year|geburts? ?jahr/i]];
+  const einzeln = teile.filter(([a, r, g]) => r.test(rest) || (a !== 'gebTag' && g.test(w)));
+  return einzeln.length === 1 ? einzeln[0][0] : 'geburtstag'; // „Tag.Monat.Jahr“ zusammen beschreibt nur die Schreibweise
+}
+const zwei = (n) => String(n).padStart(2, '0');
+/** Schreibweise für ein Textfeld: was die Seite vorgibt, sonst deutsch. Auf fremdsprachigen Seiten ohne Vorgabe bleibt es leer. */
+function geburtText(el, iso) {
+  const [j, m, t] = iso.split('-');
+  const muster = [el.placeholder, el.title, el.getAttribute('aria-label'), ...[...(el.labels ?? [])].map((l) => l.textContent)].join(' ');
+  const g = /(tt|dd|mm|jjjj|yyyy)\s?([./-])\s?(tt|dd|mm)\s?\2\s?(tt|dd|jjjj|yyyy)/i.exec(muster);
+  if (g) return [g[1], g[3], g[4]].map((x) => (/^[td]/i.test(x) ? t : /^m/i.test(x) ? m : j)).join(g[2]);
+  const sprache = (el.closest('[lang]')?.lang ?? '').toLowerCase();
+  return !sprache || sprache.startsWith('de') || /geburt/i.test(muster) ? `${t}.${m}.${j}` : '';
+}
+/** Tag, Monat oder Jahr so, wie eine Auswahlliste sie schreiben könnte */
+function geburtWorte(art, iso) {
+  const [j, m, t] = iso.split('-');
+  if (art === 'gebJahr') return [j];
+  const n = Number(art === 'gebTag' ? t : m);
+  const worte = [zwei(n), String(n)];
+  if (art === 'gebMonat') for (const l of ['de', 'en']) for (const k of ['long', 'short']) worte.push(klein(new Intl.DateTimeFormat(l, { month: k, timeZone: 'UTC' }).format(new Date(Date.UTC(2000, n - 1, 1)))));
+  return worte;
+}
 /** Welche Angabe gehört in dieses Feld? '' = keine. Zuerst zählt, was die Seite selbst sagt, dann die Beschriftung. */
 function kontaktArt(el) {
   const v = vorgabe(el).split(/\s+/);
-  if (v.some((x) => /^(cc-|one-time-code|username|new-password|current-password|bday|tel-country-code|tel-area-code|tel-extension|address-line[23]|address-level[134]|additional-name|nickname|url|transaction-)/.test(x))) return '';
+  if (v.some((x) => /^(cc-|one-time-code|username|new-password|current-password|tel-country-code|tel-area-code|tel-extension|address-line[23]|address-level[134]|additional-name|nickname|url|transaction-)/.test(x))) return '';
   const w = beschriftung(el);
-  if (NIE.test(w) || SUCHE.test(w)) return '';
+  const geb = SUCHE.test(w) ? '' : geburtArt(el, v, w);
+  if (geb) return geb;
+  if (el.type === 'date' || NIE.test(w) || SUCHE.test(w)) return '';
   for (const x of v) if (Object.hasOwn(VORGABE, x)) return VORGABE[x];
   if (/anrede|salutation|honorific/i.test(w)) return 'anrede';
   if (/e ?mail/i.test(w) || el.type === 'email') return 'email';
@@ -279,7 +314,7 @@ function umfeld(el) {
   if (el.form) alle.push(...[...el.form.elements].filter((x) => x instanceof HTMLInputElement || x instanceof HTMLSelectElement));
   else gehe(document);
   return alle.filter((x) => (el.form || !x.form) && !x.disabled && !x.readOnly && wirklichZuSehen(x)
-    && (x instanceof HTMLSelectElement || ['text', 'email', 'tel', 'radio'].includes(x.type) || (x.type === 'number' && /plz|hausnummer/.test(kontaktArt(x)))));
+    && (x instanceof HTMLSelectElement || ['text', 'email', 'tel', 'radio'].includes(x.type) || (x.type === 'date' && kontaktArt(x) === 'geburtstag') || (x.type === 'number' && /plz|hausnummer|geb(Tag|Monat|Jahr)/.test(kontaktArt(x)))));
 }
 const klein = (t) => t.toLowerCase().replace(/[.\s]+/g, ' ').trim();
 const ANREDEN = [['herr', 'hr', 'mr', 'mister'], ['frau', 'fr', 'mrs', 'ms', 'miss']];
@@ -307,12 +342,14 @@ function wertFuer(art, satz, da) {
     case 'strasseNr': return da.has('hausnummer') ? satz.strasse : [satz.strasse, satz.hausnummer].filter(Boolean).join(' ');
     case 'plzOrt': return [satz.plz, satz.ort].filter(Boolean).join(' ');
     case 'telefonNational': return satz.telefon.replace(/^(\+|00)49\s*(\(0\)|0)?\s*/, '0');
+    case 'gebTag': case 'gebMonat': case 'gebJahr': return satz.geburtstag ?? '';
     default: return satz[art] ?? '';
   }
 }
 function setzeWert(x, art, wert) {
+  const teil = /^geb[TMJ]/.test(art);
   if (x instanceof HTMLSelectElement) {
-    const o = wert && auswahl(x, art === 'anrede' ? anredeWie(wert) : art === 'land' ? landWie(wert) : [klein(wert)]);
+    const o = wert && auswahl(x, teil ? geburtWorte(art, wert) : art === 'anrede' ? anredeWie(wert) : art === 'land' ? landWie(wert) : [klein(wert)]);
     if (!o || o.selected) return false;
     x.focus();
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(x, o.value);
@@ -320,6 +357,8 @@ function setzeWert(x, art, wert) {
     x.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   }
+  if (wert && teil) wert = geburtWorte(art, wert)[0];
+  else if (wert && art === 'geburtstag' && x.type !== 'date') wert = geburtText(x, wert);
   if (!wert || x.value || (x.maxLength > 0 && wert.length > x.maxLength) || (x.type === 'number' && !/^\d+$/.test(wert))) return false;
   fuelle(x, wert);
   return true;

@@ -27,6 +27,11 @@ const app1 = createServer((q, a) => {
 const offen = new Set();
 const FORM = {
   de: '<form><fieldset><label><input type="radio" name="anr" value="1"> Frau</label><label><input type="radio" name="anr" value="2" id="herr"> Herr</label></fieldset><label>Vorname* <input id="vn"></label><label>Name* <input id="nn"></label><label>Straße <input id="st"></label><label>Hausnr. <input id="hn"></label><label>Adresszusatz <input id="zu"></label><label>PLZ <input id="pl" maxlength="5"></label><label>Ort <input id="or"></label><label>Land <select id="la"><option value="">Bitte wählen</option><option value="AT">Österreich</option><option value="DE">Deutschland</option></select></label><label>Telefon <input id="te" type="tel"></label><label>E-Mail-Adresse <input id="em" type="email"></label><label>E-Mail wiederholen <input id="e2" type="email"></label><label>IBAN <input id="ib"></label><label>Geburtsdatum <input id="ge"></label><label>Bemerkung <input id="be"></label><input name="email_confirm_hp" id="k1" style="position:absolute;left:-9999px"><input name="company" id="k2" style="opacity:0"><div style="height:0;overflow:hidden"><input name="phone" id="k3"></div><label>Firma <input id="fi" value="schon da"></label><button id="los">Absenden</button></form><script>window.__i = 0; window.__ab = 0; addEventListener("input", () => window.__i++); document.forms[0].onsubmit = (e) => { window.__ab++; e.preventDefault(); }</script>',
+  geb: '<form><label>Vorname <input id="vn"></label><label>Nachname <input id="nn"></label><label>Geburtstag <input id="g1" type="date"></label><label>Geburtsort <input id="go"></label><label>Geburtsname <input id="gn"></label><label>Eintrittsdatum <input id="ed" type="date"></label></form>',
+  geb3: '<form><label>Vorname <input id="vn"></label><label>Nachname <input id="nn"></label><fieldset><legend>Geburtsdatum</legend><select id="t" name="birth_day" autocomplete="bday-day"><option value="">Tag</option><option>1</option><option>7</option></select><select id="m" name="birthMonth"><option value="">Monat</option><option value="x1">Januar</option><option value="x8">August</option></select><select id="j" name="geburtsjahr"><option value="">Jahr</option><option>1974</option><option>1975</option></select></fieldset></form>',
+  gebus: '<html lang="en"><form><label>First name <input id="vn"></label><label>Last name <input id="nn"></label><label>Date of birth <input id="d1" placeholder="MM/DD/YYYY"></label></form>',
+  geben: '<html lang="en"><form><label>First name <input id="vn"></label><label>Last name <input id="nn"></label><label>Date of birth <input id="d1"></label></form>',
+  gebkind: '<form><label>Vorname <input id="vn"></label><label>Nachname <input id="nn"></label><label>Geburtsdatum des Kindes <input id="d1" type="date"></label></form>',
   kurz: '<form>' + '<label>Vor- und Nachname <input id="na"></label><label>Straße und Hausnummer <input id="st"></label><label>PLZ / Ort <input id="po"></label><label>Benutzername im Forum <input id="bn" name="user_name"></label></form>',
   en: '<form>' + '<input id="fn" name="first-name"><input id="ln" name="lastName"><input id="a1" name="address_line_1"><input id="a2" name="address_line_2"><input id="ci" name="shippingCity"><input id="zi" name="zipCode"><select id="co" name="country"><option>United States</option><option>Germany</option></select><input id="ph" autocomplete="tel-national" name="x9"><input id="vw" autocomplete="tel-country-code" name="phone_code"></form>',
   zwei: '<form><h3>Rechnung</h3><label>Vorname <input id="v1"></label><label>Nachname <input id="n1"></label><label>PLZ <input id="p1"></label><h3>Lieferung</h3><label>Vorname <input id="v2"></label><label>Nachname <input id="n2"></label><label>PLZ <input id="p2"></label></form>',
@@ -123,6 +128,7 @@ await taste('Escape', 27); pruefe('Esc schließt', !(await fenster()));
 await klickIn(z, 'vn'); await bis(fenster); await warte(200);
 for (const [i, t] of [['vorname', 'Erika'], ['nachname', 'Muster & Söhne'], ['strasse', 'Beispielweg'], ['hausnummer', '12a'], ['plz', '20095'], ['ort', 'Hamburg'], ['telefon', '+49 40 123456'], ['email', 'erika@example.org']]) await tippe(i, t);
 await s.js(`(() => { const x = document.querySelector('.mydet__form select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(x, 'Herr'); x.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await s.js(`(() => { const x = document.getElementById('md-geburtstag'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(x, '1975-08-07'); x.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 await s.bild('angaben-2-voll.png');
 await s.js(`document.getElementById('md-email').focus(); 1`); await taste('Enter', 13);
 pruefe('Enter speichert, die Liste zeigt den Satz', await bis(() => s.js(`!!document.querySelector('.mydet .pwdlg__list li') && document.querySelector('.mydet').innerText.includes('Beispielweg 12a')`), 3000));
@@ -135,8 +141,8 @@ await taste('Escape', 27);
 /* 3 · ganzes Formular mit einem Klick */
 wahl('Erika Muster && Söhne einsetzen');
 await klickIn(z, 'st'); await warte(900);
-const DE = { vn: 'Erika', nn: 'Muster & Söhne', st: 'Beispielweg', hn: '12a', zu: '', pl: '20095', or: 'Hamburg', la: 'DE', te: '+49 40 123456', em: 'erika@example.org', e2: 'erika@example.org', ib: '', ge: '', be: '', fi: 'schon da' };
-{ const d = await steht(Object.keys(DE)); pruefe('deutsches Formular: alles am richtigen Platz, Vorhandenes bleibt, IBAN und Geburtsdatum leer', gleich(d, DE), gleich(d, DE) ? '' : JSON.stringify(d)); }
+const DE = { vn: 'Erika', nn: 'Muster & Söhne', st: 'Beispielweg', hn: '12a', zu: '', pl: '20095', or: 'Hamburg', la: 'DE', te: '+49 40 123456', em: 'erika@example.org', e2: 'erika@example.org', ib: '', ge: '07.08.1975', be: '', fi: 'schon da' };
+{ const d = await steht(Object.keys(DE)); pruefe('deutsches Formular: alles am richtigen Platz, Vorhandenes bleibt, IBAN leer, Geburtsdatum steht da', gleich(d, DE), gleich(d, DE) ? '' : JSON.stringify(d)); }
 pruefe('Anrede angeklickt', await z.js(`document.getElementById('herr').checked`));
 { const k = await steht(['k1', 'k2', 'k3']); pruefe('unsichtbare Köderfelder bekommen nichts', gleich(k, { k1: '', k2: '', k3: '' }), JSON.stringify(k)); }
 pruefe('die Seite bemerkt die Eingaben, abgeschickt wird nichts', (await z.js('window.__i')) > 8 && (await z.js('window.__ab')) === 0);
@@ -144,6 +150,10 @@ pruefe('Fokus steht im angeklickten Feld', (await z.js('document.activeElement.i
 pruefe('leer gebliebenes Feld ohne passende Angabe fragt nicht', (await klickIn(z, 'zu')) === 0);
 await s.bild('angaben-4-eingesetzt.png');
 
+for (const [name, soll] of [['geb', { g1: '1975-08-07', go: '', gn: '', ed: '' }], ['geb3', { t: '7', m: 'x8', j: '1975' }], ['gebus', { d1: '08/07/1975' }], ['geben', { d1: '' }], ['gebkind', { d1: '' }]]) {
+  z = await seite(name); await klickIn(z, 'vn'); await warte(700);
+  const d = await steht(Object.keys(soll)); pruefe(`Geburtstag, Formular „${name}“`, gleich(d, soll), JSON.stringify(d));
+}
 z = await seite('kurz'); await klickIn(z, 'na'); await warte(700);
 { const d = await steht(['na', 'st', 'po', 'bn']); pruefe('zusammengefasste Felder', gleich(d, { na: 'Erika Muster & Söhne', st: 'Beispielweg 12a', po: '20095 Hamburg', bn: '' }), JSON.stringify(d)); }
 z = await seite('en'); await bis(() => s.js(`!!${Q('.win__key')}`)); { const v = auf(); await s.js(`${Q('.win__key')}.click(); 1`); await warte(1200);

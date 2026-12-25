@@ -13,26 +13,30 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const wert = (name) => (process.argv.find((a) => a.startsWith(`--${name}=`)) ?? '').slice(name.length + 3);
 const START = wert('es-start');
+/** A509: Passwörter speichern geht nur am Mac (Touch ID). Fehlen die Zugriffe, zeigt E-Sources Knöpfe und Menüpunkte dazu nicht. */
+const NUR_MAC = {
+  beiSpeicherfrage: (f) => { ipcRenderer.on('speicherfrage', (_e, d) => f(d)); },
+  speicherAntwort: (id, was) => ipcRenderer.invoke('speicher-antwort', id, was),
+  passwortListe: () => ipcRenderer.invoke('passwort-liste'),
+  passwortLoeschen: (id) => ipcRenderer.invoke('passwort-loeschen', id),
+  passwortLeeren: () => ipcRenderer.invoke('passwort-leeren'),
+  passwortFragen: (seite) => ipcRenderer.invoke('passwort-fragen', seite),
+  passwortKopieren: (id) => ipcRenderer.invoke('passwort-kopieren', id),
+  passwortDateiSichern: (kennwort, angaben) => ipcRenderer.invoke('passwort-datei-sichern', kennwort, angaben),
+  passwortDateiWaehlen: () => ipcRenderer.invoke('passwort-datei-waehlen'),
+  passwortDateiLaden: (kennwort) => ipcRenderer.invoke('passwort-datei-laden', kennwort),
+  passwoerterOeffnen: () => ipcRenderer.invoke('passwoerter-oeffnen'),
+};
 
 if (START && location.href.startsWith(START)) {
   contextBridge.exposeInMainWorld('esApp', {
     fassung: wert('es-fassung'),
+    ...(wert('es-mac') === '1' ? NUR_MAC : {}),
     beiNeuemTab: (f) => { ipcRenderer.on('neuer-tab', (_e, d) => f(d)); },
     beiEinbetten: (f) => { ipcRenderer.on('einbetten', (_e, d) => f(d)); },
     deskZeigen: (desk) => ipcRenderer.invoke('desk-zeigen', desk),
     beiAnmeldung: (f) => { ipcRenderer.on('anmeldung', (_e, d) => f(d)); },
     einsetzen: (id, art) => ipcRenderer.invoke('einsetzen', id, art),
-    beiSpeicherfrage: (f) => { ipcRenderer.on('speicherfrage', (_e, d) => f(d)); },
-    speicherAntwort: (id, was) => ipcRenderer.invoke('speicher-antwort', id, was),
-    passwortListe: () => ipcRenderer.invoke('passwort-liste'),
-    passwortLoeschen: (id) => ipcRenderer.invoke('passwort-loeschen', id),
-    passwortLeeren: () => ipcRenderer.invoke('passwort-leeren'),
-    passwortFragen: (seite) => ipcRenderer.invoke('passwort-fragen', seite),
-    passwortKopieren: (id) => ipcRenderer.invoke('passwort-kopieren', id),
-    passwortDateiSichern: (kennwort, angaben) => ipcRenderer.invoke('passwort-datei-sichern', kennwort, angaben),
-    passwortDateiWaehlen: () => ipcRenderer.invoke('passwort-datei-waehlen'),
-    passwortDateiLaden: (kennwort) => ipcRenderer.invoke('passwort-datei-laden', kennwort),
-    passwoerterOeffnen: () => ipcRenderer.invoke('passwoerter-oeffnen'),
     beiAngaben: (f) => { ipcRenderer.on('angaben-zeigen', () => f()); },
     angabenListe: () => ipcRenderer.invoke('angaben-liste'),
     angabenSichern: (satz) => ipcRenderer.invoke('angaben-sichern', satz),

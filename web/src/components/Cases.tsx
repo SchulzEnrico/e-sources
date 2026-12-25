@@ -9,7 +9,7 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import * as Cs from '../workspace/cases';
 import { newId } from '../workspace/workspace';
 import { type CaseCall, type Called, setsOfCase } from '../workspace/caseSets';
-import { AFTER_WORK_TEXT as AT, CASE_SET_TEXT as ST, CASE_TEXT as CT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
+import { AFTER_WORK_TEXT as AT, CASE_SET_TEXT as ST, CASE_TEXT as CT, CASE_TIME_TEXT as WT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
 import * as AW from '../workspace/afterWork';
 import * as CTpl from '../workspace/caseTemplates';
 import { CASE_TPL_TEXT as TT } from '../workspace/terms';
@@ -18,6 +18,7 @@ import type { Action } from '../workspace/useWorkspace';
 import { DialogFoot } from './DialogFoot';
 import { Icon } from './Icon';
 import { MoreLine } from './MoreLine';
+import { CaseWhenRow, whenText } from './CaseTime';
 import { backdropClose } from '../workspace/backdrop';
 
 const colorName = (c?: string) => {
@@ -363,13 +364,15 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
 /** A504 (F-290 S9): benannte Portale eines Cases, zuordnen mit Haken – im Dialog und im Cockpit „Benannte Portale“ gleich */
 export function CaseSets({ ws, c, dispatch, say, children }: { ws: Workspace; c: Case; dispatch: (a: Action) => void; say: (text: string) => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false); const btn = useRef<HTMLButtonElement>(null);
+  const [clock, setClock] = useState(false); const clockBtn = useRef<HTMLButtonElement>(null);
   const mine = setsOfCase(ws, c); const all = ws.portalSets ?? [];
   return (
     <div className="csets" data-case={c.id}>
-      <span className="csets__names">{ST.portals(mine.map((s) => s.name))}</span>
+      <span className="csets__names">{ST.portals(mine.map((s) => s.name))}{c.when && <> · {whenText(c.when)}</>}</span>
       <span className="csets__do">
         {children}
         <button type="button" ref={btn} className="help__run csets__assign" aria-expanded={open} aria-label={open ? undefined : ST.assignOf(c.name)} onClick={() => setOpen(!open)}>{open ? ST.done : ST.assign}</button>
+        <button type="button" ref={clockBtn} className="help__run csets__assign csets__clock" aria-expanded={clock} aria-label={clock ? undefined : WT.of(c.name)} onClick={() => setClock(!clock)}>{clock ? ST.done : WT.set}</button>
       </span>
       {open && (all.length ? (
         <div className="csets__pick" role="group" aria-label={ST.assignOf(c.name)} onKeyDown={(e) => escape(e, () => { setOpen(false); btn.current?.focus(); })}>
@@ -378,6 +381,7 @@ export function CaseSets({ ws, c, dispatch, say, children }: { ws: Workspace; c:
           ); })}
         </div>
       ) : <p className="help__text csets__pick">{ST.none}</p>)}
+      {clock && <CaseWhenRow c={c} dispatch={dispatch} say={say} back={clockBtn} />}
     </div>
   );
 }

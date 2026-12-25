@@ -737,10 +737,10 @@ export const PASSWORD_TEXT = {
 /** A494 (F-289, Option A): „Meine Angaben“ für Kontaktformulare in der Desktop-App. */
 export const DETAILS_TEXT = {
   menu: 'Meine Angaben …',
-  menuHint: 'Name, Anschrift, Telefon und E-Mail, mit denen E-Sources Kontaktformulare ausfüllt',
+  menuHint: 'Name, Geburtstag, Anschrift, Telefon und E-Mail, mit denen E-Sources Kontaktformulare ausfüllt',
   title: 'Meine Angaben',
   close: 'Schließen (Esc)',
-  intro: 'Klickst du auf einer Seite in ein leeres Kontaktfeld, füllt E-Sources damit das ganze Formular aus. Verschlüsselt und nur auf diesem Mac, nie im Abgleich und nie in der täglichen Sicherung.',
+  intro: 'Klickst du auf einer Seite in ein leeres Kontaktfeld, füllt E-Sources damit das ganze Formular aus. Verschlüsselt und nur auf diesem Rechner, nie im Abgleich und nie in der täglichen Sicherung.',
   first: 'Angaben eintragen',
   later: 'Nach dem Speichern kannst du hier alles ändern und weitere Adressen anlegen, zum Beispiel für Lieferung oder Rechnung.',
   more: 'Weitere Angaben anlegen',
@@ -754,7 +754,7 @@ export const DETAILS_TEXT = {
   noTitle: 'keine',
   mr: 'Herr',
   ms: 'Frau',
-  fields: { anrede: 'Anrede', vorname: 'Vorname', nachname: 'Nachname', firma: 'Firma', strasse: 'Straße', hausnummer: 'Hausnummer', plz: 'PLZ', ort: 'Ort', land: 'Land', telefon: 'Telefon', email: 'E-Mail' },
+  fields: { anrede: 'Anrede', vorname: 'Vorname', nachname: 'Nachname', firma: 'Firma', strasse: 'Straße', hausnummer: 'Hausnummer', plz: 'PLZ', ort: 'Ort', land: 'Land', telefon: 'Telefon', email: 'E-Mail', geburtstag: 'Geburtstag' },
   save: 'Speichern',
   cancel: 'Abbrechen',
   waiting: 'Der Mac fragt nach deinem Mac-Kennwort. Gib es dort ein und wähle „Immer erlauben“, dann geht es hier weiter.',
@@ -7397,6 +7397,29 @@ export const CASE_SET_TEXT = {
     `Case „${c}“: ${portals} ${portals === 1 ? 'Portal' : 'Portale'}, ${pages ? `${pages} ${pages === 1 ? 'Seite' : 'Seiten'} geöffnet` : 'alles schon offen'}${away ? `, ${away} auf einem anderen Desk` : ''}${out ? `, ${out} nur außerhalb` : ''}`,
 };
 
+/** A509 (F-117): Case zu seiner Uhrzeit vorschlagen */
+export const CASE_TIME_TEXT = {
+  set: 'Uhrzeit\u00a0…',
+  of: (c: string) => `Uhrzeit für Case „${c}“`,
+  box: 'Zu einer Uhrzeit vorschlagen',
+  hint: 'Dann steht der Case oben in der Kopfleiste. Es wechselt nichts von selbst.',
+  from: 'von',
+  to: 'bis',
+  days: 'Tage',
+  daily: 'täglich',
+  at: (days: string, from: string, to: string) => `Vorschlag ${days} ${from}–${to}`,
+  noDay: 'Vorschlag: kein Tag gewählt',
+  said: (c: string, on: boolean) => (on ? `Case „${c}“ schlägt sich jetzt zu seiner Uhrzeit vor.` : `Case „${c}“ schlägt sich nicht mehr vor.`),
+  group: 'Case, der zur Uhrzeit passt',
+  cap: 'Passt jetzt',
+  now: (c: string) => `Passt jetzt: Case „${c}“. Du findest ihn in der Kopfleiste.`,
+  go: (c: string) => `Case „${c}“ aufrufen`,
+  goHint: (c: string) => `Öffnet die Portale von „${c}“ auf diesem Desk`,
+  skip: (c: string) => `Case „${c}“ heute nicht`,
+  skipHint: 'Heute nicht, zur nächsten Zeit wieder',
+  skipped: (c: string) => `„${c}“ heute nicht mehr`,
+};
+
 /** F-35 (V199): Gesamtübersicht der Sources im Cockpit „Library“ (Nachfolger der Sitemap). */
 export const SOURCE_MAP_TEXT = {
   summary: (cats: number, total: number, open: number) => `${cats} ${cats === 1 ? 'Kategorie' : 'Kategorien'} · ${total} ${total === 1 ? 'Source' : 'Sources'} · davon ${open} gerade in einem Portal`,
@@ -8089,6 +8112,7 @@ export const EXPLAIN_TEXT = {
     formSuggest: { name: 'Aus dem Steckbrief übernehmen', what: 'Knopf an einem leeren Textkapitel, das auf Angaben im Projektsteckbrief aufbaut, z. B. 1.1 „Projekterfolg aus Sicht des Kunden“ (Nutzen, Messgröße, Erfolgskriterien, Business Case).', does: 'Schreibt die ausgefüllten Felder des Steckbriefs als Vorschlag in den Text, je Feld ein Absatz – danach gehört der Text dem Kapitel und lässt sich frei ändern. „Rückgängig“ steht direkt daneben.' },
     formNote: { name: 'Erläuterung am Blatt', what: 'Ein eigener Absatz über oder unter dem Inhalt eines Blatts, z. B. „Begründung der Gliederungsart des PSP“ in der Vorlage „Report 2020“.', does: 'Was du hier schreibst, steht im Bericht als Absatz mit Zwischenüberschrift an derselben Stelle; die Gedankenstütze sagt, worauf es ankommt, und steht nur am Bildschirm. Leer bleibt der Absatz im Bericht weg.' },
     caseTemplates: { name: 'Case-Vorlagen', what: 'Der Abschnitt unten im Dialog „Spaces und Cases“: mitgelieferte (Recherche, Projektarbeit, Lernen) und eigene Vorlagen.', does: '„Inhalt zeigen“ zeigt Space, benannte Portale mit Adressen und die Gruppe. „Anlegen“ legt alles in einem Schritt auf diesem Desk an und zeigt dahinter den Source Desk – „Rückgängig“ bleibt am Ort und führt zurück.' },
+    caseTime: { name: 'Uhrzeit eines Cases', what: '„Uhrzeit …“ an einem Case und in der Kopfleiste „Passt jetzt“.', does: 'Zur eingestellten Zeit steht der Case in der Kopfleiste. Ein Klick öffnet seine Portale, das ✕ blendet ihn bis zur nächsten Zeit aus. Von selbst wechselt nichts.' },
     caseSets: { name: 'Portale zuordnen', what: 'Der Knopf an einem Case, im Dialog „Spaces und Cases“ und im Cockpit „Benannte Portale“.', does: 'Zeigt alle benannten Portale mit Haken. Angehakte gehen zusammen auf, sobald du den Case wählst.' },
     caseSetsCall: { name: 'Alle aufrufen', what: 'Der Knopf an einem Case im Cockpit „Benannte Portale“.', does: 'Öffnet alle Portale des Cases mit ihren Seiten. Was schon offen ist, bleibt, und das Layout wechselt nicht.', affects: ['Auf dem Desk kommen Slots oder Stapel dazu.'] },
     caseTemplateSave: { name: 'Als Vorlage', what: 'Der Knopf an einem Case im Dialog „Spaces und Cases“.', does: 'Speichert den Case als eigene Vorlage: Space, Farbe, seine benannten Portale mit Farbe und Seiten und seine Gruppe – ohne Notizen, Verläufe und Anmeldungen. Hat der Case noch kein benanntes Portal, führt dich „Portale zuordnen …“ in der Meldung gleich dorthin.', affects: ['Die neue Vorlage steht danach unter „Case-Vorlagen“.'] },

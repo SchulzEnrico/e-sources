@@ -50,7 +50,7 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     const sets = Array.isArray(o.sets) ? [...new Set(o.sets.filter((x): x is string => typeof x === 'string' && !!x))] : [];
     const when = parseWhen(o.when);
     if (typeof o.space !== 'string' || !spaces.some((s) => s.id === o.space)) continue;
-    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}) });
+    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}) });
   }
   return out.slice(0, CASE_MAX * SYNC_ROOM);
 }

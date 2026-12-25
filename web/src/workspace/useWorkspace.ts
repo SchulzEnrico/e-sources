@@ -17,7 +17,7 @@ import { setEngine } from './websearch';
 import { openInNewSlot } from './send';
 import * as SS from './portalSets';
 import { type CaseCall, callCase, setCaseSet } from './caseSets';
-import { setCaseWhen } from './caseTime';
+import { setCaseMeets, setCaseWhen } from './caseTime';
 import type { CaseWhen } from './types';
 import { useEffect, useReducer, useRef } from 'react';
 import * as LU from './layoutUndo';
@@ -315,6 +315,7 @@ export type Action =
   | { type: 'casePick'; win: string; caseId: string | null; /** A504 (F-290 S9): seine benannten Portale mit aufrufen */ call?: CaseCall }
   | { type: 'caseSet'; caseId: string; set: string; on: boolean }
   | { type: 'caseWhen'; caseId: string; /** A509 (F-117): null = keine Uhrzeit */ when: CaseWhen | null }
+  | { type: 'caseMeets'; caseId: string; /** A511 (F-117): vor Terminen vorschlagen */ on: boolean }
   // V264 (F-116, Doc V218 B): Space am Desk, eigener Space, Arbeit, Zeitplan, Schalter „Arbeit · Feierabend“
   | { type: 'deskSpace'; desk: string; space: string | null }
   | { type: 'ownSpace'; kind: AW.SpaceKind; id: string; space: string | null }
@@ -1604,6 +1605,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return setCaseSet(ws, a.caseId, a.set, a.on);
     case 'caseWhen':
       return setCaseWhen(ws, a.caseId, a.when);
+    case 'caseMeets':
+      return setCaseMeets(ws, a.caseId, a.on);
     case 'casePick':
       if (a.call) return callCase(ws, a.win, a.caseId, a.call).ws;
       // V209 (F-64 G7): hat der Case eine Gruppe dieses Desks, wird sie gleich hervorgehoben

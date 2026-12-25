@@ -3,11 +3,16 @@
  *
  * Nur ein Vorschlag, nie ein Wechsel von selbst: In der Kopfleiste steht ein Knopf, solange die Zeit passt. Aufrufen oder „Heute nicht“
  * gilt bis zur nächsten Zeit, auf allen Desks dieses Geräts. Die Zeit (`Case.when`) reist im Abgleich mit, die Antwort nicht.
+ *
+ * A511 (Stufe 2, Kalender): Mit `Case.meets` schlägt er sich auch vor Terminen vor. Ein Termin ist eine offene Aufgabe mit Tag und Uhrzeit
+ * aus einem Projekt, das zu dem Case gehört (`Project.scope`). Woher die Termine kommen, regelt deskCalendar.ts.
  */
 import { type OffFilter } from './afterWork';
 import { setsOfCase } from './caseSets';
 import { casesOf } from './cases';
-import type { Case, CaseWhen, Workspace } from './types';
+import { calendarItems } from './deskCalendar';
+import { isoDay } from './kanbanViews';
+import type { Case, CaseWhen, Project, Workspace } from './types';
 
 /** Beim Einschalten: werktags vormittags */
 export const WHEN_DEFAULT: CaseWhen = { from: '09:00', to: '12:00', days: [1, 2, 3, 4, 5] };
@@ -55,15 +60,79 @@ export function runningKey(c: Case | undefined, now: number): string | null {
   return at ? slotKey(c!.when!, at) : null;
 }
 
-/** Der Case, der jetzt passt: der zuletzt begonnene, der noch nicht beantwortet ist, Portale hat und nicht im Feierabend ruht */
-export function suggestCase(ws: Workspace, now: number, seen: CaseSeen, off?: Pick<OffFilter, 'space'> | null): Case | null {
+// ---------------------------------------------------------------- A511: Termine
+/** Minuten vor und nach dem Beginn eines Termins, in denen der Case vorgeschlagen wird */
+export const MEET_BEFORE = 15;
+export const MEET_AFTER = 30;
+
+/** Ein Termin eines Cases; `start` = Beginn (ms), `key` = „JJJJ-MM-TTThh:mm“, nach der Zeit sortierbar */
+export interface CaseMeet { caseId: string; start: number; time: string; title: string; key: string }
+
+export function setCaseMeets(ws: Workspace, caseId: string, on: boolean): Workspace {
+  const c = casesOf(ws).find((x) => x.id === caseId);
+  if (!c || !!c.meets === on) return ws;
+  return { ...ws, scenarios: casesOf(ws).map((x) => { if (x.id !== caseId) return x; const { meets: _m, ...rest } = x; return on ? { ...rest, meets: true as const } : rest; }) }; // eslint-disable-line @typescript-eslint/no-unused-vars
+}
+
+/** Case eines Projekts; ohne eigenen gilt der des übergeordneten Projekts */
+function caseOfProject(ws: Workspace, id: string): string | null {
+  const seen = new Set<string>();
+  for (let p: Project | undefined = ws.projects?.find((x) => x.id === id); p && !seen.has(p.id); p = ws.projects?.find((x) => x.id === p!.parent)) {
+    if (p.scope && casesOf(ws).some((c) => c.id === p!.scope)) return p.scope;
+    seen.add(p.id);
+  }
+  return null;
+}
+
+/** Laufende Projekte eines Cases – aus ihnen kommen seine Termine */
+export const projectsOfCase = (ws: Workspace, caseId: string): Project[] => (ws.projects ?? []).filter((p) => p.state !== 'stopped' && p.state !== 'done' && caseOfProject(ws, p.id) === caseId);
+
+/** Termine, die gerade anstehen, für alle Cases mit `meets` */
+export function meetsNow(ws: Workspace, now: number): CaseMeet[] {
+  const on = new Map(casesOf(ws).filter((c) => c.meets).flatMap((c) => projectsOfCase(ws, c.id).map((p) => [p.id, c.id] as const)));
+  if (!on.size) return [];
+  const from = now - MEET_AFTER * 60000; const to = now + MEET_BEFORE * 60000; const out: CaseMeet[] = [];
+  for (const list of calendarItems(ws, isoDay(from), isoDay(to), { kinds: new Set(['project'] as const) }).values()) for (const x of list) {
+    const caseId = x.project && on.get(x.project);
+    if (!caseId || !x.time || x.done) continue;
+    const key = `${x.day}T${x.time}`; const start = new Date(`${key}:00`).getTime();
+    if (start > from && start <= to) out.push({ caseId, start, time: x.time, title: x.title, key });
+  }
+  return out;
+}
+
+const meetSlot = (id: string) => `${id}|t`;
+
+/** Was jetzt passt: der Case und, wenn es deswegen ist, sein Termin */
+export interface CaseFit { c: Case; meet?: CaseMeet }
+
+/**
+ * Zuerst der nächstliegende Termin, sonst der zuletzt begonnene Case zur Uhrzeit. Beide nur, solange sie nicht beantwortet sind, der Case
+ * Portale hat und nicht im Feierabend ruht.
+ */
+export function suggestFit(ws: Workspace, now: number, seen: CaseSeen, off?: Pick<OffFilter, 'space'> | null): CaseFit | null {
+  const ok = (c: Case) => !off?.space(c.space) && setsOfCase(ws, c).length > 0;
+  let near: CaseFit | null = null;
+  for (const m of meetsNow(ws, now)) {
+    const c = casesOf(ws).find((x) => x.id === m.caseId);
+    if (!c || (seen[meetSlot(c.id)] ?? '') >= m.key || !ok(c)) continue;
+    if (!near || Math.abs(m.start - now) < Math.abs(near.meet!.start - now)) near = { c, meet: m };
+  }
+  if (near) return near;
   let best: { c: Case; at: number } | null = null;
   for (const c of casesOf(ws)) {
     const at = c.when ? startedAt(c.when, new Date(now)) : null;
-    if (!at || seen[c.id] === slotKey(c.when!, at) || off?.space(c.space) || !setsOfCase(ws, c).length) continue;
+    if (!at || seen[c.id] === slotKey(c.when!, at) || !ok(c)) continue;
     if (!best || at.getTime() > best.at) best = { c, at: at.getTime() };
   }
-  return best?.c ?? null;
+  return best && { c: best.c };
+}
+export const suggestCase = (...a: Parameters<typeof suggestFit>): Case | null => suggestFit(...a)?.c ?? null;
+
+/** Antwort auf alles, was bei diesem Case gerade ansteht: seine Uhrzeit und seine Termine */
+export function answerOf(ws: Workspace, c: Case, now: number): CaseSeen {
+  const key = runningKey(c, now); const meet = meetsNow(ws, now).filter((m) => m.caseId === c.id).map((m) => m.key).sort().pop();
+  return { ...(key ? { [c.id]: key } : {}), ...(meet ? { [meetSlot(c.id)]: meet } : {}) };
 }
 
 /** Tage kurz: „Mo–Fr“, „Mo, Mi“, „täglich“ */
@@ -85,8 +154,8 @@ export function readSeen(): CaseSeen {
   } catch { return {}; }
 }
 /** Antwort merken; Einträge gelöschter Cases fallen dabei weg */
-export function writeSeen(ws: Workspace, id: string, key: string): CaseSeen {
-  const next = Object.fromEntries(Object.entries({ ...readSeen(), [id]: key }).filter(([k]) => casesOf(ws).some((c) => c.id === k)));
+export function writeSeen(ws: Workspace, add: CaseSeen): CaseSeen {
+  const next = Object.fromEntries(Object.entries({ ...readSeen(), ...add }).filter(([k]) => casesOf(ws).some((c) => k === c.id || k === meetSlot(c.id))));
   try { localStorage.setItem(CASE_SEEN_KEY, JSON.stringify(next)); } catch { /* voll oder gesperrt: gilt dann nur bis zum Neuladen */ }
   return next;
 }

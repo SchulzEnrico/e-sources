@@ -161,7 +161,7 @@ import { Closed as ClosedDialog } from './components/Closed';
 import type { LayoutOps } from './components/DeskLayouts';
 import { type DeletedLayout, type LayoutContent, activeLayout, deleteLayout, findLayout, layoutsOf, resetToStandard, standardContent } from './workspace/deskLayouts';
 import { type CaseCall, callCase } from './workspace/caseSets';
-import { CASE_SEEN_KEY, readSeen, runningKey, suggestCase, writeSeen } from './workspace/caseTime';
+import { CASE_SEEN_KEY, answerOf, readSeen, suggestFit, writeSeen } from './workspace/caseTime';
 import { CaseHint } from './components/CaseTime';
 import { CasesDialog, caseSaid } from './components/Cases';
 import { PORTAL_MIN_PX, setStandardRef } from './workspace/device';
@@ -3435,19 +3435,20 @@ function DeskApp(props: DeskProps) {
   /** A504 (F-290 S9): Angaben zum Aufrufen der benannten Portale eines Cases auf diesem Desk */
   const caseCall = (): CaseCall => ({ setup, max: rec, near: shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()))?.id });
   /** F-116: Case aus der Suche oder dem Cockpit wählen – seine benannten Portale kommen auf den Desk, das Layout bleibt (A507). */
-  // A509 (F-117): Case, der zur Uhrzeit passt – die Antwort gilt auf allen Desks dieses Geräts bis zur nächsten Zeit
+  // A509/A511 (F-117): Case, der zur Uhrzeit oder zum Termin passt – die Antwort gilt auf allen Desks dieses Geräts bis zur nächsten Zeit
   const [caseSeen, setCaseSeen] = useState(readSeen);
   useEffect(() => {
     const on = (e: StorageEvent) => { if (e.key === CASE_SEEN_KEY || e.key === null) setCaseSeen(readSeen()); };
     window.addEventListener('storage', on); return () => window.removeEventListener('storage', on);
   }, []);
-  const caseNow = useMemo(() => (phone || asGuest() ? null : suggestCase(ws, awNow, caseSeen, offF)), [ws, awNow, caseSeen, offF, phone]);
-  const caseDone = (c: (typeof ws.scenarios)[number]) => { const key = runningKey(c, Date.now()) ?? runningKey(c, awNow); if (key) setCaseSeen(writeSeen(ws, c.id, key)); };
+  const caseNow = useMemo(() => (phone || asGuest() ? null : suggestFit(ws, awNow, caseSeen, offF)), [ws, awNow, caseSeen, offF, phone]);
+  const caseDone = (c: (typeof ws.scenarios)[number]) => { const add = { ...answerOf(ws, c, awNow), ...answerOf(ws, c, Date.now()) }; if (Object.keys(add).length) setCaseSeen(writeSeen(ws, add)); };
   /** Der Knopf verschwindet mit der Antwort: Fokus auf das Rad der Ansicht daneben */
   const besideHint = () => { const at = document.querySelector<HTMLElement>('header .tb-mode'); if (at) focusQuiet(at); return at; };
   const caseSkip = (c: (typeof ws.scenarios)[number]) => {
+    const said = caseNow?.meet ? CASE_TIME_TEXT.meetSkipped(c.name) : CASE_TIME_TEXT.skipped(c.name);
     caseDone(c); const at = besideHint();
-    notify(CASE_TIME_TEXT.skipped(c.name), 2000, false, undefined, at); sayLive(CASE_TIME_TEXT.skipped(c.name));
+    notify(said, 2000, false, undefined, at); sayLive(said);
   };
   const pickCaseHere = (caseId: string) => {
     const c = ws.scenarios.find((x) => x.id === caseId); if (!c) return;
@@ -6235,7 +6236,7 @@ function DeskApp(props: DeskProps) {
           </span>
         )}
         {/* A509 (F-117): passt ein Case zur Uhrzeit, steht er hier – in der Leiste, nie über der Fläche */}
-        {caseNow && <CaseHint key={caseNow.id} c={caseNow} say={(t) => { sayLive(t); const at = barSpot('.tb-casebox'); if (at && !at.classList.contains('tb-casebox')) notify(t, 2000, false, undefined, at); }} onCall={() => { besideHint(); pickCaseHere(caseNow.id); }} onSkip={() => caseSkip(caseNow)} />}
+        {caseNow && <CaseHint key={`${caseNow.c.id}|${caseNow.meet?.key ?? ''}`} c={caseNow.c} meet={caseNow.meet} say={(t) => { sayLive(t); const at = barSpot('.tb-casebox'); if (at && !at.classList.contains('tb-casebox')) notify(t, 2000, false, undefined, at); }} onCall={() => { besideHint(); pickCaseHere(caseNow.c.id); }} onSkip={() => caseSkip(caseNow.c)} />}
         {/* V227 (Enrico 09:06 „Es fehlt jetzt aber der Umschalter“): wieder an seinem Platz links neben der Suche, nie unter „weitere“.
             V75 (F-215, Entscheidung Enrico V72): Umschalter Desk | Notes bei den Layout-Ansichten, je Desk;
             V83 (F-216): als Umschalt-Rad */}

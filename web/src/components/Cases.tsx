@@ -368,7 +368,7 @@ export function CaseSets({ ws, c, dispatch, say, children }: { ws: Workspace; c:
   const mine = setsOfCase(ws, c); const all = ws.portalSets ?? [];
   return (
     <div className="csets" data-case={c.id}>
-      <span className="csets__names">{ST.portals(mine.map((s) => s.name))}{c.when && <> · {whenText(c.when)}</>}</span>
+      <span className="csets__names">{ST.portals(mine.map((s) => s.name))}{c.when && <> · {whenText(c.when)}</>}{c.meets && <> · {WT.meetLine}</>}</span>
       <span className="csets__do">
         {children}
         <button type="button" ref={btn} className="help__run csets__assign" aria-expanded={open} aria-label={open ? undefined : ST.assignOf(c.name)} onClick={() => setOpen(!open)}>{open ? ST.done : ST.assign}</button>
@@ -381,7 +381,7 @@ export function CaseSets({ ws, c, dispatch, say, children }: { ws: Workspace; c:
           ); })}
         </div>
       ) : <p className="help__text csets__pick">{ST.none}</p>)}
-      {clock && <CaseWhenRow c={c} dispatch={dispatch} say={say} back={clockBtn} />}
+      {clock && <CaseWhenRow ws={ws} c={c} dispatch={dispatch} say={say} back={clockBtn} />}
     </div>
   );
 }

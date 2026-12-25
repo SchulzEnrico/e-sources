@@ -123,6 +123,8 @@ export interface Case extends Named {
   sets?: string[];
   /** A509 (F-117): zu dieser Zeit schlägt sich der Case in der Kopfleiste vor */
   when?: CaseWhen;
+  /** A511 (F-117): schlägt sich vor Terminen aus seinen Projekten vor */
+  meets?: true;
 }
 
 /** A509 (F-117): Uhrzeit von–bis (HH:MM) an diesen Wochentagen (0 = Sonntag); `to` vor `from` = über Mitternacht. */

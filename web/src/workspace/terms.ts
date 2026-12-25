@@ -7425,6 +7425,21 @@ export const CASE_TIME_TEXT = {
   skip: (c: string) => `Case „${c}“ heute nicht`,
   skipHint: 'Heute nicht, zur nächsten Zeit wieder',
   skipped: (c: string) => `„${c}“ heute nicht mehr`,
+  /** A511: vor Terminen */
+  meetBox: 'Vor Terminen vorschlagen',
+  meetHint: (before: number) => `${before} Minuten vor Aufgaben mit Uhrzeit aus den Projekten dieses Cases.`,
+  meetFrom: (names: string[]) => `Projekte: ${names.join(', ')}`,
+  meetNone: 'Noch gehört kein laufendes Projekt zu diesem Case. Das wählst du im Projekt unter „Allgemein“ bei „Scope (Case)“.',
+  meetLine: 'Vorschlag vor Terminen',
+  meetSaid: (c: string, on: boolean) => (on ? `Case „${c}“ schlägt sich jetzt vor seinen Terminen vor.` : `Case „${c}“ schlägt sich nicht mehr vor Terminen vor.`),
+  meetGroup: 'Case, der zum Termin passt',
+  meetCap: (time: string) => `Termin ${time}`,
+  meetNow: (c: string, time: string) => `Termin ${time}: Case „${c}“. Du findest ihn in der Kopfleiste.`,
+  meetGo: (c: string, time: string, title: string) => `Case „${c}“ aufrufen, Termin ${time}: ${title}`,
+  meetGoHint: (c: string, time: string, title: string) => `${time} ${title}. Öffnet die Portale von „${c}“ auf diesem Desk`,
+  meetSkip: (c: string) => `Case „${c}“ zu diesem Termin nicht`,
+  meetSkipHint: 'Nicht zu diesem Termin, zum nächsten wieder',
+  meetSkipped: (c: string) => `„${c}“ zu diesem Termin nicht mehr`,
 };
 
 /** F-35 (V199): Gesamtübersicht der Sources im Cockpit „Library“ (Nachfolger der Sitemap). */
@@ -8119,7 +8134,7 @@ export const EXPLAIN_TEXT = {
     formSuggest: { name: 'Aus dem Steckbrief übernehmen', what: 'Knopf an einem leeren Textkapitel, das auf Angaben im Projektsteckbrief aufbaut, z. B. 1.1 „Projekterfolg aus Sicht des Kunden“ (Nutzen, Messgröße, Erfolgskriterien, Business Case).', does: 'Schreibt die ausgefüllten Felder des Steckbriefs als Vorschlag in den Text, je Feld ein Absatz – danach gehört der Text dem Kapitel und lässt sich frei ändern. „Rückgängig“ steht direkt daneben.' },
     formNote: { name: 'Erläuterung am Blatt', what: 'Ein eigener Absatz über oder unter dem Inhalt eines Blatts, z. B. „Begründung der Gliederungsart des PSP“ in der Vorlage „Report 2020“.', does: 'Was du hier schreibst, steht im Bericht als Absatz mit Zwischenüberschrift an derselben Stelle; die Gedankenstütze sagt, worauf es ankommt, und steht nur am Bildschirm. Leer bleibt der Absatz im Bericht weg.' },
     caseTemplates: { name: 'Case-Vorlagen', what: 'Der Abschnitt unten im Dialog „Spaces und Cases“: mitgelieferte (Recherche, Projektarbeit, Lernen) und eigene Vorlagen.', does: '„Inhalt zeigen“ zeigt Space, benannte Portale mit Adressen und die Gruppe. „Anlegen“ legt alles in einem Schritt auf diesem Desk an und zeigt dahinter den Source Desk – „Rückgängig“ bleibt am Ort und führt zurück.' },
-    caseTime: { name: 'Uhrzeit eines Cases', what: '„Uhrzeit …“ an einem Case und in der Kopfleiste „Passt jetzt“.', does: 'Zur eingestellten Zeit steht der Case in der Kopfleiste. Ein Klick öffnet seine Portale, das ✕ blendet ihn bis zur nächsten Zeit aus. Von selbst wechselt nichts.' },
+    caseTime: { name: 'Uhrzeit eines Cases', what: '„Uhrzeit …“ an einem Case und in der Kopfleiste „Passt jetzt“.', does: 'Zur eingestellten Zeit steht der Case in der Kopfleiste, auf Wunsch auch 15 Minuten vor Terminen aus seinen Projekten. Ein Klick öffnet seine Portale, das ✕ blendet ihn bis zur nächsten Zeit aus. Von selbst wechselt nichts.' },
     caseSets: { name: 'Portale zuordnen', what: 'Der Knopf an einem Case, im Dialog „Spaces und Cases“ und im Cockpit „Benannte Portale“.', does: 'Zeigt alle benannten Portale mit Haken. Angehakte gehen zusammen auf, sobald du den Case wählst.' },
     caseSetsCall: { name: 'Alle aufrufen', what: 'Der Knopf an einem Case im Cockpit „Benannte Portale“.', does: 'Öffnet alle Portale des Cases mit ihren Seiten. Was schon offen ist, bleibt, und das Layout wechselt nicht.', affects: ['Auf dem Desk kommen Slots oder Stapel dazu.'] },
     caseTemplateSave: { name: 'Als Vorlage', what: 'Der Knopf an einem Case im Dialog „Spaces und Cases“.', does: 'Speichert den Case als eigene Vorlage: Space, Farbe, seine benannten Portale mit Farbe und Seiten und seine Gruppe – ohne Notizen, Verläufe und Anmeldungen. Hat der Case noch kein benanntes Portal, führt dich „Portale zuordnen …“ in der Meldung gleich dorthin.', affects: ['Die neue Vorlage steht danach unter „Case-Vorlagen“.'] },

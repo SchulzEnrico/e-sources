@@ -19,6 +19,7 @@ import * as DD from './deviceDesks';
 import { readFaced } from './deviceMerge';
 import { deviceKindName, shellDevice } from './deviceNames';
 import * as SS from './portalSets';
+import { joinTwins, spreadNames } from './setNames';
 import * as PP from './portalPlace';
 import { type CaseCall, callCase, setCaseSet } from './caseSets';
 import { setCaseMeets, setCaseWhen } from './caseTime';
@@ -751,7 +752,7 @@ export function reducer(ws: Workspace, a: Action): Workspace {
   // V328: gelöschte Prüfpunkte am Stand vermerken – nur bei Bedienung, nie beim Abgleich oder Laden eines Stands
   // F-278 (V333, Bauplan 1): Änderungszeit je Eintrag und Feld, Löschvermerke – nur bei Bedienung
   if (GONE_SKIP.has(a.type)) return kept;
-  const tracked = PP.noteSlots(ws, SS.trackPortals(ws, kept));
+  const tracked = PP.noteSlots(ws, joinTwins(spreadNames(ws, SS.trackPortals(ws, kept)))); // A524: Name und Kennung einer Collection überall gleich
   const marked = PL.markPruefGone(ws, keepLinks(ws, a.type === 'closeTab' ? SS.forgetClosed(ws, tracked, a.id, a.tab) : tracked)); // A503 (F-290): benannte Portale merken sich ihre Seiten
   return RR.carryRun(marked, stampChanges(ws, marked, Date.now())); // die Spur eines Knopf-/Regel-Laufs hängt am Stand
 }
@@ -1794,6 +1795,13 @@ function step(ws: Workspace, a: Action): Workspace {
   }
 }
 
+/** A524: Was braucht ⌘Z, um diesen Umzug zurückzunehmen? undefined = es zieht nichts um */
+export function movedBy(ws: Workspace, a: Action): DeskDropUndo | undefined {
+  if (a.type === 'portalSetAt') return PP.placeSet(ws, a.setup, a.id, a.spot, { blank: a.blank, drop: a.drop })?.undo;
+  if (a.type === 'deskDrop') return dropOnDesk(ws, a.what, a.what.from, a.to, a.target, a.zone, a.blank)?.undo;
+  return undefined;
+}
+
 /**
  * Arbeitsfläche mit automatischem Speichern im Browser. F-27: Ändert ein anderes Fenster (oder
  * Tab) der Anwendung den gespeicherten Stand, meldet der Browser das per storage-Ereignis; der
@@ -1817,6 +1825,9 @@ export function useWorkspace() {
   const dispatch = useRef((a: Action) => {
     if (a.type === 'deskFrom' || a.type === 'deskCopy') undoList.current = []; // A522: „Rückgängig“ gilt nur für die gezeigten Desks
     if (LU.LAYOUT_ACTIONS.has(a.type)) undoList.current = LU.pushSnap(undoList.current, LU.layoutSnap(wsRef.current));
+    // A524: Umziehen einer Collection und Ablegen auf einem anderen Desk – die Meldung mit „Rückgängig“ steht nur 2 Sekunden
+    const moved = movedBy(wsRef.current, a);
+    if (moved) undoList.current = LU.pushSnap(undoList.current, { ...LU.layoutSnap(wsRef.current), drop: moved });
     raw(a);
   }).current;
   /** Letzte Anordnung zurück; false = nichts mehr rückgängig zu machen. */
@@ -1824,7 +1835,7 @@ export function useWorkspace() {
     const r = LU.popSnap(wsRef.current, undoList.current);
     if (!r) return false;
     undoList.current = r.rest;
-    raw({ type: 'layoutUndo', snap: r.snap });
+    raw(r.snap.drop ? { type: 'deskDropUndo', undo: r.snap.drop } : { type: 'layoutUndo', snap: r.snap });
     return true;
   }).current;
   useEffect(() => {

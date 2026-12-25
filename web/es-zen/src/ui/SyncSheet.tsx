@@ -110,7 +110,7 @@ function TokenForm(props: { value: string; onChange: (t: string) => void; run: (
   return (
     <Step go="Weiter" wait="Wird geprüft …" run={props.run}>
       <p><b>Schon ein Gerät verbunden?</b> Dort unter „Schlüssel kopieren“ holen und hier einfügen. Zwischen Mac und iPhone geht das über die gemeinsame Zwischenablage.</p>
-      <p><b>Noch keins?</b> <a href={Y.TOKEN_PAGE} target="_blank" rel="noopener noreferrer">Schlüssel bei GitHub anlegen</a>: ganz unten „Generate token“ tippen und den Schlüssel kopieren. Das Recht „gist“ ist schon angehakt. Ohne Konto: <a href={SIGNUP_URL} target="_blank" rel="noopener noreferrer">kostenlos anlegen</a>.</p>
+      <p><b>Noch keins?</b> <a href={Y.tokenPage()} target="_blank" rel="noopener noreferrer">Schlüssel bei GitHub anlegen</a>: ganz unten „Generate token“ tippen und den Schlüssel kopieren. Das Recht „gist“ ist schon angehakt. Ohne Konto: <a href={SIGNUP_URL} target="_blank" rel="noopener noreferrer">kostenlos anlegen</a>.</p>
       <label className="field">Schlüssel von GitHub<input type="password" value={props.value} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="ghp_…" onChange={(e) => props.onChange(e.target.value)} /></label>
     </Step>
   );

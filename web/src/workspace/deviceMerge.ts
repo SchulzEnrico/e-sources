@@ -1,6 +1,7 @@
 /** A522 (F-278): Stände aus dem Abgleich, wenn jedes Gerät eigene Desks hat. Baut auf `deviceDesks.ts` (Aufbau) und `merge.ts` auf. */
 import { emptySet, face, ownDevice, putSet, replaceSets, setFor, setTime, takeSet } from './deviceDesks';
 import { type MergeResult, mergeWorkspaces } from './merge';
+import { carrySets } from './setNames';
 import { parseWorkspace } from './storage';
 import type { DeskSet, DeviceInfo, Workspace } from './types';
 
@@ -57,9 +58,10 @@ export function mergeSets(here: Workspace, there: Workspace, o: Opts, gone: Work
 /** Wie `mergeWorkspaces`, dazu die Desks aller Geräte. `there` kommt aus `receive`. */
 export function mergeSynced(here: Workspace, there: Workspace, o: Opts): MergeResult {
   const r = mergeWorkspaces(here, there, o);
-  if (!here.deskOwner) return r;
+  // A524: `carrySets` zieht die eigenen Portale nach, wenn dort eine Collection umbenannt oder zusammengelegt wurde
+  if (!here.deskOwner) return { ...r, ws: carrySets(here, r.ws) };
   const devices = mergeDevices(here.devices, there.devices);
-  return { ...r, ws: { ...replaceSets(r.ws, mergeSets(here, there, o, devices)), deskOwner: here.deskOwner, ...(devices ? { devices } : {}) } };
+  return { ...r, ws: carrySets(here, { ...replaceSets(r.ws, mergeSets(here, there, o, devices)), deskOwner: here.deskOwner, ...(devices ? { devices } : {}) }) };
 }
 
 /** Beim Zurückholen und bewussten Senden: Die Desks der anderen Geräte bleiben, wie sie zuletzt waren */

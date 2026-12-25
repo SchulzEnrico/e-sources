@@ -103,6 +103,10 @@ export function undoDeskDrop(ws: Workspace, u: DeskDropUndo): Workspace {
   return { ...next, layouts };
 }
 
+/** A524: Ist der Umzug schon zurückgenommen (über „Rückgängig“ in der Meldung)? Dann überspringt ⌘Z ihn. */
+export const dropUndone = (ws: Workspace, u: DeskDropUndo): boolean =>
+  ws.panels.every((p) => u.wins[p.id] === undefined || (p.win ?? '') === u.wins[p.id]) && u.layouts.every(({ key, arr }) => JSON.stringify(ws.layouts[key] ?? null) === JSON.stringify(arr));
+
 /** Geht das Ablegen hier? Mit Grund für die Anzeige im Ziel. */
 export function deskHit(ws: Workspace, what: Pick<DragWhat, 'ids' | 'whole'>, from: ScreenSetup, to: ScreenSetup, at: { target: string; zone: T.Zone } | null, fixed: string | null): Hit | null {
   if (!at) return null;

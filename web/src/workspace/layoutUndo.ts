@@ -5,6 +5,7 @@
  * betroffenen Teile des Arbeitsbereichs; Strg/⌘+Z stellt den letzten Stand wieder her (bis zu UNDO_MAX Schritte).
  * Nur Anordnung – Inhalte (Notizen, Tabs, Sources) fasst das nicht an.
  */
+import { type DeskDropUndo, dropUndone } from './deskDrag';
 import type { Workspace } from './types';
 
 export const UNDO_MAX = 30;
@@ -16,6 +17,8 @@ export interface LayoutSnap {
   padDesks: Workspace['padDesks'];
   /** je Desk nur die Anordnung des Notes & Docs Desks (board) */
   boards: Record<string, unknown>;
+  /** A524: Umzug einer Collection oder zwischen Desks – zurück geht es mit `undoDeskDrop`, die Portale wechseln dabei auch den Desk */
+  drop?: DeskDropUndo;
 }
 
 export function layoutSnap(ws: Workspace): LayoutSnap {
@@ -54,7 +57,7 @@ export function popSnap(ws: Workspace, list: readonly LayoutSnap[]): { snap: Lay
   const rest = [...list];
   while (rest.length) {
     const snap = rest.pop()!;
-    if (!sameLayout(ws, snap)) return { snap, rest };
+    if (snap.drop ? !dropUndone(ws, snap.drop) : !sameLayout(ws, snap)) return { snap, rest };
   }
   return null;
 }

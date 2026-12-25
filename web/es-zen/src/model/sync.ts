@@ -13,14 +13,15 @@ import { keepMedsBack, wipeMeds } from './meds';
 import { wipeMind } from './mind';
 import { type Marks, type Side, marksOf, mergeSides, sameMarks, toCells } from './merge';
 import { current, onChange, update } from './store';
-import { cleanToken } from '../../../src/workspace/gist';
+import { cleanToken, tokenName, tokenUrl } from '../../../src/workspace/gist';
 import { deviceLabel } from '../../../src/workspace/transfer';
 import { isGuest, keep } from './keep';
 import { dropSnap } from './tidy';
 
 export const DESC = 'ES-zen Abgleich';
 export const FILE = 'es-zen.json';
-export const TOKEN_PAGE = 'https://github.com/settings/tokens/new?scopes=gist&description=ES-zen%20Abgleich';
+/** A524: mit Gerät im Namen, GitHub lehnt einen schon vergebenen Namen ab */
+export const tokenPage = (): string => tokenUrl(tokenName(navigator.userAgent, navigator.maxTouchPoints > 1).replace('E-Sources', 'ES-zen'));
 const API = 'https://api.github.com';
 const KEY = 'esource.zen.sync.v1';
 const BACKUP = 'esource.zen.sync.backup';

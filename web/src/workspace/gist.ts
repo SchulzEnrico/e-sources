@@ -24,6 +24,11 @@ export function tokenName(ua: string, touch: boolean): string {
 }
 /** Vorausgefüllte GitHub-Seite für einen neuen Schlüssel mit nur dem Recht „gist“. */
 export const tokenUrl = (name: string): string => `https://github.com/settings/tokens/new?scopes=gist&description=${encodeURIComponent(name)}`;
+/** A524: Schlüssel für einen Gast mit Datum und Uhrzeit, z. B. „E-Sources Gast 2026-12-25 17.05“. Jeder Gast-Schlüssel braucht einen eigenen Namen. */
+export function guestTokenUrl(app: 'E-Sources' | 'ES-zen', now: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return tokenUrl(`${app} Gast ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}.${two(now.getMinutes())}`);
+}
 /** V65: Text, wenn im Gist ein Stand einer neueren App-Version liegt. */
 export const GIST_NEWER =
   'Ein anderes Gerät nutzt schon eine neuere E-Sources-Version. Bitte diese Seite neu laden – bis dahin sendet dieses Gerät nichts, damit dort nichts verloren geht.';

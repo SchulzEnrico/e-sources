@@ -15,8 +15,6 @@ import { receive } from './deviceMerge';
 import type { Workspace } from './types';
 import { defaultWorkspace } from './workspace';
 
-/** Eigener Schlüssel für den fremden Rechner: nur „gist“, die Laufzeit wählt man auf der Seite */
-export const GUEST_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=E-Sources%20Gast';
 export const TOKENS_URL = 'https://github.com/settings/tokens';
 /** dieselben Zeiten wie in ES-zen (A412) */
 export const MINUTES = [5, 15, 30, 60, 240, 600] as const;

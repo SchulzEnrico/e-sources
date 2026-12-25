@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../../../src/components/Icon';
+import { guestTokenUrl } from '../../../src/workspace/gist';
 import { qrSvg } from '../../../src/workspace/qr';
 import * as G from '../model/guest';
 import { isGuest } from '../model/keep';
@@ -19,7 +20,7 @@ const MIN_OPTIONS = G.MINUTES.map((m) => ({ id: String(m) as `${G.Minutes}`, nam
 
 /** Schlüssel, Kennwort, Minuten – erst bei richtigem Kennwort wird umgeschaltet */
 function GuestForm(props: { onDone?: () => void }) {
-  const [token, setToken] = useState(''); const [pass, setPass] = useState(''); const [min, setMin] = useState<`${G.Minutes}`>('15');
+  const [token, setToken] = useState(''); const [pass, setPass] = useState(''); const [min, setMin] = useState<`${G.Minutes}`>('15'); const [tokenLink] = useState(() => guestTokenUrl('ES-zen', new Date()));
   return (
     <>
       <p>Am fremden Gerät öffnest du dein Profil nur für diese Sitzung. Alles bleibt im Arbeitsspeicher dieses Fensters und geht sofort verschlüsselt in deinen Abgleich. Nach dem Abmelden ist auf diesem Gerät nichts mehr davon.</p>
@@ -32,7 +33,7 @@ function GuestForm(props: { onDone?: () => void }) {
         setToken(''); setPass(''); props.onDone?.();
       }}>
         <label className="field">Schlüssel von GitHub<input type="password" name="es-zen-gast-schluessel" value={token} autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false} data-lpignore="true" data-1p-ignore="true" placeholder="ghp_…" onChange={(e) => setToken(e.target.value)} /></label>
-        <p className="hint hint--left">Tipp: Leg dafür einen <a href={G.GUEST_TOKEN_PAGE} target="_blank" rel="noopener noreferrer">eigenen Gast-Schlüssel bei GitHub</a> an – nur Recht „gist“, Ablauf 7 Tage – und lösch ihn danach. Dann kann ein vergessener Schlüssel nichts anrichten.</p>
+        <p className="hint hint--left">Tipp: Leg dafür einen <a href={tokenLink} target="_blank" rel="noopener noreferrer">eigenen Gast-Schlüssel bei GitHub</a> an – nur Recht „gist“, Ablauf 7 Tage – und lösch ihn danach. Dann kann ein vergessener Schlüssel nichts anrichten.</p>
         <Secrets fields={[{ label: 'Dein Kennwort für den Abgleich', value: pass, onChange: setPass }]} />
         <p className="field" aria-hidden="true">Abmelden nach … ohne Eingabe</p>
         <ModeDial small label="Abmelden nach … ohne Eingabe" options={MIN_OPTIONS} value={min} onChange={setMin} />

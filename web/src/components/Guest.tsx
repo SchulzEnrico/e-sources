@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import '../App.css';
 import { GistError, gistAvailable } from '../workspace/gist';
+import { guestTokenUrl } from '../workspace/gist';
 import * as G from '../workspace/guest';
 import { GUEST_PARAM, guestBroken, guestUrl } from '../workspace/guestMode';
 import { setUiLang, uiLang } from '../workspace/lang';
@@ -39,6 +40,7 @@ export function GuestPage({ onDone }: { onDone: () => void }) {
   const [min, setMin] = useState('15');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [tokenLink] = useState(() => guestTokenUrl('E-Sources', new Date()));
   const stop = guestBroken() ? T.broken : !gistAvailable ? T.embedded : '';
   if (stop)
     return (
@@ -77,7 +79,7 @@ export function GuestPage({ onDone }: { onDone: () => void }) {
         </p>
         <p className="guest__hint">
           {T.tip}{' '}
-          <a href={G.GUEST_TOKEN_URL} target="_blank" rel="noopener noreferrer">
+          <a href={tokenLink} target="_blank" rel="noopener noreferrer">
             {T.tipLink}
           </a>
         </p>

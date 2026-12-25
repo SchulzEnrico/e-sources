@@ -17,8 +17,6 @@ export const askedGuest = (): boolean => param(GUEST_PARAM);
 export const justLeft = (): boolean => param(LEFT_PARAM);
 /** Adresse für den QR-Code am eigenen Gerät – ohne Schlüssel und Kennwort */
 export const guestUrl = (here = typeof location !== 'undefined' ? location.href : ''): string => { const u = new URL(here); u.search = `?${GUEST_PARAM}`; u.hash = ''; return u.toString(); };
-/** G4: eigener Gast-Schlüssel, nur „gist“; Ablauf wählt man auf der Seite (7 Tage) */
-export const GUEST_TOKEN_PAGE = 'https://github.com/settings/tokens/new?scopes=gist&description=ES-zen%20Gast';
 export const TOKENS_PAGE = 'https://github.com/settings/tokens';
 /** G5: Minuten ohne Eingabe bis zum Abmelden; 60 s vorher ein Hinweis */
 /** A412 (Enrico 20.12. 11:32 „länger als 30 min … eine Stunde und mehr … einen ganzen Arbeitstag“): bis zu 10 Stunden ohne Eingabe */

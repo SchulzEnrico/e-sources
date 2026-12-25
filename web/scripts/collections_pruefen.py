@@ -47,6 +47,9 @@ with sync_playwright() as pw:
     p.wait_for_timeout(1500); drueck(p,'p2'); p.wait_for_timeout(300); t=ask(p).locator('[data-ask=s1]').inner_text(); ck('Hinweis „offen in“','offen in' in t,t); ask(p).locator('[data-ask=s1]').click(); p.wait_for_timeout(700)
     ck('umgezogen, nicht doppelt',slot(p,'Jobsuche')==['Portal 2','Jobsuche'] and sum(x['name']=='Jobsuche' for x in ws(p)['panels'])==1,slot(p,'Jobsuche')); bild(p,'umgezogen')
     p.get_by_role('button',name='Rückgängig').first.click(); p.wait_for_timeout(900); ck('Rückgängig',slot(p,'Jobsuche')==['Portal 1','Jobsuche'],slot(p,'Jobsuche'))
+    # 3b A524: Meldung weg, Strg+Z holt den Umzug zurück; schon Zurückgenommenes überspringt es
+    p.wait_for_timeout(2200); drueck(p,'p2'); p.wait_for_timeout(300); ask(p).locator('[data-ask=s1]').click(); p.wait_for_timeout(3000); ck('Meldung ist weg',p.get_by_role('button',name='Rückgängig').count()==0); p.keyboard.press('Control+z'); p.wait_for_timeout(900); ck('Strg+Z nach dem Umziehen',slot(p,'Jobsuche')==['Portal 1','Jobsuche'],slot(p,'Jobsuche')); bild(p,'strg_z')
+    v=ws(p)['layouts']; p.keyboard.press('Control+z'); p.wait_for_timeout(700); ck('zweites Strg+Z ändert nichts',ws(p)['layouts']==v)
     # 4 zu und wieder auf: gleicher Slot
     p.wait_for_timeout(2200); p.locator(f'section[data-panel-id="{j["id"]}"]').get_by_role('button',name='Portal schließen').first.click(); p.wait_for_timeout(900)
     if p.locator('dialog button, [role=alertdialog] button').count(): bild(p,'schliessen')
@@ -66,6 +69,9 @@ with sync_playwright() as pw:
     bild(p,'cockpit0'); ck('Cockpit zeigt „Collections“','Collections' in p.locator('.overview').inner_text()); card=p.locator('[data-set=s1]'); card.locator('.sset__into').click(); p.wait_for_timeout(400); bild(p,'cockpit')
     ck('Lageplan bietet Slots an',card.locator('.overview__target').count()>=4,card.locator('.overview__target').count()); card.locator('.overview__pick').press('Escape'); p.wait_for_timeout(300); ck('Esc zurück auf „In Slot …“, Cockpit bleibt offen','sset__into' in fokus(p) and card.count()==1,fokus(p))
     card.locator('.sset__into').click(); p.wait_for_timeout(300); card.locator('.overview__target').nth(1).click(); p.wait_for_timeout(1200); ck('aus dem Cockpit im zweiten Slot',slot(p,'Jobsuche')==['Portal 2','Jobsuche'] and p.locator('.sset').count()==0,slot(p,'Jobsuche')); p.context.close()
+    # A524: zwei Collections mit gleichem Namen werden eine
+    p=neu(2); p.goto(B+'leer'); p.evaluate("""k=>{const r=JSON.parse(localStorage.getItem(k));r.portalSets.push({id:'a0',name:'jobsuche',sources:[],seen:['https://drei.example/'],tidy:true});localStorage.setItem(k,JSON.stringify(r))}""",K); p.goto(B); p.wait_for_timeout(2500); p.keyboard.press('Escape'); drueck(p,'p1'); p.wait_for_timeout(300); bild(p,'zwillinge'); ask(p).locator('[data-ask]',has_text='obsuche').first.click(); p.wait_for_timeout(1300)
+    j=[s for s in ws(p)['portalSets'] if s['name'].lower()=='jobsuche']; ck('gleicher Name: eine Collection mit allen Seiten',len(j)==1 and len(j[0].get('seen',[]))==3,j); p.context.close()
     # 7b + im Überlauf der Kopfleiste
     p=neu(2,1440,900); ck('+ steckt bei 1440 im Überlauf',not plus(p,'p1').is_visible()); drueck(p,'p1'); p.wait_for_timeout(500); r=ask(p).bounding_box() if ask(p).count() else None; ck('+ im Überlauf fragt auch, ganz im Bild',bool(r) and r['x']>=0 and r['x']+r['width']<=1440,r); bild(p,'ueberlauf'); p.keyboard.press('Escape'); p.wait_for_timeout(300); ck('Esc: Fokus bleibt an der Kopfleiste',p.evaluate("!!document.activeElement?.closest('section[data-panel-id=p1]')"),fokus(p))
     p.context.close()

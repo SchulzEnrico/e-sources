@@ -213,6 +213,19 @@ wo = await stand(); pruefe('verknüpft: Strg- bzw. ⌘-Klick auf einen gewöhnli
 await s.bild('portal-7-links.png');
 await g.js(`document.getElementById('b').click()`); wo = await stand();
 pruefe('verknüpft: gewöhnlicher Klick bleibt in der Seite', wo === '/a | /neu,/b' && (await bis(() => g.js(`location.pathname === '/b'`))), wo);
+/* A510 (F-16): Bild der Seite – der Download wird abgefangen, sonst wartet das Speichern-Fenster */
+await s.js(`window.__p = 'la'; HTMLAnchorElement.prototype.click = function () { window.__bild = { name: this.download, zahl: (window.__bild?.zahl ?? 0) + 1 }; fetch(this.href).then((r) => r.blob()).then((b) => createImageBitmap(b).then((i) => { const c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }), x = c.getContext('2d'); x.drawImage(i, 0, 0); window.__bild = { ...window.__bild, typ: b.type, w: i.width, h: i.height, farbe: [...x.getImageData(i.width - 40, i.height - 40, 1, 1).data].join(), url: c.toDataURL() }; })); }; 1`);
+const optionen = () => s.js(`(() => { const sec = ${Q('.win__bar')}; if (!sec.querySelector('.win__options button')?.offsetParent) sec.querySelector('.ovf__knob')?.click(); return new Promise((r) => setTimeout(() => { (sec.querySelector('.win__options button') ?? document.querySelector('.ovf .win__options button')).click(); setTimeout(() => r(1), 400); }, 400)); })()`);
+const bildPunkt = `[...document.querySelectorAll('[role=menuitem]')].find((x) => x.textContent.includes('Bild der Seite speichern'))`;
+await optionen(); await s.js(`${bildPunkt}.scrollIntoView({ block: 'center' }); 1`); await warte(200); await s.bild('portal-8-bild-menue.png');
+await s.js(`${bildPunkt}.focus(); 1`);
+for (const type of ['keyDown', 'keyUp']) await s.ruf('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(type === 'keyDown' ? { text: '\r' } : {}) });
+await bis(() => s.js(`!!window.__bild?.typ`));
+const shot = JSON.parse(await s.js(`JSON.stringify(window.__bild ?? {})`));
+const soll = JSON.parse(await s.js(`(() => { const r = ${Q('webview')}.getBoundingClientRect(); return JSON.stringify([r.width * devicePixelRatio, r.height * devicePixelRatio]); })()`));
+if (shot.url) writeFileSync(path.join(bilder, 'portal-9-bild.png'), Buffer.from(shot.url.split(',')[1], 'base64'));
+pruefe('Bild der Seite: PNG in der Größe des Portals, nur die Seite', shot.typ === 'image/png' && Math.abs(shot.w - soll[0]) < 3 && Math.abs(shot.h - soll[1]) < 3 && shot.farbe === '221,255,238,255', JSON.stringify({ ...shot, url: undefined, soll }));
+pruefe('Bild der Seite: Name mit Seite und Zeitpunkt, genau ein Mal', /^127\.0\.0\.1 \d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.png$/.test(shot.name) && shot.zahl === 1, shot.name);
 pruefe('keine Fehler', s.fehler.length === 0, s.fehler.join(' | ').slice(0, 400));
 await app.beenden();
 console.log(schlecht ? `${schlecht} Fehler` : 'Alles in Ordnung');

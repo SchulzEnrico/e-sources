@@ -14,7 +14,7 @@ describe('A495 „Meine Angaben“', () => {
     const src = readFileSync('src/components/MyDetails.tsx', 'utf8');
     expect(src.indexOf('if (busy.current) return;')).toBeLessThan(src.indexOf('void work()'));
     expect(src.indexOf('if (busy.current) return;')).toBeGreaterThan(0);
-    expect(src).toContain('setMsg(T.waiting)');
+    expect(src).toContain('setMsg(onWindows() ? T.waitingWin : T.waiting)');
     expect(src).not.toMatch(/done\(WP\./);
   });
 });

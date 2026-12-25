@@ -657,6 +657,7 @@ export const WEB_PAGE_TEXT = {
   passwordNone: 'Auf dieser Seite ist kein Anmeldefeld zu sehen.',
   contact: 'Kontaktdaten einsetzen …',
   contactTitle: 'Kontaktdaten einsetzen: füllt das Formular mit deinen Angaben (⌘⇧E)',
+  contactTitleWin: 'Kontaktdaten einsetzen: füllt das Formular mit deinen Angaben (Strg+Umschalt+E)',
   contactNone: 'Auf dieser Seite ist kein leeres Kontaktfeld zu sehen, zu dem du Angaben gespeichert hast.',
   card: 'Kreditkarte einsetzen …',
   cardTitle: 'Kreditkarte einsetzen: Menü am Feld mit deinen Karten von Apple (⌘⇧B)',
@@ -664,6 +665,10 @@ export const WEB_PAGE_TEXT = {
   passwords: 'Passwörter öffnen',
   passwordsHint: 'Das Programm „Passwörter“ von Apple, zum Beispiel für eine neue Anmeldung',
   passwordsFailed: '„Passwörter“ lässt sich nicht öffnen.',
+  /** A510 (F-16) */
+  picture: 'Bild der Seite speichern …',
+  pictureHint: 'Speichert den sichtbaren Ausschnitt der Seite als PNG, ohne die Leisten von E-Sources',
+  pictureFailed: 'Das Bild ließ sich nicht aufnehmen. Lade die Seite neu und versuche es noch einmal.',
 };
 
 /** A491 (F-288, Option A): eigener Passwortspeicher der Desktop-App. */
@@ -758,10 +763,12 @@ export const DETAILS_TEXT = {
   save: 'Speichern',
   cancel: 'Abbrechen',
   waiting: 'Der Mac fragt nach deinem Mac-Kennwort. Gib es dort ein und wähle „Immer erlauben“, dann geht es hier weiter.',
+  waitingWin: 'Einen Moment …',
   saved: 'Gespeichert.',
   empty: 'Trag mindestens eine Angabe ein, zum Beispiel deinen Namen.',
   failed: 'Das hat nicht geklappt. Es wurde nichts verändert.',
   locked: 'Der Schlüsselbund hat den Zugriff nicht erlaubt. Beende E-Sources, öffne es neu und wähle in der Abfrage des Macs „Immer erlauben“.',
+  lockedWin: 'Deine Angaben lassen sich gerade nicht öffnen. Beende E-Sources und öffne es neu.',
   edit: 'Ändern',
   editLabel: (s: string) => `Ändern: ${s}`,
   remove: 'Löschen',
@@ -1050,7 +1057,7 @@ export const LINK_TO_TEXT = {
   own: 'In diesem Portal',
   none: 'Dafür braucht dieser Desk ein zweites Portal.',
   note: 'Gilt für Quellen und Links in Notizen und Dokumenten.',
-  noteApp: 'Gilt für Quellen und Links in Notizen und Dokumenten und auf Webseiten für Links, die sonst einen neuen Tab öffnen, auch mit ⌘ und Klick.',
+  noteApp: 'Gilt für Quellen und Links in Notizen und Dokumenten und auf Webseiten für Links, die sonst einen neuen Tab öffnen, auch mit Strg/⌘ und Klick.',
   badge: (to: string) => `Links öffnen sich in „${to}“`,
   opened: (host: string, to: string) => `${host} in „${to}“ geöffnet.`,
   full: (to: string, max: number) => `In „${to}“ sind schon ${max} Tabs offen. Schließe dort einen, dann öffnet sich der Link.`,
@@ -8473,6 +8480,7 @@ export const APP_TEXT = {
   versionTip: (v: string, built: string) => `E-Sources, Version ${v}${built ? ` · gebaut am ${built}` : ''}`,
   shell: (v: string) => `Desktop-App, Fassung ${v}`,
   shellOld: 'Für die Desktop-App gibt es eine neue Fassung. Doppelklicke im Ordner „desktop“ auf „E-Sources bauen und öffnen“. Deine Daten bleiben erhalten.',
+  shellOldWin: 'Für die Desktop-App gibt es eine neue Fassung. Beende E-Sources, entpacke die neue Zip-Datei und starte daraus „E-Sources.exe“. Deine Daten bleiben erhalten.',
   zone: { center: 'Tauschen', left: 'An dieser Position einsetzen', right: 'An dieser Position einsetzen', top: 'An dieser Position einsetzen', bottom: 'An dieser Position einsetzen' } as Record<'center' | 'left' | 'right' | 'top' | 'bottom', string>,
   area: { left: 'Am Rand einsetzen – links, ganze Höhe', right: 'Am Rand einsetzen – rechts, ganze Höhe', top: 'Am Rand einsetzen – oben, ganze Breite', bottom: 'Am Rand einsetzen – unten, ganze Breite' } as Record<'left' | 'right' | 'top' | 'bottom', string>,
   sideAt: { left: 'links an', right: 'rechts an', top: 'oben an', bottom: 'unten an' } as Record<'left' | 'right' | 'top' | 'bottom', string>,

@@ -23,6 +23,9 @@ export function desktopOutdated(running: string | null, wanted: string = DESKTOP
   return false;
 }
 
+/** A510: Unter Windows gibt es zum Erneuern der Hülle eine Zip-Datei statt der Startdatei am Mac */
+export const onWindows = (ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean => /Windows NT/.test(ua);
+
 /** Letzte Fassung für den Start ohne Internet vorhalten – nur in der App, nur gebaut, nicht im eingebetteten Fenster */
 export function keepOffline(prod: boolean): void {
   if (!prod || !desktopVersion() || window.self !== window.top || !('serviceWorker' in navigator)) return;

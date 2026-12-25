@@ -22,6 +22,7 @@ type View = HTMLElement & {
   reload(): void;
   loadURL(url: string): Promise<void>;
   openDevTools(): void;
+  capturePage(): Promise<{ isEmpty(): boolean; toDataURL(): string }>;
 };
 /** A489: welches Fenster von Apple zum Feld passt – „Passwörter“ (F-288), „Kontakt“ oder „Kreditkarte“ (F-289) */
 /** A502 (F-288): Ergebnis der Sicherungsdatei – nie ein Passwort, nie der Pfad */
@@ -309,8 +310,33 @@ export function reloadPage(key: string): boolean {
 }
 export const inspectPage = (key: string) => pages.get(key)?.view.openDevTools();
 
+/** A510 (F-16): sichtbarer Ausschnitt der Seite als PNG, ohne Leiste und ohne offene Menüs. Nur für Seiten im eigenen Browser, ohne neue Hülle. */
+export async function takePicture(key: string): Promise<Blob | null> {
+  try {
+    const img = await pages.get(key)?.view.capturePage();
+    if (!img || img.isEmpty()) return null;
+    const raw = atob(img.toDataURL().split(',')[1] ?? '');
+    return raw ? new Blob([Uint8Array.from(raw, (c) => c.charCodeAt(0))], { type: 'image/png' }) : null;
+  } catch {
+    return null;
+  }
+}
+/** Dateiname: Seite und Zeitpunkt, nie der Pfad oder Titel – darin kann Persönliches stehen */
+export function pictureName(url: string, now = new Date()): string {
+  let host = '';
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '').replace(/[^\p{L}\p{N}.-]/gu, '');
+  } catch {
+    /* ohne Adresse nur der Zeitpunkt */
+  }
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${host || 'Portal'} ${now.getFullYear()}-${z(now.getMonth() + 1)}-${z(now.getDate())} ${z(now.getHours())}-${z(now.getMinutes())}-${z(now.getSeconds())}.png`;
+}
+
 /** A489 (F-288, F-289): Kann diese App Apples „Passwörter“, „Kontakt“ und „Kreditkarte“ öffnen? Ab Fassung 1.4.0. */
 export const fillsFields = (): boolean => showsPages() && typeof shell()?.einsetzen === 'function';
+/** A510: Passwörter, Karten und das Programm „Passwörter“ gibt es nur am Mac. Unter Windows bleibt „Kontakt“. */
+export const hasApple = (): boolean => fillsFields() && typeof shell()?.passwoerterOeffnen === 'function';
 /** Am passenden Feld dieser Seite einsetzen: Kontakt ab Fassung 1.6.0 aus „Meine Angaben“, sonst mit Apples Fenster. false = kein solches Feld. */
 export async function fillField(key: string, kind: FillKind): Promise<boolean> {
   const view = pages.get(key)?.view;

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { backdropClose } from '../workspace/backdrop';
 import { DETAILS_TEXT as T } from '../workspace/terms';
+import { onWindows } from '../workspace/desktop';
 import * as WP from '../workspace/webPage';
 import { Icon } from './Icon';
 
@@ -69,7 +70,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
   const done = (work: () => Promise<boolean>, text: string, then?: () => void) => {
     if (busy.current) return;
     busy.current = true;
-    const slow = window.setTimeout(() => setMsg(T.waiting), 1200);
+    const slow = window.setTimeout(() => setMsg(onWindows() ? T.waitingWin : T.waiting), 1200);
     void work().finally(() => { window.clearTimeout(slow); busy.current = false; }).then(async (ok) => {
       setMsg(ok ? text : T.failed);
       setSure('');
@@ -119,7 +120,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
         <p>{T.intro}</p>
         {l && edit && !l.saetze.length && <p>{T.later}</p>}
         {!edit && <p className="pwdlg__msg" role="status">{msg}</p>}
-        {list === 'error' && <p role="alert">{T.locked}</p>}
+        {list === 'error' && <p role="alert">{onWindows() ? T.lockedWin : T.locked}</p>}
         {l && !edit && l.saetze.length > 0 && (
           <ul className="pwdlg__list">
             {l.saetze.map((s) => (

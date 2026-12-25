@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A509", day: "2026-12-25" };
+export const LIVE_STAND = { chat: "A510", day: "2026-12-25" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -18,7 +18,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-13", "title": "Portal maximieren (füllt den Desk) und wieder zurück", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-14", "title": "Jedes Portal hat im Kopf eine Leiste wie ein Browser, in dieser Reihenfolge", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-15", "title": "Werkzeuge pro Portal, z", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-16", "title": "Screenshot je Portal", "state": "open", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
+  {"f": "F-16", "title": "Screenshot je Portal", "state": "part", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-18", "title": "Gerätevorschau für Entwickler", "state": "done", "group": "Portale", "chats": 4, "day": "2026-11-20", "base": true},
   {"f": "F-19", "title": "Automatisch neu laden", "state": "done", "group": "Portale", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-20", "title": "Jedes Portal hat ein Menü mit seiner Sammlung", "state": "done", "group": "Tabs und Menü im Portal", "chats": 1, "day": "2026-11-20", "base": true},
@@ -144,7 +144,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-71", "title": "Zusätzlich Anmeldung über GitHub, Apple und Google.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-72", "title": "Passwort zurücksetzen, Konto löschen, eigene Daten exportieren.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-73", "title": "Jeder Nutzer sieht nur seine eigenen Sources und Layouts", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 16, "day": "2026-11-20", "base": true},
+  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 17, "day": "2026-11-20", "base": true},
   {"f": "F-81", "title": "Mit Konto werden Library, Layouts und Darstellung zwischen allen Geräten abgeglichen, soba", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-82", "title": "Änderungen an verschiedenen Geräten werden pro Eintrag zusammengeführt; bei echtem Konflik", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-83", "title": "Die Synchronisierung lässt sich abschalten (rein lokale Nutzung ohne Konto).", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},

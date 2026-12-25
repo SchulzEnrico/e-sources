@@ -109,6 +109,12 @@ const id = await s.js(`document.querySelector('webview[src*="/kontakt"]')?.getWe
 pruefe('Knopf „einsetzen“ füllt das Formular', (await s.js(`window.esApp.einsetzen(${id}, 'kontakt')`)) === true && (await bis(async () => (await z.js(`['vn','nn','pl','or'].map((i) => document.getElementById(i).value).join()`)) === 'Erika,Muster,20095,Hamburg')), await z.js(`['vn','nn','pl','or'].map((i) => document.getElementById(i).value).join()`));
 pruefe('Passwort und Karte einsetzen: sagt nein statt abzustürzen', (await s.js(`Promise.all([window.esApp.einsetzen(${id}, 'passwort'), window.esApp.einsetzen(${id}, 'karte')]).then((x) => x.join())`)) === 'false,false');
 
+/* A510: Portal-Optionen ohne die Punkte, die es nur am Mac gibt */
+await s.js(`(() => { const sec = ${Q('.win__bar')}; if (!sec.querySelector('.win__options button')?.offsetParent) sec.querySelector('.ovf__knob')?.click(); return new Promise((r) => setTimeout(() => { (sec.querySelector('.win__options button') ?? document.querySelector('.ovf .win__options button')).click(); setTimeout(() => r(1), 400); }, 400)); })()`);
+const punkte = await s.js(`[...document.querySelectorAll('[role=menuitem]')].map((x) => x.textContent.trim()).join('|')`);
+pruefe('Portal-Optionen: Kontaktdaten und Bild der Seite, kein Passwort, keine Karte', punkte.includes('Kontaktdaten einsetzen') && punkte.includes('Bild der Seite speichern') && !/Passw|Kreditkarte/.test(punkte), punkte.slice(-260));
+await s.js(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1`); await warte(300);
+
 /* 4 · Karte: nichts */
 z = await seite('karte');
 await klickIn(z, 'kn');

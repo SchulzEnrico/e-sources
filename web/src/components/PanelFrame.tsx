@@ -25,6 +25,8 @@ import { FOCUS_WARN, NEW_AREA, TAB_MAX, reloadStep, rulerShown, activeTab, canGo
 import { StackBar, type StackProps, useSwipe } from './StackBar';
 import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
+import { shareOrDownload } from '../workspace/fileOut';
+import { onWindows } from '../workspace/desktop';
 import * as WP from '../workspace/webPage';
 import { SaveBar } from './Passwords';
 import { WebPage } from './WebPage';
@@ -757,7 +759,7 @@ export function PanelFrame(p: Props) {
   const canFill = web && WP.fillsFields();
   const FILL = {
     passwort: { icon: 'key', label: WEB_PAGE_TEXT.password, title: WEB_PAGE_TEXT.passwordTitle, none: WEB_PAGE_TEXT.passwordNone },
-    kontakt: { icon: 'profile', label: WEB_PAGE_TEXT.contact, title: WEB_PAGE_TEXT.contactTitle, none: WEB_PAGE_TEXT.contactNone },
+    kontakt: { icon: 'profile', label: WEB_PAGE_TEXT.contact, title: onWindows() ? WEB_PAGE_TEXT.contactTitleWin : WEB_PAGE_TEXT.contactTitle, none: WEB_PAGE_TEXT.contactNone },
     karte: { icon: 'card', label: WEB_PAGE_TEXT.card, title: WEB_PAGE_TEXT.cardTitle, none: WEB_PAGE_TEXT.cardNone },
   } as const;
   const fillIn = (kind: WP.FillKind) => void WP.fillField(curKey, kind).then((ok) => ok || p.notify(FILL[kind].none));
@@ -985,6 +987,12 @@ export function PanelFrame(p: Props) {
     if (editing === 'area') p.stack?.onRenameArea(draft);
     else p.onRename(draft);
     setEditing(null);
+  };
+  const noPicture = !page || !!page.fault;
+  const savePicture = async () => {
+    const shot = await WP.takePicture(curKey);
+    if (shot) await shareOrDownload(shot, WP.pictureName(seen ?? url ?? ''));
+    else p.notify(WEB_PAGE_TEXT.pictureFailed);
   };
   const copyUrl = async () => {
     if (!seen) return;
@@ -1651,8 +1659,10 @@ export function PanelFrame(p: Props) {
                         p.onSetHome();
                       })}>{H.setHome}</Item>
                       <Item icon="copy" onClick={run(() => void copyUrl())}>{H.copyUrl}</Item>
-                      {canFill && (['passwort', 'kontakt', 'karte'] as const).map((k) => <Item key={k} icon={FILL[k].icon} onClick={run(() => fillIn(k))}>{FILL[k].label}</Item>)}
-                      {canFill && <Item icon="key" title={WEB_PAGE_TEXT.passwordsHint} onClick={run(() => void WP.openPasswords().then((ok) => ok || p.notify(WEB_PAGE_TEXT.passwordsFailed)))}>{WEB_PAGE_TEXT.passwords}</Item>}
+                      {/* A510 (F-16): Bild der Seite, nur in der Desktop-App */}
+                      {web && <Item icon="image" title={WEB_PAGE_TEXT.pictureHint} disabled={noPicture} onClick={run(savePicture)}>{WEB_PAGE_TEXT.picture}</Item>}
+                      {canFill && (WP.hasApple() ? (['passwort', 'kontakt', 'karte'] as const) : (['kontakt'] as const)).map((k) => <Item key={k} icon={FILL[k].icon} onClick={run(() => fillIn(k))}>{FILL[k].label}</Item>)}
+                      {canFill && WP.hasApple() && <Item icon="key" title={WEB_PAGE_TEXT.passwordsHint} onClick={run(() => void WP.openPasswords().then((ok) => ok || p.notify(WEB_PAGE_TEXT.passwordsFailed)))}>{WEB_PAGE_TEXT.passwords}</Item>}
                       {WP.showsPages() ? (
                         <Item icon="external" onClick={run(() => WP.openInBrowser(seen ?? url))}>{WEB_PAGE_TEXT.browser}</Item>
                       ) : (

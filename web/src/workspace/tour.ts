@@ -130,7 +130,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
         'Aufgaben – alle To-do-Listen, Kanban-Boards und Eisenhower-Matrizen, dazu „Alle Aufgaben“',
         'Personen – Ressourcentabelle: wer wie viel Zeit hat',
         'Layouts – gespeicherte Anordnungen des Desks',
-        'Benannte Portale – deine Themen mit ihren Seiten, dazu Cases, die mehrere davon zusammen aufrufen',
+        'Collections – deine Themen mit ihren Seiten, dazu Cases, die mehrere davon zusammen aufrufen',
         'Library – deine gespeicherten Sources mit Gesamtübersicht und alle Notizen',
         'Feedback – Meldungen, Wünsche und Fragen (eigene Tour)',
         'Entscheidungen – alle Nutzwertanalysen (eigene Tour)',
@@ -275,7 +275,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       target: `${C}.is-sources .srcc, ${C}.is-sources .libnotes`,
       text: 'Oben filtern, Pfeile wandern durch die Liste. Bei Sources schaltet das Pause-Zeichen „nie pausieren“, Haken stellen mehrere auf einmal ein; bei Notizen öffnet Enter die Notiz im Pad.',
     },
-    // Ansicht „Benannte Portale“ (A507: Cases haben mit Layouts nichts zu tun)
+    // Ansicht „Collections“ (A507: Cases haben mit Layouts nichts zu tun)
     {
       id: 'cases',
       title: 'Spaces und Cases',

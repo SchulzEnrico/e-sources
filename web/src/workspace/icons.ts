@@ -26,6 +26,8 @@ export const ICONS = {
   slot: { d: ['M2 2h12v12H2z', 'M8 2v12', 'M2 8h6'] },
   stack: { d: ['M5 5h9v9H5z', 'M2.5 11.5V2.5h9'] },
   portal: { d: ['M2 2.5h12v11H2z', 'M2 5.5h12', 'M4 4h.01', 'M6 4h.01'] },
+  // A523 (F-290 M2): Collection – Fach, aus dem oben die Seiten schauen
+  collection: { d: ['M1.5 9.5h13V14h-13z', 'M3 9.5V6h10v3.5', 'M5 6V2.5h6V6'] },
   tab: { d: ['M1.5 13.5h13', 'M2.5 13.5V6h4.5l1-2.5h4l1 2.5V13.5'] },
   source: { d: [ring(8, 8, 6), 'M2 8h12', 'M8 2c2.2 2.2 2.2 9.8 0 12', 'M8 2c-2.2 2.2-2.2 9.8 0 12'] },
   library: { d: ['M2.5 2.5h3v11h-3z', 'M6.5 2.5h3v11h-3z', 'M10.3 3.4l2.4-.7 2 9.9-2.4.7z'] },
@@ -292,7 +294,7 @@ export const HELP_ICON: Record<string, IconName> = {
   newSlot: 'newSlot', newMenu: 'newSlot', newDesk: 'newDesk', newPortal: 'portal', newTab: 'tab',
   switchDesk: 'switchDesk', collectDesks: 'collect', distributeDesks: 'spread',
   design: 'design', contentWidth: 'ruler', colorRules: 'category', rules: 'rules', colors: 'colors',
-  adjust: 'adjust', focusRule: 'sliders', restore: 'restore', closed: 'closed', layouts: 'layouts', portalSets: 'portal', deviceDesk: 'desk', cases: 'layouts', limits: 'maximize',
+  adjust: 'adjust', focusRule: 'sliders', restore: 'restore', closed: 'closed', layouts: 'layouts', portalSets: 'collection', deviceDesk: 'desk', cases: 'layouts', limits: 'maximize',
   nextTab: 'next', nextPortal: 'next', distribute: 'distribute', swap: 'swap', rename: 'rename', stackDelete: 'remove', ruler: 'ruler', colorPicker: 'pipette', pause: 'pause', zoom: 'zoom', autoReload: 'reload', linkTo: 'send', pagePicture: 'image', sourceMap: 'source', stackEq: 'stack', webSearch: 'search', sendTo: 'send',
   guestMode: 'catLock', passwords: 'key', importBookmarks: 'import', sortHelp: 'sort', exportBookmarks: 'export', profile: 'profile', reload: 'reload', exportDesks: 'send', loadDesks: 'import', syncDesks: 'sync', saveSlot: 'transfer', loadSlot: 'import', padFile: 'transfer',
 };

@@ -1,5 +1,7 @@
 import { panelsOfSet, planOpen, setOf } from './workspace/portalSets';
-import { NAMED_TEXT } from './workspace/terms';
+import * as PP from './workspace/portalPlace';
+import { SlotAsk } from './components/SlotAsk';
+import { NAMED_TEXT, SLOT_ASK_TEXT } from './workspace/terms';
 import { linkTarget } from './workspace/linkTo';
 import { LINK_TO_TEXT } from './workspace/terms';
 import { isSeat, keepsDetails, keepsPasswords, showsPages, signOutPages, whenBarred, whenDetails } from './workspace/webPage';
@@ -1297,13 +1299,76 @@ function DeskApp(props: DeskProps) {
           dispatch({ type: 'addArea', setup, side, near, url });
           dispatch({ type: 'distribute', setup });
           notify(DESK_LAYOUT_TEXT.small(n + 1, rec), 8000);
+          if (!zen) askFresh();
           zen?.done();
         },
       });
     }
     dispatch({ type: 'addArea', setup, side, near, url });
-    offerColors(near ? FIXED_TEXT.slotNew : FIXED_TEXT.slotNewSide(PLAN_TEXT.side[side]));
+    const text = near ? FIXED_TEXT.slotNew : FIXED_TEXT.slotNewSide(PLAN_TEXT.side[side]);
+    if (zen || !askFresh(text)) offerColors(text);
     zen?.done();
+  };
+  /**
+   * A523 (F-290 M3, M4): Das + eines Slots und ein neuer Slot fragen „Neues Portal oder Collection?“. Ohne Collection gibt es nichts zu
+   * wählen, dann bleibt es beim neuen Portal. Beim neuen Slot liegt das leere Portal schon da, eine Collection nimmt seinen Platz ein.
+   */
+  const [slotAsk, setSlotAsk] = useState<{ area: string; panel: string; fresh?: string } | null>(null);
+  const [freshAsk, setFreshAsk] = useState<{ had: Set<string>; text: string } | null>(null);
+  const askFresh = (text = ''): boolean => {
+    if (!ws.portalSets?.length) return false;
+    setFreshAsk({ had: new Set(ws.panels.map((p) => p.id)), text });
+    return true;
+  };
+  useEffect(() => {
+    if (!freshAsk) return;
+    const p = panelsIn(ws.panels, win).find((x) => !freshAsk.had.has(x.id));
+    if (!p) return;
+    const area = areaOf(viewOf(ws, setup), p.id);
+    setFreshAsk(null);
+    if (area) setSlotAsk({ area, panel: p.id, fresh: freshAsk.text });
+  }, [ws.panels, freshAsk]); // eslint-disable-line react-hooks/exhaustive-deps
+  const askAdd = (area: string) => {
+    if (slotAsk?.area === area) return setSlotAsk(null);
+    const slot = viewOf(ws, setup).slots.find((s) => s.id === area);
+    if (!slot || !ws.portalSets?.length || stackFull(ws, setup, area)) return addPanel(area);
+    setSlotAsk({ area, panel: slot.front.id });
+  };
+  /** Das sichtbare + am Slot; steckt es im Überlauf, die Kopfleiste des Portals */
+  const slotAskAt = (): Element | null => {
+    const id = slotAsk?.panel; if (!id) return null;
+    const own = `section[data-panel-id="${id}"]`;
+    const seen = (sel: string) => [...document.querySelectorAll(sel)].find((el) => el.getBoundingClientRect().width > 0);
+    return seen(`${own} .win__stack-add`) ?? seen(`${own} .stack__add`) ?? seen(`${own} .win__bar .ovf__knob`) ?? seen(`${own} .win__bar`) ?? seen(own) ?? null;
+  };
+  const closeSlotAsk = (focus: boolean) => {
+    const at = slotAskAt(); setSlotAsk(null);
+    if (focus) window.setTimeout(() => { const el = at?.matches('button') ? at : at?.querySelector('button'); if (el instanceof HTMLElement) focusQuiet(el); }, 0);
+  };
+  /** A523: Collection in genau diesen Slot. Liegt sie schon woanders, zieht sie um, „Rückgängig“ steht an ihrem neuen Platz. */
+  const placeSetAt = (id: string, t: { win: string; area: string; label?: string }, drop?: string) => {
+    const name = setOf(ws, id)?.name ?? ''; const blank = newId();
+    const lock = planOpen(ws, id, t.win).live.find((p) => stageLockOf(p.id)?.single);
+    if (lock) return notify(STAGE_TEXT.lockedMove);
+    const r = PP.placeSet(ws, setup, id, { win: t.win, area: t.area }, { blank, drop });
+    if (!r) { const front = viewOf(ws, setup).slots.find((s) => s.id === t.area)?.front.id; const text = SLOT_ASK_TEXT.noRoom(name); return front ? setHint({ id: front, text }) : notify(text, 2000); }
+    setOverview(false);
+    toSources();
+    dispatch({ type: 'portalSetAt', setup, id, spot: { win: t.win, area: t.area }, blank, drop });
+    const there = t.win !== win;
+    const text = r.undo ? SLOT_ASK_TEXT.moved(name, there ? windowName(ws, t.win) : '', r.pages) : NAMED_TEXT.opened(name, r.pages, !!planOpen(ws, id, t.win).live.length, r.out);
+    const undo = r.undo;
+    window.setTimeout(() => {
+      const p = panelsOfSet(wsNow.current, id, t.win)[0];
+      const el = p && document.querySelector<HTMLElement>(`section[data-panel-id="${p.id}"] .win__bar`);
+      notify(text, 2000, false, undo ? { label: DESK_DRAG_TEXT.undo, run: () => dispatch({ type: 'deskDropUndo', undo }) } : undefined, el ?? undefined);
+      sayLive(text);
+      const go = p && document.querySelector<HTMLElement>(`section[data-panel-id="${p.id}"] [role="tab"][aria-selected="true"]`);
+      if (go) focusQuiet(go, { preventScroll: true });
+    }, 80);
+    if (!there) return setSetCall(id);
+    if (asGuest()) return switchDesk(t.win);
+    if (!openAppWindow(t.win)) notify(POPUP_BLOCKED);
   };
 
   // F-36: Lesezeichen aus Chrome, Safari, Firefox, Edge (HTML-Datei) übernehmen und die Library so ausgeben.
@@ -5283,7 +5348,7 @@ function DeskApp(props: DeskProps) {
                 areaName: areaLabel(ws, slotOfMeta),
                 onRenameArea: (name) => dispatch({ type: 'renameArea', setup, area: slotOfMeta.id, name }),
                 onRemove: (id) => closePortal(id),
-                onAdd: full ? undefined : () => addPanel(slotOfMeta.id),
+                onAdd: full ? undefined : () => askAdd(slotOfMeta.id),
                 addFx: fx.panel,
                 onRename: (id, name) => dispatch({ type: 'rename', id, name }),
                 onDragStart: onArea ? (e, id) => startStackDrag(e, id, slotOfMeta.id) : undefined,
@@ -5418,7 +5483,7 @@ function DeskApp(props: DeskProps) {
           setLauncher({ open: true, min: false });
           sayLive(APP_TEXT.inLauncher(known?.title ?? hostOf(url)));
         }}
-        onAddHere={() => (slotOfMeta ? addPanel(slotOfMeta.id) : addPanel())}
+        onAddHere={() => (slotOfMeta ? askAdd(slotOfMeta.id) : addPanel())}
         hint={hint?.id === meta.id ? hint.text : undefined}
         onHint={(text) => setHint({ id: meta.id, text })}
         onHintDone={() => setHint(null)}
@@ -7610,6 +7675,30 @@ function DeskApp(props: DeskProps) {
         />
       )}
       {fbCard && <FeedbackCard ws={ws} dispatch={dispatch} id={fbCard} onOpen={setFbCard} onClose={() => setFbCard(null)} />}
+      {slotAsk && (() => {
+        const slot = view.slots.find((s) => s.id === slotAsk.area);
+        if (!slot) return null;
+        const { area, panel, fresh } = slotAsk;
+        return (
+          <SlotAsk
+            key={area}
+            ws={ws}
+            setup={setup}
+            area={area}
+            slotName={slotName(slot)}
+            anchor={slotAskAt}
+            deskName={(w) => windowName(ws, w)}
+            onNew={() => { closeSlotAsk(true); if (fresh === undefined) addPanel(area); else if (fresh) offerColors(fresh, panel); }}
+            onPick={(id) => { setSlotAsk(null); placeSetAt(id, { win, area }, fresh === undefined ? undefined : panel); }}
+            onCreate={(name) => {
+              const id = newId(); setSlotAsk(null);
+              dispatch({ type: 'portalSetNew', setup, id, name, spot: { win, area }, drop: fresh === undefined ? undefined : panel });
+              setSetCall(id); notify(SLOT_ASK_TEXT.made(name), 2000);
+            }}
+            onClose={closeSlotAsk}
+          />
+        );
+      })()}
       {overview && (
         <Overview
           ws={wsShown}
@@ -7624,6 +7713,9 @@ function DeskApp(props: DeskProps) {
           open={windows.open}
           onShow={showPanel}
           onNamedPortal={callPortal}
+          setTargets={(id) => PP.setTargets(ws, setup, id)}
+          whereOf={(id) => { const w = planOpen(ws, id, win).live[0]; return w && (w.win ?? '') !== win ? windowName(ws, w.win ?? '') : null; }}
+          onPlaceSet={(id, t) => placeSetAt(id, t)}
           onCase={pickCaseHere}
           caseCall={caseCall}
           showSources={showSources}

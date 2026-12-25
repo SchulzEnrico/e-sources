@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A522", day: "2026-12-25" };
+export const LIVE_STAND = { chat: "A523", day: "2026-12-25" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -192,7 +192,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-287", "title": "„New“ zeigt, was entsteht (Enrico 23.12", "state": "part", "group": "Fokus und Timer", "chats": 1, "day": "2026-12-23", "base": false},
   {"f": "F-288", "title": "Passwörter speichern (Enrico 24.12", "state": "done", "group": "Fokus und Timer", "chats": 7, "day": "2026-12-24", "base": false},
   {"f": "F-289", "title": "Kontaktdaten und Kreditkarten einsetzen (Enrico 24.12", "state": "part", "group": "Fokus und Timer", "chats": 11, "day": "2026-12-24", "base": false},
-  {"f": "F-290", "title": "Benannte Portale mit zugeordneten Lesezeichen (Enrico 24.12", "state": "done", "group": "Fokus und Timer", "chats": 7, "day": "2026-12-24", "base": false},
+  {"f": "F-290", "title": "Collections (bis A522 „Benannte Portale“) mit zugeordneten Lesezeichen (Enrico 24.12", "state": "done", "group": "Fokus und Timer", "chats": 7, "day": "2026-12-24", "base": false},
   {"f": "F-281", "title": "**Weiterbildungs-Dokumente in den Sources**", "state": "part", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-20", "base": false},
   {"f": "F-269", "title": "Prüfliste als Aufgaben in E-Sources (Enrico 05.12.2026, 18:17/18:19", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-05", "base": false},
   {"f": "F-270", "title": "Sheet wählt, ob es in „Alle Aufgaben“ steht (Vorschlag Claude V286, offen aus V285", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},

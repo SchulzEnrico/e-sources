@@ -19,6 +19,7 @@ import * as DD from './deviceDesks';
 import { readFaced } from './deviceMerge';
 import { deviceKindName, shellDevice } from './deviceNames';
 import * as SS from './portalSets';
+import * as PP from './portalPlace';
 import { type CaseCall, callCase, setCaseSet } from './caseSets';
 import { setCaseMeets, setCaseWhen } from './caseTime';
 import type { CaseWhen } from './types';
@@ -171,6 +172,8 @@ export type Action =
   /** F-128: Area umbenennen; Stapel ohne Namen benennen. */
   | ({ type: 'renameArea'; area: string; name: string } & S)
   // A503 (F-290): benannte Portale
+  | ({ type: 'portalSetAt'; id: string; spot: PP.PlaceSpot; blank?: string; drop?: string } & S)
+  | ({ type: 'portalSetNew'; id: string; name: string; spot: PP.PlaceSpot; drop?: string } & S)
   | ({ type: 'portalSetOpen'; id: string; near?: string; max: number } & S)
   | { type: 'portalSet'; edit: SS.SetEdit }
   | ({ type: 'ensureAreas' } & S)
@@ -748,7 +751,7 @@ export function reducer(ws: Workspace, a: Action): Workspace {
   // V328: gelöschte Prüfpunkte am Stand vermerken – nur bei Bedienung, nie beim Abgleich oder Laden eines Stands
   // F-278 (V333, Bauplan 1): Änderungszeit je Eintrag und Feld, Löschvermerke – nur bei Bedienung
   if (GONE_SKIP.has(a.type)) return kept;
-  const tracked = SS.trackPortals(ws, kept);
+  const tracked = PP.noteSlots(ws, SS.trackPortals(ws, kept));
   const marked = PL.markPruefGone(ws, keepLinks(ws, a.type === 'closeTab' ? SS.forgetClosed(ws, tracked, a.id, a.tab) : tracked)); // A503 (F-290): benannte Portale merken sich ihre Seiten
   return RR.carryRun(marked, stampChanges(ws, marked, Date.now())); // die Spur eines Knopf-/Regel-Laufs hängt am Stand
 }
@@ -1505,6 +1508,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return W.renameArea(ws, a.setup, a.area, a.name);
     case 'portalSetOpen':
       return SS.openSet(ws, a.setup, a.id, a.max, a.near);
+    case 'portalSetAt':
+      return PP.placeSet(ws, a.setup, a.id, a.spot, { blank: a.blank, drop: a.drop })?.ws ?? ws;
+    case 'portalSetNew':
+      return PP.newSetAt(ws, a.setup, a.id, a.name, a.spot, a.drop);
     case 'portalSet':
       return SS.editSet(ws, a.edit);
     case 'ensureAreas':

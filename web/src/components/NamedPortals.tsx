@@ -1,5 +1,5 @@
 /**
- * A503 (F-290, Doc A503): Ansicht „Benannte Portale“ im Cockpit – alle Portale mit eigenem Namen mit ihren Seiten, zuordnen, aufrufen.
+ * A503 (F-290, Doc A503): Ansicht „Collections“ im Cockpit (bis A522 „Benannte Portale“) – alle Portale mit eigenem Namen mit ihren Seiten, zuordnen, aufrufen.
  * Haken und „Alle wählen“ wie in der Library. Tastatur: Tab durch Name, Farbe, Knöpfe und Seiten.
  */
 import { type FormEvent, useMemo, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import { opensOutside } from '../workspace/sourceOpen';
 import * as SS from '../workspace/portalSets';
 import { type CaseCall, casesOfSet, setsOfCase } from '../workspace/caseSets';
 import { CASE_SET_TEXT as ST, CATEGORY_TEXT, NAMED_TEXT as T } from '../workspace/terms';
+import type { MoveTarget } from '../workspace/move';
 import type { PortalSet, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { hostOf, newId } from '../workspace/workspace';
@@ -15,11 +16,12 @@ import { CatPick, togglePicked } from './Bookmarks';
 import { CaseSets, CasesDialog, ColorSelect, Dot, NameRow } from './Cases';
 import { FoldButton, useFold } from './Fold';
 import { Icon } from './Icon';
+import { MovePicker } from './Overview';
 import { SiteIcon, useDisplay } from './SiteIcon';
 
-export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; deskName: (win: string) => string; onOpen: (id: string) => void; /** A504 (S9): Case mit allen seinen Portalen aufrufen */ onCase: (id: string) => void; win: string; call?: () => CaseCall; /** A507: Source Desk zeigen, wenn eine Case-Vorlage hier Portale angelegt hat */ showSources?: () => (() => void) | null; say: (t: string) => void }) {
+export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; deskName: (win: string) => string; onOpen: (id: string) => void; targets?: (id: string) => MoveTarget[]; whereOf?: (id: string) => string | null; onPlace?: (id: string, t: MoveTarget) => void; /** A504 (S9): Case mit allen seinen Portalen aufrufen */ onCase: (id: string) => void; win: string; call?: () => CaseCall; /** A507: Source Desk zeigen, wenn eine Case-Vorlage hier Portale angelegt hat */ showSources?: () => (() => void) | null; say: (t: string) => void }) {
   const { ws } = p; const [dialog, setDialog] = useState(false); const sets = ws.portalSets ?? []; const top = useRef<HTMLDivElement>(null);
-  const [name, setName] = useState(''); const [pick, setPick] = useState<string | null>(null);
+  const [name, setName] = useState(''); const [pick, setPick] = useState<string | null>(null); const [into, setInto] = useState<string | null>(null);
   const [gone, setGone] = useState<{ set: PortalSet; at: number } | null>(null);
   const focus = (sel: string) => window.setTimeout(() => top.current?.querySelector<HTMLElement>(sel)?.focus(), 0);
   const edit = (e: SS.SetEdit) => p.dispatch({ type: 'portalSet', edit: e });
@@ -44,7 +46,7 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
         {ws.scenarios.length > 0 && <ul className="csets__list">{ws.scenarios.map((c) => { const n = setsOfCase(ws, c).length; return (
           <li key={c.id}>
             <h4 className="cases__name"><Dot color={c.color} /> {c.name} <span className="sset__tag">{ws.spheres.find((s) => s.id === c.space)?.name}</span></h4>
-            <CaseSets ws={ws} c={c} dispatch={p.dispatch} say={p.say}>{n > 0 && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, n)} onClick={() => p.onCase(c.id)}><Icon name="portal" className="icon icon--inline" /> {ST.call}</button>}</CaseSets>
+            <CaseSets ws={ws} c={c} dispatch={p.dispatch} say={p.say}>{n > 0 && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, n)} onClick={() => p.onCase(c.id)}><Icon name="collection" className="icon icon--inline" /> {ST.call}</button>}</CaseSets>
           </li>
         ); })}</ul>}
       </section>
@@ -53,6 +55,7 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
       <div className="sset__list">
         {sets.map((s, i) => (
           <SetCard key={s.id} ws={ws} set={s} picking={pick === s.id} deskName={p.deskName} edit={edit} say={p.say} onOpen={() => p.onOpen(s.id)}
+            place={p.targets && p.onPlace && { on: into === s.id, toggle: () => { if (into === s.id) focus(`[data-set="${s.id}"] .sset__into`); setInto(into === s.id ? null : s.id); }, targets: () => p.targets!(s.id), from: p.whereOf?.(s.id) ?? null, here: p.win, pick: (t) => { setInto(null); p.onPlace!(s.id, t); } }}
             onPick={(on) => { setPick(on ? s.id : null); focus(on ? `[data-set="${s.id}"] .sset__find` : `[data-set="${s.id}"] .sset__assign`); }}
             onDelete={() => { setGone({ set: s, at: i }); edit({ k: 'delete', id: s.id }); p.say(T.deleted(s.name)); focus('.sset__gone button'); }} />
         ))}
@@ -61,7 +64,7 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
   );
 }
 
-function SetCard(p: { ws: Workspace; set: PortalSet; picking: boolean; deskName: (win: string) => string; edit: (e: SS.SetEdit) => void; say: (t: string) => void; onOpen: () => void; onPick: (on: boolean) => void; onDelete: () => void }) {
+function SetCard(p: { ws: Workspace; set: PortalSet; picking: boolean; deskName: (win: string) => string; edit: (e: SS.SetEdit) => void; say: (t: string) => void; onOpen: () => void; place?: { on: boolean; toggle: () => void; targets: () => MoveTarget[]; /** offen auf diesem anderen Desk */ from: string | null; here: string; pick: (t: MoveTarget) => void }; onPick: (on: boolean) => void; onDelete: () => void }) {
   const { ws, set: s } = p; const show = useDisplay(); const pages = SS.pagesOf(ws, s); const desks = SS.desksOfSet(ws, s.id); const inCases = casesOfSet(ws, s.id).map((c) => c.name);
   return (
     <section className="cases__space sset__card" data-set={s.id} aria-label={T.card(s.name, pages.length)}>
@@ -71,9 +74,11 @@ function SetCard(p: { ws: Workspace; set: PortalSet; picking: boolean; deskName:
       </NameRow>
       <p className="sset__at">{desks.length ? T.on(desks.map(p.deskName).join(', ')) : T.off} · {T.pages(pages.length)}{inCases.length ? ` · ${ST.inCases(inCases)}` : ''}</p>
       <div className="sset__do">
-        <button type="button" className="sset__go" onClick={p.onOpen}><Icon name="portal" className="icon icon--inline" /> {T.open}</button>
+        <button type="button" className="sset__go" onClick={p.onOpen}><Icon name="collection" className="icon icon--inline" /> {T.open}</button>
+        {p.place && <button type="button" className="sset__into" aria-expanded={p.place.on} title={T.intoHint} onClick={p.place.toggle}>{T.into}</button>}
         <button type="button" className="sset__assign" aria-expanded={p.picking} onClick={() => p.onPick(!p.picking)}>{p.picking ? T.done : T.assign}</button>
       </div>
+      {p.place?.on && <MovePicker title={T.intoTitle(s.name)} note={p.place.from ? T.reloads(p.place.from) : undefined} whole={false} targets={p.place.targets()} here={p.place.here} winName={p.deskName} onPick={p.place.pick} onCancel={p.place.toggle} />}
       {p.picking && <Picker ws={ws} set={s} edit={p.edit} />}
       {pages.length > 0 && (
         <ul className="srcc__list" aria-label={T.pagesOf(s.name)}>

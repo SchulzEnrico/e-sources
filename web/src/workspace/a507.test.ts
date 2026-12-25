@@ -67,15 +67,15 @@ describe('A507: ein Case fasst kein Layout an', () => {
   });
   it('Case ohne Portale: gewählt, sonst passiert nichts; die Meldung sagt es', () => {
     const w = run(base(), { type: 'spaceAdd', id: 'sp', name: 'P' }, { type: 'caseAdd', id: 'c', space: 'sp', name: 'Leer' }); const r = callCase(w, '', 'c', call);
-    expect(r).toMatchObject({ sets: [], pages: 0 }); expect(r.ws.panels).toBe(w.panels); expect(r.ws.activeCase).toEqual({ '': 'c' }); expect(ST.empty('Leer')).toBe('Case „Leer“ hat noch kein benanntes Portal');
+    expect(r).toMatchObject({ sets: [], pages: 0 }); expect(r.ws.panels).toBe(w.panels); expect(r.ws.activeCase).toEqual({ '': 'c' }); expect(ST.empty('Leer')).toBe('Case „Leer“ hat noch keine Collection');
   });
-  it('Cockpit „Layouts“ kennt keine Cases, der Tour-Schritt steht bei „Benannte Portale“', () => {
+  it('Cockpit „Layouts“ kennt keine Cases, der Tour-Schritt steht bei „Collections“', () => {
     expect(desk).not.toMatch(/CasePicker|LayoutCases|CasesDialog|casesOfLayout|from '..\/workspace\/cases'/);
     expect(TOURS.cockpit.find((s) => s.id === 'cases')?.target).toContain('.is-named'); expect(TOURS.cockpit.find((s) => s.id === 'layoutActions')?.text).not.toContain('Case');
     const en = (EN as unknown as { CASE_TEXT: typeof CASE_TEXT }).CASE_TEXT;
     for (const t of [CASE_TEXT.caseTerm, en.caseTerm]) expect(t).not.toMatch(/layout/i);
   });
-  it('der Dialog im Cockpit „Benannte Portale“ wechselt zum Source Desk (Fehler aus A506)', () => {
+  it('der Dialog im Cockpit „Collections“ wechselt zum Source Desk (Fehler aus A506)', () => {
     expect(named).toContain('call={p.call} showSources={p.showSources}'); expect(over).toContain('call={p.caseCall} showSources={p.showSources}'); expect(app).toMatch(/caseCall=\{caseCall\}\s+showSources=\{showSources\}/);
   });
 });

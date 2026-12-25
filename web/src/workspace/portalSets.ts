@@ -133,7 +133,7 @@ export function planOpen(ws: Workspace, id: string, win: string): { live: PanelM
   return { live, missing: want.filter((u) => !open.has(sameUrlKey(u))), out: all.length - want.length };
 }
 /** Seiten als Tabs in ein Portal, soweit Platz ist; der gezeigte Tab bleibt vorn. Zurück kommt der Rest */
-function fill(ws: Workspace, id: string, urls: string[]): { ws: Workspace; rest: string[] } {
+export function fill(ws: Workspace, id: string, urls: string[]): { ws: Workspace; rest: string[] } {
   let next = ws; const rest = [...urls]; const start = ws.panels.find((p) => p.id === id)!.activeTab;
   while (rest.length) {
     const p = next.panels.find((x) => x.id === id)!; const t = p.tabs[0]!; const lone = p.tabs.length === 1 && !t.url && !t.note && !t.view && !t.project && !t.doc && !t.folder && !t.inspect;
@@ -142,8 +142,14 @@ function fill(ws: Workspace, id: string, urls: string[]): { ws: Workspace; rest:
   }
   return { ws: selectTab(next, id, start), rest };
 }
+/** A523 (M7): Slot, in dem die Collection auf diesem Desk zuletzt lag; undefined = weg oder voll, dann wählt E-Sources den Platz */
+export function lastSlot(ws: Workspace, setup: ScreenSetup, id: string): string | undefined {
+  const at = ws.setSlots?.[setup.win ?? '']?.[id]; if (!at) return undefined;
+  const slot = viewOf(ws, setup).slots.find((s) => s.id === at);
+  return slot && slot.panels.length < STACK_MAX ? at : undefined;
+}
 /**
- * Portal mit allen Seiten öffnen (S3). `max` = empfohlene Zahl Slots; ist sie erreicht, kommt es als Stapel auf den Slot `near`.
+ * Portal mit allen Seiten öffnen (S3). A523: zuerst dort, wo es auf diesem Desk zuletzt lag (M7, gilt auch für Cases, M8). `max` = empfohlene Zahl Slots; ist sie erreicht, kommt es als Stapel auf den Slot `near`.
  * Mehr als neun Seiten: Der Rest kommt in ein zweites Portal im selben Stapel.
  */
 export function openSet(ws: Workspace, setup: ScreenSetup, id: string, max: number, near?: string): Workspace {
@@ -154,7 +160,8 @@ export function openSet(ws: Workspace, setup: ScreenSetup, id: string, max: numb
   for (const p of plan.live) { if (!rest.length) break; const r = fill(next, p.id, rest); next = r.ws; rest = r.rest; }
   while (count === 0 || (rest.length && count < STACK_MAX)) {
     const had = new Set(next.panels.map((p) => p.id)); const v = viewOf(next, at); const own = last ? areaOf(v, last) ?? undefined : undefined;
-    const made = !last && canAddArea(next, at) && v.slots.length < max ? addArea(next, at, 'right') : addPanel(next, at, own ?? near ?? v.slots[0]?.id);
+    const mem = last ? undefined : lastSlot(next, at, id);
+    const made = mem ? addPanel(next, at, mem) : !last && canAddArea(next, at) && v.slots.length < max ? addArea(next, at, 'right') : addPanel(next, at, own ?? near ?? v.slots[0]?.id);
     const fresh = made.panels.find((p) => !had.has(p.id)); if (!fresh) break;
     count++; last = fresh.id; const name = count > 1 ? `${s.name} ${count}` : s.name;
     const r = fill({ ...made, panels: made.panels.map((p) => (p.id === fresh.id ? { ...p, name, set: s.id, ...(s.tint ? { tint: s.tint } : {}), ...(s.linkTo ? { linkTo: s.linkTo } : {}) } : p)) }, fresh.id, rest); next = r.ws; rest = r.rest;

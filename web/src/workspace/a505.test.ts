@@ -27,7 +27,7 @@ describe('A505 speichern', () => {
   it('nur benannte Portale, kein Layout: Name, Farbe und Adressen, keine Verweise auf eigene Lesezeichen (FS9)', () => {
     const t = vorlage(mit()); expect(CT.hasContent(t)).toBe(true); expect(t.layouts).toEqual([]);
     expect(t.sets).toEqual([{ name: 'Jobsuche', urls: ['https://seite0.example/', 'https://seite1.example/'], tint: { frame: FARBE, accent: FARBE } }, { name: 'Unterlagen', urls: ['https://seite2.example/'] }]);
-    expect(CT.previewOf(t)).toMatchObject({ sets: [{ name: 'Jobsuche' }, { name: 'Unterlagen' }] }); expect(TT.saved('X', 2)).toBe('Vorlage „X“ gespeichert – 2 benannte Portale.'); expect(TT.saved('X', 1)).toContain('1 benanntes Portal.');
+    expect(CT.previewOf(t)).toMatchObject({ sets: [{ name: 'Jobsuche' }, { name: 'Unterlagen' }] }); expect(TT.saved('X', 2)).toBe('Vorlage „X“ gespeichert – 2 Collections.'); expect(TT.saved('X', 1)).toContain('1 Collection.');
   });
   it('Case ohne alles bleibt leer', () => { const w = run(base(), { type: 'spaceAdd', id: 'sp', name: 'P' }, { type: 'caseAdd', id: 'c', space: 'sp', name: 'Leer' }); expect(CT.hasContent(vorlage(w))).toBe(false); });
   it('übersteht Speichern und Laden, Fremdes fällt heraus', () => {

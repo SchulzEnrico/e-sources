@@ -137,6 +137,10 @@ export interface OverviewProps {
   onFeedbackTour?: (auto: boolean) => void;
   /** A503 (F-290): benanntes Portal mit allen Seiten aufrufen. */
   onNamedPortal?: (id: string) => void;
+  /** A523 (F-290 M5/M6): Collection in einen gewählten Slot; `whereOf` = Desk, von dem sie umziehen würde */
+  setTargets?: (id: string) => MoveTarget[];
+  whereOf?: (id: string) => string | null;
+  onPlaceSet?: (id: string, t: MoveTarget) => void;
   /** A504 (F-290 S9): Case mit seinen benannten Portalen aufrufen. */
   onCase?: (id: string) => void;
   /** A505/A506: Angaben zum Aufrufen und der Wechsel zum Source Desk, für Case-Vorlagen im Dialog „Spaces und Cases“ */
@@ -197,7 +201,7 @@ export function targetText(t: MoveTarget, winName: string): string {
  * F-28: Zielauswahl im Fokus-Radar – Liste aller Ziele, nach Fenstern gruppiert. Tastatur:
  * ↑/↓/Pos1/Ende wählen, Enter legt ab, Esc bricht ab (Fokus zurück auf die Zeile).
  */
-function MovePicker(props: { title: string; whole: boolean; onWhole?: (whole: boolean) => void; targets: MoveTarget[]; swaps?: { area: string; label: string }[]; onSwap?: (area: string) => void; here: string; winName: (w: string) => string; onPick: (t: MoveTarget) => void; onNewWindow: () => void; onCancel: () => void }) {
+export function MovePicker(props: { title: string; /** A523: Hinweis unter dem Titel */ note?: string; whole: boolean; onWhole?: (whole: boolean) => void; targets: MoveTarget[]; swaps?: { area: string; label: string }[]; onSwap?: (area: string) => void; here: string; winName: (w: string) => string; onPick: (t: MoveTarget) => void; onNewWindow?: () => void; onCancel: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const usable = props.targets.filter((t) => !t.disabled);
   useEffect(() => {
@@ -243,6 +247,7 @@ function MovePicker(props: { title: string; whole: boolean; onWhole?: (whole: bo
           />
         )}
       </div>
+      {props.note && <p className="help__text">{props.note}</p>}
       {usable.length === 0 && !props.swaps?.length && <p className="overview__empty">{RADAR_TEXT.pickNone}</p>}
       {wins.map((w) => {
         const items = props.targets.filter((t) => t.win === w);
@@ -278,13 +283,15 @@ function MovePicker(props: { title: string; whole: boolean; onWhole?: (whole: bo
           ))}
         </ul>
       )}
-      <ul className="overview__pick-list" aria-label={RADAR_TEXT.newDesk}>
-        <li>
-          <button type="button" className="overview__target" onClick={props.onNewWindow}>
-            ⧉ {RADAR_TEXT.newDesk}
-          </button>
-        </li>
-      </ul>
+      {props.onNewWindow && (
+        <ul className="overview__pick-list" aria-label={RADAR_TEXT.newDesk}>
+          <li>
+            <button type="button" className="overview__target" onClick={props.onNewWindow}>
+              ⧉ {RADAR_TEXT.newDesk}
+            </button>
+          </li>
+        </ul>
+      )}
     </div>
   );
 }
@@ -1100,7 +1107,7 @@ export function Overview(p: OverviewProps) {
               options={modes.map((m) => ({
                 id: m,
                 name: m === 'named' ? NAMED_TEXT.mode : m === 'decisions' ? DECISION_TEXT.mode : m === 'feedback' ? FEEDBACK_COCKPIT_TEXT.mode : m === 'layouts' ? DESK_LAYOUT_TEXT.modeLayouts : m === 'sources' ? DESK_LAYOUT_TEXT.modeSources : m === 'notes' ? NOTES_COCKPIT_TEXT.mode : m === 'tasks' ? TASKS_TEXT.mode : m === 'persons' ? PERSONS_TEXT.mode : DESK_LAYOUT_TEXT.modePortals,
-                icon: m === 'named' ? 'portal' : m === 'decisions' ? 'sliders' : m === 'feedback' ? 'feedback' : m === 'layouts' ? 'layouts' : m === 'sources' ? 'source' : m === 'notes' ? 'notesTasks' : m === 'tasks' ? 'todo' : m === 'persons' ? 'catPeople' : 'radar',
+                icon: m === 'named' ? 'collection' : m === 'decisions' ? 'sliders' : m === 'feedback' ? 'feedback' : m === 'layouts' ? 'layouts' : m === 'sources' ? 'source' : m === 'notes' ? 'notesTasks' : m === 'tasks' ? 'todo' : m === 'persons' ? 'catPeople' : 'radar',
               }))}
             />
           )}
@@ -1268,7 +1275,7 @@ export function Overview(p: OverviewProps) {
             );
           })()}
         {namedOn && p.dispatch && p.onNamedPortal ? (
-          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} onCase={(id) => p.onCase?.(id)} win={p.win} call={p.caseCall} showSources={p.showSources} say={setSaid} />
+          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} targets={p.setTargets} whereOf={p.whereOf} onPlace={p.onPlaceSet} onCase={(id) => p.onCase?.(id)} win={p.win} call={p.caseCall} showSources={p.showSources} say={setSaid} />
         ) : decisions && p.dispatch ? (
           <Decisions ws={p.ws} dispatch={p.dispatch} say={setSaid} open={p.openDecision} />
         ) : feedback && p.dispatch ? (

@@ -15259,3 +15259,21 @@ form .mydet__f > :is(input, select) { width: 100%; min-width: 0; min-height: 36p
 .srcc__groups { grid-auto-flow: dense; align-items: start; }
 .srcc__group.is-wide { grid-column: 1 / -1; } .srcc__group.is-wide .srcc__list { columns: 260px; column-gap: 16px; } .srcc__group.is-wide .srcc__row { break-inside: avoid; }
 .fold { margin-top: 4px; min-height: 28px; font-size: 12px; }
+
+/* A523 (F-290 M3, M4): Auswahl am + eines Slots – Rahmen und X wie `.devpop` */
+.slotask { z-index: 1250; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 16px); }
+.slotask h3 { overflow-wrap: anywhere; }
+.slotask .slotask__item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 10px; border-radius: 8px; text-align: left; white-space: normal; flex: none; }
+.slotask .slotask__item .icon { flex: none; }
+.slotask .slotask__item:focus { outline: 2px solid rgb(var(--accent-rgb)); outline-offset: 1px; }
+.slotask__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.slotask__note { flex: 0 1 auto; max-width: 55%; font-size: 12px; font-weight: 400; text-align: right; color: var(--muted); -webkit-text-fill-color: currentColor; }
+.slotask__cap { margin: 8px 2px 2px; font-size: 12px; color: var(--muted); -webkit-text-fill-color: currentColor; }
+.slotask__list { display: flex; flex-direction: column; gap: 4px; min-height: 40px; margin: 0 -3px; padding: 3px; list-style: none; overflow-y: auto; }
+.slotask .slotask__make { margin-top: 6px; }
+.slotask form { flex-wrap: wrap; }
+.slotask__taken { flex-basis: 100%; font-size: 12px; }
+@media (hover: none), (pointer: coarse) { .slotask .slotask__item, .slotask__find { min-height: 44px; } }
+.devpop__x { display: inline-flex; align-items: center; justify-content: center; }
+.devpop .slotask__find { min-height: 34px; margin-bottom: 2px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+@media (hover: none), (pointer: coarse) { .devpop .slotask__find { min-height: 44px; } }

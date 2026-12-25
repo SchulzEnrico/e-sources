@@ -28,6 +28,7 @@ import { ENGINE_DEFAULT, isEngine } from './websearch';
 import { parseProfile } from './profile';
 import { parseDevView } from './dev';
 import { face, packedPanelIds, parseDevices } from './deviceDesks';
+import { parseSetSlots } from './portalPlace';
 import { parsePortalSets, tidySeen } from './portalSets';
 import { parseActiveCase, parseCases, parseLayoutCases, parseSpaces } from './cases';
 import { carrySpaces, parseAfterWork, parseDeskSpaces, parseWorkPlan, spaceField } from './afterWork';
@@ -386,6 +387,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   // F-27: Panels in unbekannten Fenstern kommen ins Hauptfenster.
   const windows = namedList(data.windows);
   const winIds = new Set(windows.map((w) => w.id));
+  const setSlots = parseSetSlots(data.setSlots, winIds, portalSets);
   for (const p of panels as PanelMeta[]) if (p.win && !winIds.has(p.win)) delete p.win;
   // F-28: Einstellung je Fenster; nur bekannte Fenster und gültige Schlüssel des Fensters.
   const winSetup: Record<string, string> = {};
@@ -523,6 +525,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     look: parseLook(data.look),
     windows,
     winSetup,
+    ...(setSlots ? { setSlots } : {}),
     deskLooks: parseDeskLooks(data.deskLooks, winIds),
     ...(deskLayouts ? { deskLayouts } : {}),
     ...(isNum(data.pause) && (PAUSE_CHOICES as readonly number[]).includes(data.pause as number) ? { pause: data.pause as number } : {}),
@@ -696,7 +699,8 @@ export function storeImported(ws: Workspace): void {
 /** V187 (Z22): dazu die Stechuhr – jedes Gerät stempelt für sich, bis Konten kommen (F-81). */
 /** V209 (F-64 G8): dazu die hervorgehobene Portal-Gruppe je Desk. */
 /** V264 (F-116 FS7): dazu die Stellung „Arbeit · Feierabend“ von Hand. */
-export const DEVICE_FIELDS = ['winSetup', 'padDesks', 'clock', 'groupOn', 'afterWork'] as const;
+/** A523 (F-290 M7): dazu der Slot, in dem eine Collection zuletzt lag. */
+export const DEVICE_FIELDS = ['winSetup', 'setSlots', 'padDesks', 'clock', 'groupOn', 'afterWork'] as const;
 
 /** Stand ohne geräteeigene Felder (für Vergleiche beim Abgleich). */
 export function sharedPart(ws: Workspace): string {

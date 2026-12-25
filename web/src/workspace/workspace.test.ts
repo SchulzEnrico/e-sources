@@ -7230,7 +7230,7 @@ describe('F-217 Touren im Browser geprüft (V200)', () => {
   it('„Was das Cockpit zeigt“ nennt alle neun Ansichten', () => {
     const modes = Tour.TOURS.cockpit.find((s) => s.id === 'modes')!;
     expect(modes.list?.length).toBe(9);
-    for (const n of ['Portale', 'Benannte Portale', 'Notizen', 'Aufgaben', 'Personen', 'Layouts', 'Library', 'Feedback', 'Entscheidungen']) expect(modes.list!.some((l) => l.startsWith(n))).toBe(true);
+    for (const n of ['Portale', 'Collections', 'Notizen', 'Aufgaben', 'Personen', 'Layouts', 'Library', 'Feedback', 'Entscheidungen']) expect(modes.list!.some((l) => l.startsWith(n))).toBe(true);
   });
 });
 

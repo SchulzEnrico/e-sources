@@ -15,7 +15,7 @@ import type { DeskSet, DeviceInfo, SyncStamps, Workspace } from './types';
 import { defaultWorkspace } from './workspace';
 
 type Rec = Record<string, unknown>;
-export const DESK_FIELDS = ['panels', 'layouts', 'preferred', 'lines', 'windows', 'areaNames', 'nextNumber', 'nextArea', 'deskGroups', 'groupOn', 'deskProjects', 'pads', 'padDesks', 'deskNotes', 'deskLayouts', 'deskLooks', 'deskSpaces', 'layoutCases', 'activeCase', 'winSetup', 'closed'] as const satisfies readonly (keyof Workspace)[];
+export const DESK_FIELDS = ['panels', 'layouts', 'preferred', 'lines', 'windows', 'areaNames', 'nextNumber', 'nextArea', 'deskGroups', 'groupOn', 'deskProjects', 'pads', 'padDesks', 'deskNotes', 'deskLayouts', 'deskLooks', 'deskSpaces', 'layoutCases', 'activeCase', 'winSetup', 'closed', 'setSlots'] as const satisfies readonly (keyof Workspace)[];
 /** Zeiten und Löschvermerke, die mit den Desks wandern */
 export const DESK_TIMES = ['desks', 'deskArr', 'deskOf', 'deskLayouts', 'noteLayouts', 'taskLayouts', 'deskLooks', 'deskSpaces', 'layoutCases'] as const;
 /** Desk-Teile, die trotzdem allen Geräten gemeinsam gehören */

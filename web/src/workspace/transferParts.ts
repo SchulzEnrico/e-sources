@@ -20,7 +20,7 @@ export const PART_OF: Record<keyof Workspace, PartId | 'device'> = {
   formTemplates: 'projects', layoutTemplates: 'projects',
   rulesOff: 'settings', rulesOn: 'settings', timerRules: 'settings', ruleSet: 'settings', look: 'settings', focus: 'settings', profile: 'settings',
   pause: 'settings', pauseShown: 'settings', engine: 'settings', feedback: 'settings', topics: 'settings', feedbackPrefs: 'settings', wheels: 'settings',
-  winSetup: 'device', padDesks: 'device', clock: 'device', devLimit: 'settings',
+  winSetup: 'device', setSlots: 'device', padDesks: 'device', clock: 'device', devLimit: 'settings',
   // V209 (F-64): Gruppen reisen mit den Desks, die Wahl bleibt am Gerät
   deskGroups: 'desks', groupOn: 'device', groupMode: 'settings',
   deskSpaces: 'desks', workPlan: 'settings', afterWork: 'device', caseTemplates: 'desks', pruef: 'notes', sync: 'notes',

@@ -366,6 +366,8 @@ export interface Workspace {
    * layoutKey). Damit lassen sich die Areas eines anderen Fensters als Ziel anbieten.
    */
   winSetup: Record<string, string>;
+  /** A523 (F-290, M7): je Desk der Slot, in dem eine Collection zuletzt lag (Desk-Id → Collection → Slot); geräteeigen (DEVICE_FIELDS). */
+  setSlots?: Record<string, Record<string, string>>;
   /** F-24: zuletzt geschlossene Portale und Tabs, neueste zuerst, je Desk höchstens CLOSED_MAX. */
   closed?: Closed[];
   /** F-29 Rest: eigene Grenzen der Fokusanzeige; fehlt = Voreinstellung FOCUS_RULE. */

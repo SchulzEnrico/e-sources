@@ -50,6 +50,20 @@ export function addTravel(acc: number, delta: number, notch = NOTCH_PX): { steps
   return { steps, acc: steps === 0 ? a : left };
 }
 
+/**
+ * A528 (Enrico 25.12. 20:15 „ich will einmal nach unten scrollen“): Kommt der Scroll-Schritt von einem Mausrad mit Rasten?
+ * Dann ist ein Ruck genau eine Raste. Vorher scrollte der Browser 80 bis 120 px weit, das waren drei bis fünf Ansichten auf
+ * einmal. Rasten melden 120 je Ruck (`wheelDelta`) oder zählen in Zeilen. Trackpad, Magic Mouse und die Maus am Mac melden
+ * kleine Wege (dort ist `wheelDelta` immer das Dreifache) und laufen wie bisher mit Schwung und Einrasten.
+ */
+export function notchOf(e: { deltaY: number; deltaMode: number; wheelDeltaY?: number }): -1 | 0 | 1 {
+  if (!e.deltaY) return 0;
+  const w = Math.abs(e.wheelDeltaY ?? 0);
+  const d = Math.abs(e.deltaY);
+  const notch = e.deltaMode === 1 || (d >= 40 && w >= 120 && w % 120 === 0 && Math.abs(w - 3 * d) > 1);
+  return notch ? (e.deltaY > 0 ? 1 : -1) : 0;
+}
+
 /** Position um `steps` weiterdrehen – U3: Anschlag (wrap = false) oder ringsum. */
 export function turn(pos: number, steps: number, count: number, wrap = false): number {
   if (count <= 0) return 0;

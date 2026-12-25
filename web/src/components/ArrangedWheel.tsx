@@ -20,10 +20,12 @@ import { useNoticeTimer } from './useNoticeTimer';
 type Props = Parameters<typeof ModeWheel>[0] & {
   /** Name des Rads im Arbeitsstand, z. B. „cockpit“, „projectView“, „library“ */
   wheel: string;
+  /** A528: Eintrag, der immer direkt hinter einem anderen steht (Cockpit: Library nach Portale) */
+  follow?: Wo.Follow;
 };
 
 export function ArrangedWheel(props: Props) {
-  const { wheel, options, value, onChange, ...rest } = props;
+  const { wheel, options, value, onChange, follow, ...rest } = props;
   const [prefs, setPrefs] = useWheelPrefs(wheel);
   // R1: Nutzung beim Öffnen lesen – solange das Rad offen ist, ordnet sie nichts um
   const [counts] = useState(() => {
@@ -33,7 +35,7 @@ export function ArrangedWheel(props: Props) {
   });
   const ids = options.map((o) => o.id);
   const key = ids.join('|');
-  const shownIds = useMemo(() => Wo.arrange(ids, prefs, counts, value), [key, prefs, value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownIds = useMemo(() => Wo.arrange(ids, prefs, counts, value, follow), [key, prefs, value]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = new Map(options.map((o) => [o.id, o]));
   const shown: WheelOption[] = shownIds.map((id) => {
     const o = byId.get(id)!;
@@ -62,17 +64,17 @@ export function ArrangedWheel(props: Props) {
     const before = prefs;
     setPrefs(next);
     say(text, { p: before });
-    const after = Wo.arrange(ids, next, counts, value);
+    const after = Wo.arrange(ids, next, counts, value, follow);
     if (after.join('|') !== shownIds.join('|')) setLive(T.order(after.map(nameOf)));
   };
   const undo = () => {
     if (!msg?.undo) return;
     setPrefs(msg.undo.p);
     say(T.undone);
-    setLive(T.order(Wo.arrange(ids, msg.undo.p, counts, value).map(nameOf)));
+    setLive(T.order(Wo.arrange(ids, msg.undo.p, counts, value, follow).map(nameOf)));
   };
   const step = (dir: -1 | 1) => {
-    const next = Wo.move(prefs, shownIds, cur, dir);
+    const next = Wo.move(prefs, shownIds, cur, dir, follow);
     if (!next) return say(T.edge(nameOf(cur), dir < 0));
     change(next, T.moved(nameOf(cur), next.pinned!.indexOf(cur) + 1));
   };

@@ -296,6 +296,9 @@ export function MovePicker(props: { title: string; /** A523: Hinweis unter dem T
   );
 }
 
+/** A528 (Enrico 25.12. 20:14): Library steht im Cockpit-Rad immer direkt nach „Portale“ */
+const LIB_AFTER = { id: 'sources', after: 'portals' };
+
 /**
  * F-28 Fokus-Radar, F-152 als Lagekarte: links je Fenster eine Miniatur seines Bildschirms mit den
  * Areas an ihrer Stelle (Name, vorderes Panel, Ampel-Leiste je Panel), rechts die Panels der
@@ -336,7 +339,7 @@ export function Overview(p: OverviewProps) {
   const [namedOn, setNamedOn] = useState(false);
   type Mode = 'named' | 'portals' | 'notes' | 'tasks' | 'persons' | 'layouts' | 'sources' | 'feedback' | 'decisions';
   const mode: Mode = namedOn ? 'named' : decisions ? 'decisions' : feedback ? 'feedback' : layouts ? 'layouts' : sources ? 'sources' : persons ? 'persons' : tasks ? 'tasks' : notes ? 'notes' : 'portals';
-  const modes: Mode[] = ['portals', ...(canNotes ? (['notes'] as Mode[]) : []), ...(p.tasks ? (['tasks'] as Mode[]) : []), ...(canNotes ? (['persons'] as Mode[]) : []), ...(p.layoutOps ? (['layouts'] as Mode[]) : []), ...(p.dispatch && p.onNamedPortal ? (['named'] as Mode[]) : []), 'sources', ...(p.dispatch ? (['feedback', 'decisions'] as Mode[]) : [])];
+  const modes: Mode[] = ['portals', 'sources', ...(canNotes ? (['notes'] as Mode[]) : []), ...(p.tasks ? (['tasks'] as Mode[]) : []), ...(canNotes ? (['persons'] as Mode[]) : []), ...(p.layoutOps ? (['layouts'] as Mode[]) : []), ...(p.dispatch && p.onNamedPortal ? (['named'] as Mode[]) : []), ...(p.dispatch ? (['feedback', 'decisions'] as Mode[]) : [])];
   const setMode = (m: Mode) => {
     setLayouts(m === 'layouts');
     setSources(m === 'sources');
@@ -1100,6 +1103,7 @@ export function Overview(p: OverviewProps) {
             /* F-220 (V116): ordnet sich nach Nutzung, ⋮ bzw. Rechtsklick: anheften, belegen */
             <ArrangedWheel
               wheel="cockpit"
+              follow={LIB_AFTER}
               className="overview__mode"
               label={DESK_LAYOUT_TEXT.modeGroup}
               value={mode}

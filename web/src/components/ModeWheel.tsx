@@ -13,7 +13,7 @@
  */
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { IconName } from '../workspace/icons';
-import { BACK_MS, COMMIT_MS, DRAG_PX, ROLL_IDLE_MS, cameToView, clickTurn, keyTurn, outsideMay, turnFrom, valueText, wrapsFor } from '../workspace/modeWheel';
+import { BACK_MS, COMMIT_MS, DRAG_PX, ROLL_IDLE_MS, cameToView, clickTurn, keyTurn, notchOf, outsideMay, turnFrom, valueText, wrapsFor } from '../workspace/modeWheel';
 import { WHEEL_TEXT } from '../workspace/terms';
 import { Icon } from './Icon';
 
@@ -275,6 +275,23 @@ export function ModeWheel(props: {
     if (wrap && (e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ')) return roll(from + (back ? -1 : 1));
     rollTo(n, back ? -1 : 1, from);
   };
+  // A528: Mausrad mit Rasten – ein Ruck, ein Schritt (Trackpad und Mac-Maus scrollen das Band wie bisher)
+  const notch = useRef<(e: WheelEvent) => void>(() => {});
+  notch.current = (e) => {
+    const dir = e.ctrlKey || props.disabled ? 0 : notchOf(e as WheelEvent & { wheelDeltaY?: number });
+    if (!dir) return;
+    e.preventDefault();
+    const from = aim.current ?? at;
+    if (wrap) return roll(from + dir);
+    const c = optIndex(from);
+    rollTo(c < 0 ? turnFrom(-1, dir, count, false, after) : Math.max(0, Math.min(count - 1, c + dir)), dir, from);
+  };
+  useEffect(() => {
+    const e = el.current;
+    const on = (x: WheelEvent) => notch.current(x);
+    e?.addEventListener('wheel', on, { passive: false });
+    return () => e?.removeEventListener('wheel', on);
+  }, []);
   // Ziehen mit der Maus wie Wischen (Touch scrollt das Band von selbst)
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !box.current) return;

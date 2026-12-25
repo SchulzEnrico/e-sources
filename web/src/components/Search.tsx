@@ -44,6 +44,8 @@ import { type SearchChip, type SearchKind, SEARCH_CHIPS, byChip, chipCounts, chi
 import { isTaskSheet } from '../workspace/taskDesk';
 import { type Calc, calcOf } from '../workspace/calc';
 import { unitsOf } from '../workspace/units';
+import { datesOf } from '../workspace/dates';
+import { isoDay } from '../workspace/kanbanViews';
 import { uiLang } from '../workspace/lang';
 
 interface Props {
@@ -188,7 +190,7 @@ export function Search(props: Props) {
   const counts = useMemo(() => chipCounts(ranked.map((r) => ({ kind: r.sk }))), [ranked]);
   const shownHits = useMemo(() => byChip(ranked.map((r) => ({ ...r, kind: r.sk })), chip), [ranked, chip]);
   // A525 (F-111): „12,5*4“ rechnet; ohne „=“ gehen eigene Inhalte vor (z. B. eine Notiz „1/2“), Hilfe und Fragen nicht
-  const calc = useMemo(() => calcOf(query, uiLang()) ?? unitsOf(query, uiLang()), [query]);
+  const calc = useMemo(() => datesOf(query, uiLang(), isoDay()) ?? calcOf(query, uiLang()) ?? unitsOf(query, uiLang()), [query]);
   const calcLead = !!calc && (calc.forced || shownHits.every((r) => r.item.kind === 'help' || r.item.kind === 'question'));
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('');
   useEffect(() => setCopied(''), [query]);

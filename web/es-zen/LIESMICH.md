@@ -693,3 +693,7 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **576 (Prüfen, Ziehen):** Playwright meldet beim Betreten eines Ziels nur `dragenter`. Vor dem Bild noch einmal um zwei Pixel bewegen, sonst fehlt die Hervorhebung. Ziele außerhalb des sichtbaren Bereichs nehmen nichts an, vorher filtern oder scrollen.
 - **577 (Prüfen):** `npm run build` baut nicht, wenn eine Testdatei einen Typfehler hat. Danach läuft die Browserprüfung still mit dem alten `dist`. Immer auf „built in“ achten.
 - **578 (Texte):** Kürzel wie „Enter am Haken“ versteht niemand. Tasten in Hinweisen als Weg beschreiben: „mit Tab auf das Häkchen der Zeile, dann Enter“.
+- **579 (Kopfleiste):** Jeder neue Knopf in der Kopfleiste macht sie breiter. Danach `scripts/kopfleiste_schmal_pruefen.py` laufen lassen, auch mit einem Projekt am Desk. Rechte Spalte und Desk-Name geben nicht nach, die Mitte läuft sonst über beide.
+- **580 (Räder):** Räder ordnen sich nach Nutzung. „X soll direkt nach Y stehen“ heißt deshalb `follow` in `wheelOrder.ts`, die Werk-Reihenfolge allein ändert bei Enrico nichts.
+- **581 (Prüfen am Mac):** Vor dem Neuladen nachsehen, ob die neue Fassung schon läuft: Enrico lädt oft selbst neu und arbeitet dann gleich darin. In dem Fall nur mitlesen.
+- **582 (Räder, Mausrad):** Räder immer auch mit `mouse.wheel(0, 100)` prüfen, nicht nur mit Pfeiltasten. Der Browser scrollt je Ruck 80 bis 120 px, ohne `notchOf` sind das mehrere Schritte. Am Mac meldet auch die Maus kleine Wege (`wheelDelta` = 3 × `deltaY`).

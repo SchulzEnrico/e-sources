@@ -3235,8 +3235,9 @@ button.is-off:hover,
 
 /* F-166: Schmal reicht eine Zeile nicht – Desk und Fokusanzeige oben, die Bedienung darunter über die volle Breite
    (vorher verdeckte das Zahnrad die Fokusanzeige: mit einem Desk unter 370 px, mit zwei Desks bis ca. 500 px).
-   Gemessen mit ?test=voll, darum 520 px mit Reserve */
-@media (max-width: 520px) {
+   Gemessen mit ?test=voll, darum 520 px mit Reserve. A528: bis 780 px (iPad im geteilten Bildschirm, schmales Fenster),
+   seit Projekt-Filter, Gerät und Z dazukamen, lagen dazwischen Filter, Rad, Uhr und Knöpfe übereinander */
+@media (max-width: 780px) {
   .toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'brand end' 'center center';
@@ -3247,12 +3248,6 @@ button.is-off:hover,
   .toolbar > .tb-center { grid-area: center; justify-self: stretch; position: relative; }
   .toolbar .brand-logo { display: block; }
   .toolbar > .brand .tb-win:not(.tb-win--edit) { max-width: 22ch; }
-}
-
-/* F-166: Zwischen 601 und 710 px kommen Fokusbalken und Knopf „Design“ zurück; mit zwei Desks fehlen dort bis zu 50 px –
-   das Logo weicht (der Desk-Name bleibt) */
-@media (min-width: 521px) and (max-width: 710px) {
-  .toolbar:has(.tb-switch) .brand-logo { display: none; }
 }
 
 /* F-28: Zielauswahl im Master-Panel */
@@ -14955,9 +14950,23 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 @media (min-width: 1700px) { :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar .tb-fit { width: auto; padding: 0 12px; white-space: nowrap; } }
 @media (max-width: 1699.9px) { .toolbar .tb-center:not(.is-ovf-open) .tb-fit .tb-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* A454: Telefon – der Projekt-Filter zeigt nur sein Zeichen, sonst lag er unter Z, Glocke und Zahnrad (Name bleibt im Menü und in der Ansage) */
-@media (max-width: 480px) {
+/* A528: gilt jetzt bis 1000 px – am iPad im geteilten Bildschirm und in schmalen Fenstern lagen Filter, Rad, Uhr und Z übereinander */
+@media (max-width: 1000px) {
   .toolbar .dpj__chip .dpj__name, .toolbar .dpj__chip .dpj__name ~ * { display: none; }
   :root[data-theme] .toolbar.toolbar.toolbar.toolbar.toolbar .dpj .menu > button.dpj__chip { width: 28px; min-width: 0; padding: 0; justify-content: center; }
+  .toolbar .dpj__chip :is(img, svg) { max-width: 20px; object-fit: contain; }
+}
+
+/* A528: Telefon – ohne × neben dem Filter („Alle Projekte“ im Menü hebt ihn auf) und ohne Projektnamen am Desk, sonst lagen beide unter Z und Glocke;
+   das Zeichen des Projekts bleibt am Filter, der Name steht im Menü */
+@media (max-width: 520px) { :root[data-theme] .toolbar.toolbar.toolbar.toolbar.toolbar .dpj button.dpj__x { display: none; } }
+@media (max-width: 480px) { .toolbar .tb-win__pj { display: none; } }
+/* A528: Die Fokusanzeige wird nie schmaler als ihr Inhalt, sonst ragten die Balken über die Uhr; ist die Zeile knapp, zeigt sie nur Balken und Zahl */
+.toolbar .tb-center > .focus-meter { flex: none; }
+@media (min-width: 781px) and (max-width: 860px) {
+  .toolbar .focus-meter :is(.focus-meter__icon, .focus-meter__caret) { display: none; }
+  .toolbar .focus-meter__bars { gap: 1px; }
+  .toolbar .focus-meter__bars > span { width: 2px; border-radius: 1px; }
 }
 
 /* ---------- A476 Knopfleisten (Enrico 23.12. 05:34: „immer gerne als Knopfleiste. So dass nur der erste und der Letzte
@@ -15006,7 +15015,7 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root .pad .pad__head.pad__head:not(.is-ovf-vertical) .pad__sheetwheel { padding: 0; border-width: 0; height: 28px; align-items: center; }
 :root .pad .pad__head.pad__head:not(.is-ovf-vertical) .pad__sheetwheel > .mwheel__dial { height: 28px; box-sizing: border-box; }
 /* „Gleich verteilen“ bzw. „Zum Dashboard“ und das View-Rad als Knopfleiste */
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]):has(+ .tb-viewgroup > .tb-viewwheel) { margin-inline-end: -6px; border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]):has(+ .tb-viewgroup:not(.tb-center:not(.is-ovf-open) > [data-ovf-out]) > .tb-viewwheel) { margin-inline-end: -6px; border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]) + .tb-viewgroup > .tb-viewwheel > .mwheel__dial { border-start-start-radius: 0; border-end-start-radius: 0; }
 /* Glanzpunkt nur am letzten Knopf einer Leiste – sonst liegt er auf den Zeichen */
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar :is(.tb-bell, .tb-sync, .tb-gear, .tb-distribute, .tb-home, .tb-switchdesk, .tb-launcher)::after { content: none; }
@@ -15015,7 +15024,7 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > :not(:last-child) > button::before { right: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > button:not(:first-child)::before,
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > :not(:first-child) > button::before { left: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):has(+ .tb-viewgroup > .tb-viewwheel)::before { right: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):has(+ .tb-viewgroup:not(.tb-center:not(.is-ovf-open) > [data-ovf-out]) > .tb-viewwheel)::before { right: 0; border-start-end-radius: 0; border-end-end-radius: 0; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]) + .tb-viewgroup > .tb-viewwheel > .mwheel__dial::before { left: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
 @media (forced-colors: active) { .kbar { border: 1px solid ButtonText; } }
 
@@ -15040,8 +15049,8 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > button:not(:first-child)::before, :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > :not(:first-child) > button::before { left: -1px; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > button:not(:first-child), :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-sysbar > :not(:first-child) > button { background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)) 0 50% / 1px calc(100% - 2px) no-repeat border-box; }
 /* „Gleich verteilen“ bzw. „Zum Dashboard“ und View-Rad: keine Hülle möglich, darum an der Naht kein Rahmen und keine schwarze Fuge */
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]):has(+ .tb-viewgroup > .tb-viewwheel) { border-inline-end-width: 0; }
-:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]):has(+ .tb-viewgroup > .tb-viewwheel):not(:hover, :active, :focus-visible, [aria-pressed='true']) { clip-path: inset(-12px 0 -12px -12px); box-shadow: 0 0 0 1px #000, 5px 4px 6px -2px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]):has(+ .tb-viewgroup:not(.tb-center:not(.is-ovf-open) > [data-ovf-out]) > .tb-viewwheel) { border-inline-end-width: 0; }
+:root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]):has(+ .tb-viewgroup:not(.tb-center:not(.is-ovf-open) > [data-ovf-out]) > .tb-viewwheel):not(:hover, :active, :focus-visible, [aria-pressed='true']) { clip-path: inset(-12px 0 -12px -12px); box-shadow: 0 0 0 1px #000, 5px 4px 6px -2px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]) + .tb-viewgroup > .tb-viewwheel > .mwheel__dial { border-inline-start-width: 0; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar .tb-center:not(.is-ovf-vertical) > :is(.tb-distribute, .tb-home):not([hidden], [data-ovf-out]) + .tb-viewgroup > .tb-viewwheel:not(:hover, :focus-visible) > .mwheel__dial { clip-path: inset(-12px -12px -12px 0); box-shadow: 0 0 0 1px #000, -5px 4px 6px -2px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 1px 0 0 rgba(255, 255, 255, 0.2); }
 /* Pad-Kopf „⋮“ und Vollbild: eine gemeinsame Fläche hinter beiden, gezeichnet vom Menü des ersten Knopfs (gleiche Werte wie

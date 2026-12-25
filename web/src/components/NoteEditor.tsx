@@ -961,8 +961,10 @@ export function NoteEditor({ text, onChange, label, autoFocus, refs, onPasteText
     const onDrop = (e: DragEvent) => {
       // V278: ein gezogenes Dokument gehört der Notiz (hängt an) – nicht als Text in die Schreibfläche schlucken
       if (e.dataTransfer && Array.from(e.dataTransfer.types).includes(DOC_DRAG)) return el.classList.remove('is-drop');
-      e.preventDefault();
       el.classList.remove('is-drop');
+      // A517: eine andere Datei als ein Bild lädt oder erklärt E-Sources selbst (`dropFiles` in App.tsx), hier verschwand sie still
+      if (e.dataTransfer?.files.length && !Array.from(e.dataTransfer.files).some(isPic)) return;
+      e.preventDefault();
       // V80 (B2): Bild ins Pad ziehen – eingefügt dort, wo es losgelassen wurde
       const files = Array.from(e.dataTransfer?.files ?? []).filter(isPic);
       if (!files.length) return;

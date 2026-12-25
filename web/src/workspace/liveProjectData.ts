@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A516", day: "2026-12-25" };
+export const LIVE_STAND = { chat: "A517", day: "2026-12-25" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -109,7 +109,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-185", "title": "Herkunft einer Source", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-186", "title": "Fragen als Vorschläge in Hilfe und Suche", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-50", "title": "Die App speichert Portale, Namen, Größen, Positionen, Sammlungen und geöffnete Tabs automa", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-51", "title": "Mehrere benannte Layouts anlegen, wechseln, umbenennen, kopieren und löschen", "state": "done", "group": "Layouts", "chats": 4, "day": "2026-11-20", "base": true},
+  {"f": "F-51", "title": "Mehrere benannte Layouts anlegen, wechseln, umbenennen, kopieren und löschen", "state": "done", "group": "Layouts", "chats": 5, "day": "2026-11-20", "base": true},
   {"f": "F-52", "title": "Pro Gerät lässt sich ein Standard-Layout festlegen", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-20", "base": true},
   {"f": "F-187", "title": "Layouts im Cockpit", "state": "done", "group": "Layouts", "chats": 1, "day": "2026-11-23", "base": false},
   {"f": "F-188", "title": "Cockpit auf Smartphones", "state": "done", "group": "Layouts", "chats": 2, "day": "2026-11-23", "base": false},
@@ -227,7 +227,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-207", "title": "Main Stage – fester Arbeitsbereich", "state": "done", "group": "Notizen und Ansichten", "chats": 3, "day": "2026-11-24", "base": false},
   {"f": "F-208", "title": "Glossar", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-209", "title": "Import und Export für Trello & Co", "state": "part", "group": "Notizen und Ansichten", "chats": 7, "day": "2026-11-24", "base": false},
-  {"f": "F-210", "title": "NewSlot mit Lageplan", "state": "done", "group": "Notizen und Ansichten", "chats": 12, "day": "2026-11-24", "base": false},
+  {"f": "F-210", "title": "NewSlot mit Lageplan", "state": "done", "group": "Notizen und Ansichten", "chats": 13, "day": "2026-11-24", "base": false},
   {"f": "F-211", "title": "QR-Code auf PDF-Ausdrucken", "state": "part", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
   {"f": "F-212", "title": "Transparenz für Pads und Dock", "state": "done", "group": "Notizen und Ansichten", "chats": 4, "day": "2026-11-24", "base": false},
   {"f": "F-213", "title": "Speichern, Verwerfen, Schließen im Notizblock", "state": "done", "group": "Notizen und Ansichten", "chats": 2, "day": "2026-11-24", "base": false},
@@ -275,7 +275,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 14, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-207"], "title": "F-207 Main Stage – fester Arbeitsbereich", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
   {"no": 15, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-208"], "title": "F-208 Glossar", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
   {"no": 16, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-209"], "title": "F-209 Import und Export für Trello & Co", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 14, "done": 0},
-  {"no": 17, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-210"], "title": "F-210 NewSlot mit Lageplan", "why": "Neue Slots sollten dort entstehen, wo man sie braucht – mit Lageplan statt Suchen.", "hours": 24, "done": 1},
+  {"no": 17, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-210"], "title": "F-210 NewSlot mit Lageplan", "why": "Neue Slots sollten dort entstehen, wo man sie braucht – mit Lageplan statt Suchen.", "hours": 26, "done": 1},
   {"no": 18, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-211"], "title": "F-211 QR-Code auf PDF-Ausdrucken", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 0},
   {"no": 19, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-212"], "title": "F-212 Transparenz für Pads und Dock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 8, "done": 1},
   {"no": 20, "day": "2026-11-24", "group": "Notizen und Ansichten", "fs": ["F-213"], "title": "F-213 Speichern, Verwerfen, Schließen im Notizblock", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},

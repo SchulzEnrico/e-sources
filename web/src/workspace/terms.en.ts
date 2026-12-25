@@ -761,7 +761,7 @@ export const EN: EnglishTerms = {
     save: 'Save as file …',
     saveTitle: 'Saves your state as a file – everything or a selection (e.g. just one project), as a backup or for another device.',
     load: 'Load from file …',
-    loadTitle: 'Loads a sent or saved file. A file with everything replaces the state on this device, a file with a selection adds to it.',
+    loadTitle: 'Loads a sent or saved file. A file with everything replaces the state on this device, a file with a selection adds to it. Slots, pads, layouts and board templates are added.',
   },
 
   SLOT_FILE_TEXT: {
@@ -777,6 +777,11 @@ export const EN: EnglishTerms = {
     full: (n: number) => `No slot free (${n} taken). Close one or load it on another desk.`,
     load: 'Load slot from file …',
     loadTitle: 'Loads a saved slot as a new slot on the right of this desk. Whatever is already there stays as it is.',
+  },
+
+  DROP_FILE_TEXT: {
+    one: 'Please drop only one file at a time.',
+    other: 'E-Sources does not load this file here. Drag pictures into the text of a note.',
   },
 
   FILE_KIND_TEXT: {

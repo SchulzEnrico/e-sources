@@ -1606,7 +1606,7 @@ export const TRANSFER_TEXT = {
   save: 'Als Datei speichern …',
   saveTitle: 'Speichert deinen Stand als Datei – alles oder eine Auswahl (z. B. nur ein Projekt), als Sicherung oder für ein anderes Gerät.',
   load: 'Aus Datei laden …',
-  loadTitle: 'Lädt eine gesendete oder gespeicherte Datei. Eine Datei mit allem ersetzt den Stand auf diesem Gerät, eine Datei mit einer Auswahl ergänzt ihn.',
+  loadTitle: 'Lädt eine gesendete oder gespeicherte Datei. Eine Datei mit allem ersetzt den Stand auf diesem Gerät, eine Datei mit einer Auswahl ergänzt ihn. Slots, Pads, Layouts und Board-Vorlagen kommen dazu.',
   shareTitle: 'E-Sources: alle Desks',
   /** V168: Zeichen rechts in der Kopfleiste (Wunsch Enrico: global statt im Portal, Name „Auf anderes Gerät …“) */
   barTitle: 'Auf anderes Gerät … – bringt deinen Stand als Datei auf ein anderes Gerät: alles oder eine Auswahl (z. B. nur ein Projekt). Safari öffnet das Teilen-Menü (z. B. AirDrop), andere Browser speichern die Datei im Download-Ordner. Auf dem anderen Gerät: Zahnrad › „Aus Datei laden …“.',
@@ -1754,6 +1754,12 @@ export const PAD_FILE_TEXT = {
     newer: 'Die Datei stammt aus einer neueren Version von E-Sources. Bitte diese Seite neu laden.',
     empty: 'In der Datei stehen keine Sheets.',
   } as Record<'json' | 'format' | 'newer' | 'empty', string>,
+};
+
+/** A517: Datei vom Rechner auf den Desk gezogen. */
+export const DROP_FILE_TEXT = {
+  one: 'Bitte nur eine Datei auf einmal.',
+  other: 'Diese Datei lädt E-Sources hier nicht. Bilder ziehst du in den Text einer Notiz.',
 };
 
 /** A515: andere Datei von E-Sources gewählt – was es ist und wo sie hingehört (fileKind.ts). */

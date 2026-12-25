@@ -138,6 +138,7 @@ import type { ScreenSetup } from './workspace/screen';
 import { ColorPicker } from './components/ColorPicker';
 import { type PadLoadAt, isPadFile, loadPad, readPadFile } from './workspace/padFile';
 import { wrongFile } from './workspace/fileKind';
+import { planLayoutLoad } from './workspace/loadLayoutFile';
 import { type SlotLoaded, importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf, dayOf as dayOfLocal } from './workspace/notes';
 import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
@@ -145,7 +146,7 @@ import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './work
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
-import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_FILE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
+import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, DROP_FILE_TEXT, FILE_KIND_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_FILE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
 import { browserOf, currentUa, modKey } from './workspace/browser';
@@ -224,6 +225,14 @@ interface FlashAction {
   label: string;
   run: () => void;
 }
+
+/** A517: größere Dateien liest das Hineinziehen gar nicht erst. */
+const DROP_MAX = 30_000_000;
+/** Datei vom Rechner – ein Bild aus einer Webseite bringt zusätzlich seine Adresse mit und gilt als Link. */
+const fileDrop = (e: DragEvent) => {
+  const types = [...(e.dataTransfer?.types ?? [])];
+  return types.includes('Files') && !types.includes('text/uri-list');
+};
 
 /** Abstand zwischen den Panels und zum Rand in Pixeln. */
 const GAP = 8;
@@ -3614,6 +3623,8 @@ function DeskApp(props: DeskProps) {
   const [linkDrag, setLinkDrag] = useState(false);
   /** Nach einer Web-Suche: E-Sources ist im Hintergrund – eingebettete Seiten lassen Gezogenes durch. */
   const [away, setAway] = useState(false);
+  /** A517: Eine Datei vom Rechner wird über E-Sources gezogen. */
+  const [fileDrag, setFileDrag] = useState(false);
   const searched = useRef(false);
   useEffect(() => {
     let inner = false;
@@ -3621,12 +3632,26 @@ function DeskApp(props: DeskProps) {
     const end = () => (inner = false);
     const enter = (e: DragEvent) => {
       if (inner || !e.dataTransfer) return;
+      if (fileDrop(e)) return setFileDrag(true);
       if ([...e.dataTransfer.types].some((t) => t === 'text/uri-list' || t === 'text/plain')) setLinkDrag(true);
     };
     const leave = (e: DragEvent) => {
-      if (e.relatedTarget === null && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight)) setLinkDrag(false);
+      if (e.relatedTarget === null && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight)) over();
     };
-    const drop = () => window.setTimeout(() => setLinkDrag(false));
+    const over = () => (setLinkDrag(false), setFileDrag(false));
+    const drop = () => window.setTimeout(over);
+    // A517: Was kein Ziel darunter genommen hat (Notiz, Feld), landet hier – sonst öffnet der Browser die Datei statt E-Sources
+    const fileOver = (e: DragEvent) => {
+      if (e.defaultPrevented || !fileDrop(e)) return;
+      e.preventDefault();
+      e.dataTransfer!.dropEffect = 'copy';
+    };
+    const fileHere = (e: DragEvent) => {
+      if (e.defaultPrevented || !fileDrop(e)) return;
+      e.preventDefault();
+      const files = [...e.dataTransfer!.files];
+      if (files.length) void dropRef.current(files, e.clientX, e.clientY);
+    };
     // A490 (Enrico 24.12. 09:16 „Er bleibt meist im Modus für den Esources Mauszeiger. Und dann kann ich nichts anklicken“): Liegt
     // der Fokus in einer fremden Seite der App, meldet das Fenster ebenfalls „kein Fokus“. Im Hintergrund ist es deshalb nicht.
     const behind = () => searched.current && !document.hasFocus() && !isSeat(document.activeElement);
@@ -3637,6 +3662,7 @@ function DeskApp(props: DeskProps) {
     const idle = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.buttons) return;
       setLinkDrag(false);
+      setFileDrag(false);
       setAway(false);
       // ebenso ein Ziehen, dessen Loslassen verloren ging (anderes Fenster, Hinweis des Systems)
       if (!document.body.classList.contains('gesture')) return void (stuck = 0);
@@ -3652,11 +3678,15 @@ function DeskApp(props: DeskProps) {
     window.addEventListener('dragenter', enter, true);
     window.addEventListener('dragleave', leave, true);
     window.addEventListener('drop', drop, true);
+    window.addEventListener('dragover', fileOver);
+    window.addEventListener('drop', fileHere);
     window.addEventListener('blur', blur);
     window.addEventListener('focus', focus);
     window.addEventListener('pointermove', idle, true);
     document.documentElement.addEventListener('pointerleave', out);
     return () => {
+      window.removeEventListener('dragover', fileOver);
+      window.removeEventListener('drop', fileHere);
       window.removeEventListener('pointermove', idle, true);
       document.documentElement.removeEventListener('pointerleave', out);
       window.removeEventListener('dragstart', start, true);
@@ -3669,8 +3699,8 @@ function DeskApp(props: DeskProps) {
     };
   }, []);
   useEffect(() => {
-    document.body.classList.toggle('is-linkdrop', linkDrag || away);
-  }, [linkDrag, away]);
+    document.body.classList.toggle('is-linkdrop', linkDrag || away || fileDrag);
+  }, [linkDrag, away, fileDrag]);
   // ---------------------------------------------------------------- F-189 Stufe 2 „An E-Sources senden“
 
   /** Gesendete Seite ins aktive Portal (wie ein Treffer der Suche). */
@@ -5872,7 +5902,7 @@ function DeskApp(props: DeskProps) {
   };
   /** F-240 (V169): erst die Auswahl, was mitgeht – am Zeichen „Auf anderes Gerät …“ bzw. am Zahnrad. */
   const [transferPick, setTransferPick] = useState<{ kind: 'send' | 'save'; anchor: Element | null } | null>(null);
-  const gearBtn = () => document.querySelector('button.tb-gear');
+  const gearBtn = () => document.querySelector<HTMLElement>('button.tb-gear');
   const exportWorkspace = () => setTransferPick({ kind: 'save', anchor: gearBtn() });
   const sendWorkspace = () => setTransferPick({ kind: 'send', anchor: document.querySelector('.tb-todevice') ?? gearBtn() });
   const saveWithSel = (sel: Selection) => {
@@ -5923,13 +5953,70 @@ function DeskApp(props: DeskProps) {
     setMode({ kind: 'area' });
     return { area: r.area, name: r.name, undo: r.undo };
   };
-  /** Außerhalb des Cockpits: Meldung am Zahnrad mit „Rückgängig“, wie beim Pad (A515) */
-  const loadSlotAt = (text: string) => {
-    const r = loadSlotText(text);
-    const msg = 'error' in r ? r.error : SLOT_FILE_TEXT.loaded(r.name);
-    notify(msg, undefined, false, 'error' in r ? undefined : { label: SLOT_FILE_TEXT.undo, run: () => dispatch({ type: 'slotUnload', undo: r.undo }) }, gearBtn());
-    sayLive(msg);
+  /** Außerhalb des Cockpits: Meldung am Zahnrad mit „Rückgängig“ (A515), danach auch dessen Ergebnis am selben Ort (A517). */
+  const tellAt = (text: string, at: Element | null, actions?: FlashAction[]) => {
+    notify(text, undefined, false, actions, at);
+    sayLive(text);
+    // nach einem Knopf in der Meldung: der ist weg, der Fokus steht wieder am Zahnrad
+    if (!actions && at && at === gearBtn()) gearBtn()?.focus();
   };
+  const tellLoaded = (text: string, undo: Action, undone: string, at: Element | null, more: FlashAction[] = []) =>
+    tellAt(text, at, [...more, { label: SLOT_FILE_TEXT.undo, run: () => (dispatch(undo), tellAt(undone, at)) }]);
+  const loadSlotAt = (text: string, at: Element | null = gearBtn()) => {
+    const r = loadSlotText(text);
+    if ('error' in r) return tellAt(r.error, at);
+    tellLoaded(SLOT_FILE_TEXT.loaded(r.name), { type: 'slotUnload', undo: r.undo }, SLOT_FILE_TEXT.undone, at);
+  };
+  /**
+   * A517: Dateien, die etwas dazulegen (Slot, Pad, Layouts, Board-Vorlage) – über „Aus Datei laden …“ und beim Hineinziehen;
+   * `at` = Ort der Meldung. false = keine solche Datei oder ihr Bereich fehlt hier.
+   */
+  const loadPartAt = (text: string, at: Element | null = gearBtn()): boolean => {
+    // F-158: Slot-Datei → als neuen Slot laden statt Fehlermeldung
+    if (isSlotFile(text)) {
+      loadSlotAt(text, at);
+      return true;
+    }
+    // A514: Pad-Datei ebenso – als neues Pad auf diesem Desk
+    if (isPadFile(text) && !notesOff) {
+      const r = loadPadText(text);
+      if ('error' in r) setNotice(r.error);
+      else tellLoaded(PAD_FILE_TEXT.loaded(r.name), { type: 'padUnload', id: r.id }, PAD_FILE_TEXT.undone, at);
+      return true;
+    }
+    const plan = planLayoutLoad(ws, here, text, { notes: !notesOff, tasks: !phone });
+    if (!plan) return false;
+    if ('error' in plan) {
+      setNotice(plan.error);
+      return true;
+    }
+    dispatch(plan.load);
+    const { apply } = plan;
+    const go = () => {
+      if (!apply) return;
+      dispatch(apply.action);
+      setMode({ kind: 'area' });
+      if (!phone || apply.mode !== 'desk') setDeskModeRef.current(apply.mode, true);
+      tellAt(apply.text, at);
+    };
+    tellLoaded(plan.text, plan.undo, plan.undone, at, apply ? [{ label: DESK_LAYOUT_TEXT.switchTo, run: go }] : []);
+    return true;
+  };
+  /**
+   * A517: Datei vom Rechner auf E-Sources gezogen. Was dazukommt, wird geladen. Ein ganzer Stand nicht, das wäre ein Ersetzen
+   * aus Versehen. Ohne diese Stelle öffnete der Browser die Datei und E-Sources war weg.
+   */
+  const dropFiles = async (files: File[], x: number, y: number) => {
+    if (document.querySelector('dialog[open]')) return;
+    const at = { isConnected: true, getBoundingClientRect: () => new DOMRect(x, y, 1, 1) } as unknown as Element;
+    if (files.length > 1) return tellAt(DROP_FILE_TEXT.one, at);
+    const [f] = files;
+    if (await looksLikeBackup(f).catch(() => false)) return tellAt(FILE_KIND_TEXT.desks, at);
+    const raw = f.size <= DROP_MAX ? await f.text().catch(() => '') : '';
+    if (!loadPartAt(raw, at)) tellAt(readTransferFile(raw).ok ? FILE_KIND_TEXT.desks : (wrongFile(raw) ?? DROP_FILE_TEXT.other), at);
+  };
+  const dropRef = useRef(dropFiles);
+  dropRef.current = dropFiles;
   const importSlotFile = async (input: HTMLInputElement) => {
     const chosen = input.files?.[0];
     input.value = '';
@@ -5985,14 +6072,7 @@ function DeskApp(props: DeskProps) {
     if (!chosen) return;
     if (await looksLikeBackup(chosen).catch(() => false)) return loadFull(chosen);
     const raw = await chosen.text();
-    // F-158: Slot-Datei hier gewählt → als neuen Slot laden statt Fehlermeldung
-    if (isSlotFile(raw)) return loadSlotAt(raw);
-    // A514: Pad-Datei ebenso – als neues Pad auf diesem Desk
-    if (isPadFile(raw) && !notesOff) {
-      const r = loadPadText(raw);
-      if ('error' in r) return setNotice(r.error);
-      return notify(PAD_FILE_TEXT.loaded(r.name), undefined, false, { label: PAD_FILE_TEXT.undo, run: () => dispatch({ type: 'padUnload', id: r.id }) }, gearBtn());
-    }
+    if (loadPartAt(raw)) return;
     const result = readTransferFile(raw);
     if (!result.ok) {
       setNotice(wrongFile(raw, 'desks') ?? result.error);

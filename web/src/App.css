@@ -8179,7 +8179,9 @@ h3.cases__name { font-size: 1.05em; }
 .ncp__dock {
   z-index: 3;
   border-radius: 4px;
-  padding: 4px 3px;
+  min-width: 20px;
+  align-items: center;
+  padding: 4px 0;
   background:
     repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0.12) 1px 3px),
     linear-gradient(90deg, var(--btn-b), var(--btn-a));
@@ -8193,6 +8195,13 @@ h3.cases__name { font-size: 1.05em; }
 .ncp__tile.is-miss { opacity: 0.3; }
 .ncp__tile.is-hit { border-style: dashed; border-color: rgba(var(--accent-rgb), 0.9); }
 .ncp__title { display: flex; align-items: center; gap: 4px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* A513: Pad im Lageplan ziehen */
+.ncp__frame { touch-action: none; cursor: grab; }
+.plan__hit.ncp__hit { z-index: 5; border: 2px dashed var(--accent-ink, rgb(var(--accent-rgb))); background: var(--dock-stripes); }
+.ncp__tile.is-drag { opacity: 0.45; }
+.ncp__dock.is-drop { opacity: 1; border: 2px dashed var(--accent-ink, rgb(var(--accent-rgb))); background: var(--dock-stripes); }
+.ncp__dock .ncp__state { writing-mode: vertical-rl; white-space: nowrap; }
+body.gesture .tooltip { display: none; }
 .ncp__state { font-size: var(--fs-aside); color: var(--muted); }
 /* Liste: Pad-Zeile fett mit Symbol, Sheets eingerückt darunter */
 .ncp__pad .overview__name { font-weight: 700; }
@@ -8205,7 +8214,7 @@ h3.cases__name { font-size: 1.05em; }
   margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); display: grid; gap: 4px; }
 @media (forced-colors: active) {
   .ncp__tile, .ncp__slot { border-color: CanvasText; background: Canvas; color: CanvasText; }
-  .ncp__tile.is-sel { border-color: Highlight; }
+  .ncp__tile.is-sel, .ncp__dock.is-drop { border-color: Highlight; }
 }
 
 /* ---------------------------------------------------------------- F-206 Schritt 7 (V86): Sheets To-do, Kanban, Eisenhower

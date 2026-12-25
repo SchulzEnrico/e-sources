@@ -86,9 +86,9 @@ const KIND_ICON: Record<NoteViewKind, IconName> = { block: 'note', todo: 'todo',
 const KINDS: NoteViewKind[] = ['block', 'todo', 'kanban', 'eisenhower'];
 const explain = (t: string) => t.replace(/^[^=]*=\s*/, '');
 /** Schritt der Tastatur (Anteil der Desk-Fläche). */
-const STEP = 0.02;
+export const PAD_STEP = 0.02;
 /** V68: Taste gedrückt halten = großer Schritt (statt eigener Tastenkombination – Alt+Strg/⌘+Pfeil wechselt im Browser den Tab). */
-const STEP_HOLD = 0.06;
+export const PAD_STEP_HOLD = 0.06;
 type BlockCmd = 'home' | 'new' | 'go' | 'search';
 type Cmd = { k: BlockCmd; n: number; id?: string };
 
@@ -605,7 +605,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
         else if (!e.repeat) tile.onSwap(dir);
         return;
       }
-      const step = e.repeat ? STEP_HOLD : STEP;
+      const step = e.repeat ? PAD_STEP_HOLD : PAD_STEP;
       const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
       const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
       const next = fit(e.shiftKey ? { ...p, w: p.w + dx, h: p.h + dy } : { ...p, x: p.x + dx, y: p.y + dy });

@@ -86,7 +86,8 @@ import { edgeFor, sizeCmdOf, sizeStep } from './workspace/sizing';
 import { contrastWarning, hasOwnLook, lookOf, pickLook, THEMES, resolveTheme, accentInk, accentVars, signalVars, cssHex, type InkBase } from './workspace/look';
 import { MAIN_NAME, collectedDesks, deskGone, deskRing, deskSaid, nextWindowName, stepDesk, windowList, windowName, windowUrl, winFromSearch } from './workspace/windows';
 import { deskHit, dockAt, dropOnDesk } from './workspace/deskDrag';
-import { type PadDrop, dropPad, padSpot } from './workspace/padDrag';
+import { type PadDrop, type PadDropUndo, type PadSpotAt, dropPad, padSpot, placePad } from './workspace/padDrag';
+import type { PadAim } from './components/NotesCockpit';
 import { type TabAt, blankPanel, blankTab, dropTab, tabIndex, tabRoom } from './workspace/tabDrag';
 import { type MovePlace } from './components/DeskMoves';
 import { linkSpot } from './workspace/linkSpot';
@@ -3335,6 +3336,31 @@ function DeskApp(props: DeskProps) {
   const padToDesk = (id: string, desk: string) => {
     dispatch({ type: 'padToDesk', id, desk, place: desk === win ? padHome() : undefined });
     if (desk === win) setPadsHidden(false);
+  };
+  /** A513 (F-206, Option C2): Pad im Lageplan des Cockpits abgelegt. Der Platz gilt wie bei „Platz wählen …“. */
+  const padSpotAt = (id: string, desk: string, aim: PadAim): PadDropUndo | null => {
+    const own = desk === win;
+    const from = ws.pads?.find((p) => p.id === id);
+    if (!from) return null;
+    let at: PadSpotAt = { pad: id, desk, area: 'float' };
+    if (aim === 'dock') at = { ...at, dock: true };
+    else if (own && notesMode) {
+      const { tile, zone } = aim.pick;
+      if (!noteTree || (tile && !T.hasLeaf(noteTree, tile))) return null;
+      const tree = T.hasLeaf(noteTree, id) ? NT.moveInTree(noteTree, id, tile, zone) : NT.addInTree(noteTree, id, tile, zone === 'full' ? 'right' : zone);
+      at = { ...at, area: 'notes', tree: { tree, key: noteKey } };
+    } else if (modeOf(deskModes, desk, false) === 'notes') at = { ...at, area: 'notes' };
+    else {
+      const w = Math.min(1, Math.max(aim.rect.w, padMinW(from.active) / iw));
+      const h = Math.min(1, Math.max(aim.rect.h, PAD_MIN.h / ih));
+      const place = { x: Math.max(0, Math.min(aim.rect.x, 1 - w)), y: Math.max(0, Math.min(aim.rect.y, 1 - h)), w, h };
+      at = { ...at, place: own ? besideStage(place) : place };
+    }
+    const r = placePad(ws, at);
+    if (!r) return null;
+    dispatch({ type: 'padSpot', at });
+    if (own) setPadsHidden(false);
+    return r.undo;
   };
   const openLayouts = () => {
     setOverviewRules(false);
@@ -7551,6 +7577,7 @@ function DeskApp(props: DeskProps) {
           onNotesNew={notesOff ? undefined : (kind) => (kind === 'pad' ? newPad(false) : kind === 'decision' ? newDecisionHere() : newNoteHere(kind, undefined, false))}
           onShowPad={notesOff ? undefined : showPad}
           onPadToDesk={notesOff ? undefined : padToDesk}
+          onPadSpot={notesOff ? undefined : padSpotAt}
           opacity={{ pads: display.padOpacity, dock: display.dockOpacity, setPads: setPadOpacity, setDock: setDockOpacity }}
         />
       )}

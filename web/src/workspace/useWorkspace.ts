@@ -1,7 +1,7 @@
 import { type DeskDropUndo, dockAt, dropOnDesk, undoDeskDrop } from './deskDrag';
 import { keepLinks, setLinkTo } from './linkTo';
 import type { DragWhat } from './deskDragTypes';
-import { type PadDrop, type PadDropUndo, dropPad, undoPadDrop } from './padDrag';
+import { type PadDrop, type PadDropUndo, type PadSpotAt, dropPad, placePad, undoPadDrop } from './padDrag';
 import { type TabAt, type TabDropUndo, type TabRef, dropTab, undoTabDrop } from './tabDrag';
 import { resolveAlt, stampChanges } from './merge';
 import * as TMR from './timers';
@@ -277,6 +277,7 @@ export type Action =
   | { type: 'deskDock'; setup: ScreenSetup; id: string; target: string; zone: Zone }
   | { type: 'padDrop'; drop: PadDrop }
   | { type: 'padDropUndo'; undo: PadDropUndo }
+  | { type: 'padSpot'; at: PadSpotAt }
   | { type: 'tabDrop'; tab: TabRef; from: ScreenSetup; to: ScreenSetup; at: TabAt; id: string }
   | { type: 'tabDropUndo'; undo: TabDropUndo }
   /** F-165: leeren Desk mit einem neuen Panel anlegen. */
@@ -1690,6 +1691,10 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'padDrop': {
       const r = dropPad(ws, a.drop);
       return r ? Pd.dropFillers(r.ws, [a.drop.desk]) : ws;
+    }
+    case 'padSpot': {
+      const r = placePad(ws, a.at);
+      return r ? Pd.dropFillers(r.ws, [a.at.desk]) : ws;
     }
     case 'padDropUndo':
       return Pd.dropFillers(undoPadDrop(ws, a.undo), a.undo.desks.map((d) => d.desk));

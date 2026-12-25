@@ -1,6 +1,6 @@
 import * as NL from './notesLayouts';
 import * as NT from './noteTree';
-import { type PadArea, addSheet, movePadToDesk, padById, padsOf, raisePad, setNotesOnly, setTasksOnly, tearOut } from './pads';
+import { type PadArea, addSheet, dockPad, movePadToDesk, padById, padsOf, placeOf, raisePad, setNotesOnly, setPlace, setTasksOnly, tearOut } from './pads';
 import type * as T from './tree';
 import type { Pad, PadPlace, Workspace } from './types';
 
@@ -57,6 +57,40 @@ export function dropPad(ws: Workspace, d: PadDrop): { ws: Workspace; undo: PadDr
     next = d.area === 'tasks' ? NL.inRealm(next, d.desk, 'tasks', (w) => NT.setNoteTree(w, d.desk, tree, key)) : NT.setNoteTree(next, d.desk, tree, key);
   }
   return { ws: next, undo, id };
+}
+
+/** A513 (F-206, Doc V82 Option C2): ein ganzes Pad im Lageplan des Cockpits an einen Platz, ins Dock oder auf einen anderen Desk legen. */
+export interface PadSpotAt {
+  pad: string;
+  desk: string;
+  /** Ins Dock dieses Desks; Platz und Bereich zählen dann nicht. */
+  dock?: true;
+  area: PadArea;
+  /** Fehlt der Platz, folgt er beim ersten Zeigen. */
+  place?: PadPlace;
+  tree?: { tree: T.Node; key: string };
+}
+
+/** null = das Pad gibt es nicht oder es liegt schon genau dort. */
+export function placePad(ws: Workspace, d: PadSpotAt): { ws: Workspace; undo: PadDropUndo } | null {
+  const from = padById(ws, d.pad);
+  if (!from) return null;
+  const moved = from.desk !== d.desk;
+  if (d.dock ? !moved && from.docked : !moved && !d.place && !d.tree) return null;
+  const undo: PadDropUndo = {
+    pads: [{ pad: from, index: padsOf(ws).indexOf(from) }],
+    made: [],
+    desks: [...new Set([from.desk, d.desk])].map((desk) => ({ desk, places: ws.padDesks?.[desk], notes: ws.deskNotes?.[desk] })),
+  };
+  let next = moved ? movePadToDesk(ws, d.pad, d.desk, d.dock ? undefined : d.place) : ws;
+  if (d.dock) return { ws: dockPad(next, d.pad, true), undo };
+  next = inPadArea(dockPad(next, d.pad, false), d.pad, d.area);
+  if (d.place) next = setPlace(next, d.desk, d.pad, d.place);
+  if (d.tree) next = NT.setNoteTree(next, d.desk, d.tree.tree, d.tree.key);
+  const now = padById(next, d.pad);
+  const same = !moved && !from.docked && !!now && !!now.notes === !!from.notes && !!now.tasks === !!from.tasks;
+  if (same && (!d.place || JSON.stringify(placeOf(ws, d.desk, d.pad)) === JSON.stringify(placeOf(next, d.desk, d.pad))) && (!d.tree || JSON.stringify(d.tree.tree) === JSON.stringify(NT.noteTreeOf(ws, d.desk, d.tree.key)))) return null;
+  return { ws: raisePad(next, d.pad), undo };
 }
 
 /** „Rückgängig“: beteiligte Pads, ihre Plätze und die Kacheln beider Desks wie vorher; andere Pads bleiben, wie sie sind. */

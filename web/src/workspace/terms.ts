@@ -1453,8 +1453,17 @@ export const NOTES_COCKPIT_TEXT = {
   docked: (t: string) => `Pad „${t}“ liegt jetzt im Dock.`,
   undocked: (t: string) => `Pad „${t}“ schwebt wieder an seinem Platz.`,
   sameDesk: 'Gleicher Desk',
+  // A513 (Option C2): Ziehen im Lageplan
+  dragHint: 'Ziehen: anderer Platz, Dock oder anderer Desk (Alt/⌥+Pfeil verschiebt)',
+  showDrag: 'Zeigen (Enter). Ins Radar ziehen: Platz, Dock oder Desk wählen',
+  placed: (t: string, where: string) => `Pad „${t}“: ${where}`,
+  already: (t: string) => `Pad „${t}“ liegt schon dort.`,
+  noDrop: 'Kein Ziel. Auf einen Slot, einen Rand oder das Dock im Radar ziehen.',
+  nudgeDock: 'Im Dock hat ein Pad keinen eigenen Platz. D löst es heraus.',
+  nudgeThere: 'Das geht nur in diesem Notes & Docs Desk selbst.',
+  sized: (w: number, h: number) => `${w} % breit, ${h} % hoch.`,
   opacity: 'Deckkraft',
-  help: 'Notizen im Cockpit: Jeder Desk zeigt seine Pads als Rahmen an ihrem Platz und das Dock als Streifen am rechten Rand. Pfeiltasten wandern zwischen den Pads, Enter öffnet die Liste. In der Liste wählen Pfeil hoch und runter ein Pad oder Sheet, Pfeil links geht zurück zum Radar. Enter zeigt es, auch auf einem anderen Desk. V verschiebt das Pad auf einen anderen Desk, H holt es hierher, D legt es ins Dock oder löst es. Entf schließt, F2 benennt das Sheet um. Das Filterfeld zeigt Treffer von allen Desks. Escape führt zurück zu den Portalen.',
+  help: 'Notizen im Cockpit: Jeder Desk zeigt seine Pads als Rahmen an ihrem Platz und das Dock als Streifen am rechten Rand. Pfeiltasten wandern zwischen den Pads, Enter öffnet die Liste. In der Liste wählen Pfeil hoch und runter ein Pad oder Sheet, Pfeil links geht zurück zum Radar. Enter zeigt es, auch auf einem anderen Desk. V verschiebt das Pad auf einen anderen Desk, H holt es hierher, D legt es ins Dock oder löst es. Alt und Pfeil verschiebt es auf seinem Desk, mit Umschalt ändert sich die Größe. Mit der Maus lässt es sich im Radar an seinen Platz ziehen. Entf schließt, F2 benennt das Sheet um. Das Filterfeld zeigt Treffer von allen Desks. Escape führt zurück zu den Portalen.',
   // V87 (BC1–BC3): Abbild der Sheets im Cockpit
   miniBoard: (name: string) => `Mini-Board „${name}“ – Spalte anklicken zeigt das Board dort`,
   miniCol: (name: string, n: number, wip?: number) => `${name}: ${n === 1 ? '1 Karte' : `${n} Karten`}${wip ? ` von höchstens ${wip}` : ''} – zeigen`,

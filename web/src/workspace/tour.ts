@@ -186,6 +186,13 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       target: `${C}.is-notes:not(.is-focus) .overview__list`,
       text: 'Rechts stehen die Pads mit ihren Sheets – dieselben Werkzeuge an denselben Stellen wie bei Portalen: Enter zeigt, V verschiebt auf einen anderen Desk, H holt hierher, D legt ins Dock oder löst daraus, F2 benennt um, Entf schließt (mit Rückgängig).',
     },
+    // A513: wie „Slots anordnen“ bei „Portale“
+    {
+      id: 'notesMove',
+      title: 'Pads anordnen',
+      target: `${C}.is-notes:not(.is-focus) .ncp__map`,
+      text: 'Den Rahmen eines Pads oder seine Zeile auf einen Slot ziehen: Mitte = ganzer Slot, nahe am Rand = diese Hälfte. Auch an den Rand des Desks, ins Dock oder auf einen anderen Desk; Esc bricht ab. Per Tastatur: Alt+Pfeil versetzt, Alt+Umschalt+Pfeil ändert die Größe.',
+    },
     {
       id: 'notesFilter',
       title: 'Filtern',
@@ -529,7 +536,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'button',
       title: 'Der Knopf',
       target: '.toolbar .tb-newmenu',
-      text: 'Hinter „New“: Im ersten Rad „Pad“ – neues Pad, Platz wählen (Lageplan), Rad „Pads“ (Verteilt · Im Dock · Ausgeblendet), Im Cockpit ordnen, Deckkraft. Im zweiten „Note“ – neue Notiz, Eingang, Gedankenparkplatz, Handschrift, Notiz suchen (Alt/⌥+N), „Doc“ öffnet Word, Excel, PDF, „Task“ legt To-do, Kanban und Eisenhower an (Alt/⌥+B). Die Zahl am ersten Rad zeigt Pads, die gerade nicht zu sehen sind.',
+      text: 'Hinter „New“: Im ersten Rad „Pad“ – neues Pad, Platz wählen (Lageplan), Rad „Pads“ (Verteilt · Im Dock · Ausgeblendet), Deckkraft. Ordnen kannst du Pads im Cockpit unter „Notizen“. Im zweiten „Note“ – neue Notiz, Eingang, Gedankenparkplatz, Handschrift (Alt/⌥+N), „Doc“ öffnet Word, Excel, PDF, „Task“ legt To-do, Kanban und Eisenhower an (Alt/⌥+B). Die Zahl am ersten Rad zeigt Pads, die gerade nicht zu sehen sind.',
     },
     {
       id: 'pad',

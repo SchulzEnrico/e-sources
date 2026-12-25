@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject } from 'react';
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Pad, Workspace } from '../workspace/types';
 import type { RadarWindow } from '../workspace/focus';
 import { placeText } from '../workspace/focus';
@@ -6,11 +6,13 @@ import { DOCK_TAB_W, dockOf, dockedOn, padTitle, padUndoOf, sheetTitle, padsOn, 
 import { loadModes, modeOf } from '../workspace/deskMode';
 import { noteTreeOf, syncNoteTree } from '../workspace/noteTree';
 import { rects as treeRects } from '../workspace/tree';
+import type { PadDropUndo } from '../workspace/padDrag';
+import * as Plan from '../workspace/sitePlan';
 import type { PadPlace } from '../workspace/types';
 import { idsIn, viewById } from '../workspace/notes';
 import { windowName } from '../workspace/windows';
 import { noticeLater } from '../workspace/flash';
-import { INBOX_TEXT, DIALOG_TEXT, NOTES_COCKPIT_TEXT as NC, PAD_TEXT } from '../workspace/terms';
+import { INBOX_TEXT, DIALOG_TEXT, NOTES_COCKPIT_TEXT as NC, NOTES_TREE_TEXT, PAD_TEXT, RADAR_TEXT } from '../workspace/terms';
 import * as In from '../workspace/inbox';
 import type { Action } from '../workspace/useWorkspace';
 import { StarMark } from './StarMark';
@@ -23,7 +25,7 @@ import { padWith } from '../workspace/pads';
 import { padOpenResult } from '../workspace/useWorkspace';
 import { newId } from '../workspace/workspace';
 import { COL_STATE_ICON, focusColLater } from './KanbanSheet';
-import { OpacitySlider } from './Pad';
+import { OpacitySlider, PAD_STEP, PAD_STEP_HOLD } from './Pad';
 import { tagHex } from '../workspace/tags';
 import { FIXED_TEXT } from '../workspace/terms';
 
@@ -35,6 +37,8 @@ import { FIXED_TEXT } from '../workspace/terms';
  * Ins Dock / Aus dem Dock lösen und die Deckkraft.
  * Tastatur (NF-03, wie Portale): Pfeile wandern im Radar, Enter in die Liste; dort ↑/↓, ← zurück,
  * Enter zeigt, V verschiebt, H holt her, D Dock, Entf schließt, F2 benennt das Sheet um.
+ * A513 (Option C2): Rahmen oder Pad-Zeile ziehen legt das Pad wie im Lageplan auf einen Slot, eine Hälfte, den
+ * Desk-Rand, ins Dock oder auf einen anderen Desk. Alt + Pfeil und Alt + Umschalt + Pfeil wie am Pad selbst.
  */
 export interface NotesCockpitProps {
   ws: Workspace;
@@ -49,6 +53,8 @@ export interface NotesCockpitProps {
   onShowPad: (id: string, sheet?: string) => void;
   /** N10: Pad auf einen anderen Desk – schwebend über dem aktiven Slot, wenn das der Desk hier ist. */
   onToDesk: (id: string, desk: string) => void;
+  /** A513: Pad an eine Stelle im Lageplan; null = geht nicht oder liegt schon dort. */
+  onSpot: (id: string, desk: string, at: PadAim) => PadDropUndo | null;
   /** Filterfeld im Kopf (Pfeil hoch aus der ersten Zeile). */
   filterRef: MutableRefObject<HTMLInputElement | null>;
   /** Pfeil runter im Filterfeld → erste Zeile. */
@@ -56,6 +62,12 @@ export interface NotesCockpitProps {
   /** Deckkraft Pads/Dock (F-212). */
   opacity?: { pads: number; dock: number; setPads: (v: number) => void; setDock: (v: number) => void };
 }
+
+/** Ziel im Lageplan: das Dock oder eine Stelle (`rect` = Anteile des Desks; `tile` ist im Notes & Docs Desk ein Pad). */
+export type PadAim = 'dock' | { pick: Plan.PlanPick; rect: PadPlace };
+type Aim = { desk: string; at: PadAim; label: string };
+/** So nah am Kartenrand (Pixel) gilt der Rand des ganzen Desks. */
+const EDGE_PX = 9;
 
 type Row = { kind: 'pad'; pad: Pad } | { kind: 'sheet'; pad: Pad; sheet: string };
 type Tile = { desk: string; wi: number; id: string; pad?: Pad; dock?: boolean; rect: { x: number; y: number; w: number; h: number } };
@@ -117,7 +129,9 @@ export function NotesCockpit(p: NotesCockpitProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [moving, setMoving] = useState<string | null>(null);
-  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; run?: () => void } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; name: string; x: number; y: number; aim: Aim | null } | null>(null);
+  const dragged = useRef(false);
   const rowBtns = useRef(new Map<string, HTMLButtonElement>());
   const tileBtns = useRef(new Map<string, HTMLButtonElement>());
   const later = (f: () => void) => requestAnimationFrame(f);
@@ -203,6 +217,122 @@ export function NotesCockpit(p: NotesCockpitProps) {
     setSel(pad.id);
     toRow(`p:${pad.id}`);
   };
+  // ---------------------------------------------------------------- A513: Ziehen im Lageplan
+  /** Kacheln eines Desks zum Ablegen: Slots, im Notes & Docs Desk die Pads. */
+  const planOf = (desk: string): Plan.PlanTile[] =>
+    notesOn(desk)
+      ? [...treeOf(desk)].map(([id, rect]) => ({ id, name: padTitle(ws, (ws.pads ?? []).find((x) => x.id === id)!), rect }))
+      : (desks.find((d) => d.id === desk)?.areas ?? []).flatMap((a) => (a.rect ? [{ id: a.id, name: a.title, rect: a.rect }] : []));
+  const aimAt = (pad: Pad, cx: number, cy: number): Aim | null => {
+    const el = document.elementFromPoint(cx, cy);
+    const mapEl = el?.closest<HTMLElement>('.ncp__map');
+    if (!mapEl) return null;
+    const desk = mapEl.dataset.win ?? '';
+    const other = desk !== pad.desk;
+    const at = (what: string) => (other ? `${deskTitle(desk)} · ${what}` : what);
+    if (el?.closest('.ncp__dock')) return pad.docked && !other ? null : { desk, at: 'dock', label: at(NC.dock) };
+    const tiled = notesOn(desk);
+    // Kacheln eines fremden Notes & Docs Desk ordnet er selbst – dort zählt nur der Desk
+    if (tiled && desk !== p.win) return other ? { desk, at: { pick: { tile: null, zone: 'full' }, rect: { x: 0, y: 0, w: 1, h: 1 } }, label: deskTitle(desk) } : null;
+    const box = mapEl.getBoundingClientRect();
+    const band = tiled ? 0 : bandOf(desk);
+    const x = (cx - box.left) / box.width;
+    const y = (cy - box.top) / box.height;
+    const near: Record<Plan.PlanSide, number> = { left: cx - box.left, right: box.right - cx, top: cy - box.top, bottom: box.bottom - cy };
+    const edge = Plan.PLAN_SIDES.find((s) => near[s] < EDGE_PX);
+    const tiles = planOf(desk);
+    // der Plan rechnet mit einem Außenrand, die Karte hat keinen
+    const inner = (v: number) => Plan.PLAN_RIM + (1 - 2 * Plan.PLAN_RIM) * Math.min(0.9999, Math.max(0.0001, v));
+    const pick: Plan.PlanPick = edge ? { tile: null, zone: edge } : Plan.pickAt(tiles, inner(x / (1 - band)), inner(y));
+    if (tiled) {
+      if (pick.tile === pad.id || (!pick.tile && (pick.zone === 'full' || tiles.length < 2))) return null;
+      // von einem anderen Desk gibt es nichts zu tauschen: daneben legen (wie beim Ziehen zwischen Desks, A485)
+      if (other && pick.zone === 'full') pick.zone = 'right';
+    }
+    return { desk, at: { pick, rect: Plan.pickRect(tiles, pick) }, label: at(Plan.pickName(tiles, pick, tiled ? 'notesMove' : 'pad')) };
+  };
+  const put = (pad: Pad, aim: Aim) => {
+    const name = padTitle(ws, pad);
+    const u = p.onSpot(pad.id, aim.desk, aim.at);
+    if (!u) {
+      const text = NC.already(name);
+      p.say(text);
+      return setUndo({ text });
+    }
+    const text = NC.placed(name, aim.label);
+    p.say(text);
+    const to = aim.at === 'dock' ? `dock:${aim.desk}` : pad.id;
+    setUndo({ text, run: () => (p.dispatch({ type: 'padDropUndo', undo: u }), p.say(NC.undone), toTile(tileOfPad(pad))) });
+    toTile(to);
+  };
+  const startDrag = (e: ReactPointerEvent, pad: Pad) => {
+    if (e.button !== 0 || editing) return;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const name = padTitle(ws, pad);
+    let started = false;
+    let aim: Aim | null = null;
+    const move = (ev: PointerEvent) => {
+      if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      if (!started) document.body.classList.add('gesture');
+      started = dragged.current = true;
+      aim = aimAt(pad, ev.clientX, ev.clientY);
+      setDrag({ id: pad.id, name, x: ev.clientX, y: ev.clientY, aim });
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('keydown', esc, true);
+      document.body.classList.remove('gesture');
+      setDrag(null);
+      setTimeout(() => (dragged.current = false), 0);
+    };
+    const up = () => {
+      stop();
+      if (!started) return;
+      if (aim) return put(pad, aim);
+      p.say(NC.noDrop);
+      setUndo({ text: NC.noDrop });
+    };
+    const esc = (ev: globalThis.KeyboardEvent) => {
+      if (ev.key !== 'Escape' || !started) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      stop();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', stop);
+    window.addEventListener('keydown', esc, true);
+  };
+  /** Alt + Pfeil = verschieben, mit Umschalt = Größe – wie am Pad; im Notes & Docs Desk mit dem Nachbarn tauschen. */
+  const nudge = (e: KeyboardEvent, pad: Pad | undefined): boolean => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || !e.key.startsWith('Arrow')) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!pad || pad.docked) return p.say(NC.nudgeDock), true;
+    const side = e.key.slice(5).toLowerCase();
+    if (notesOn(pad.desk)) {
+      const tiles = planOf(pad.desk);
+      const to = Plan.neighbour(tiles, pad.id, side === 'up' ? 'top' : side === 'down' ? 'bottom' : (side as 'left' | 'right'));
+      if (pad.desk !== p.win || e.shiftKey) p.say(NC.nudgeThere);
+      else if (!to) p.say(NOTES_TREE_TEXT.noNeighbour);
+      else if (!e.repeat && p.onSpot(pad.id, pad.desk, { pick: { tile: to, zone: 'full' }, rect: Plan.pickRect(tiles, { tile: to, zone: 'full' }) })) p.say(NOTES_TREE_TEXT.swapped(padTitle(ws, pad), tiles.find((t) => t.id === to)!.name));
+      return true;
+    }
+    const at = placeOf(ws, pad.desk, pad.id);
+    if (!at) return p.say(NC.noPlace), true;
+    const step = e.repeat ? PAD_STEP_HOLD : PAD_STEP;
+    const dx = side === 'left' ? -step : side === 'right' ? step : 0;
+    const dy = side === 'up' ? -step : side === 'down' ? step : 0;
+    const lim = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    const next = e.shiftKey ? { ...at, w: lim(at.w + dx, 0.1, 1 - at.x), h: lim(at.h + dy, 0.1, 1 - at.y) } : { ...at, x: lim(at.x + dx, 0, 1 - at.w), y: lim(at.y + dy, 0, 1 - at.h) };
+    p.dispatch({ type: 'padPlace', desk: pad.desk, id: pad.id, place: next });
+    p.say(e.shiftKey ? NC.sized(Math.round(next.w * 100), Math.round(next.h * 100)) : PAD_TEXT.moved(PAD_TEXT.where(next.x + next.w / 2, next.y + next.h / 2)));
+    return true;
+  };
+
   const startRename = (pad: Pad, sheet: string) => {
     setDraft(sheetName(sheet));
     setEditing(`s:${pad.id}:${sheet}`);
@@ -234,6 +364,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
   };
 
   const onTileKey = (e: KeyboardEvent, t: Tile) => {
+    if (nudge(e, t.pad)) return;
     const first = padsOfTile(t)[0];
     const keys: Record<string, () => void> = {
       ArrowRight: () => toTile(neighbour(t, 1, 0)?.id),
@@ -255,6 +386,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
   };
 
   const onRowKey = (e: KeyboardEvent, r: Row) => {
+    if (nudge(e, r.pad)) return;
     const key = rowKey(r);
     const i = order.indexOf(key);
     const n = order.length;
@@ -334,10 +466,11 @@ export function NotesCockpit(p: NotesCockpitProps) {
             className="overview__go"
             tabIndex={key === focusKey ? 0 : -1}
             aria-label={NC.padRow(title, pad.sheets.length, !!pad.docked, q || other ? deskTitle(pad.desk) : '')}
-            title={NC.show}
+            title={NC.showDrag}
             onFocus={() => setCur(key)}
             onKeyDown={(e) => onRowKey(e, r)}
-            onClick={() => p.onShowPad(pad.id)}
+            onPointerDown={(e) => startDrag(e, pad)}
+            onClick={() => !dragged.current && p.onShowPad(pad.id)}
           >
             <Icon name={pad.docked ? 'dock' : 'note'} size={14} className="icon ncp__kind" />
             <span className="overview__name">{title}</span>
@@ -439,15 +572,19 @@ export function NotesCockpit(p: NotesCockpitProps) {
     const pads = padsOn(ws, d.id);
     const ds = dockOf(ws, d.id);
     return (
-      <section key={d.id || 'main'} className={d.here ? 'radar__win' : 'radar__win is-other'} aria-label={d.here ? `Dieser Desk · ${d.title}` : d.title}>
+      <section key={d.id || 'main'} className={d.here ? 'radar__win' : 'radar__win is-other'} aria-label={d.here ? RADAR_TEXT.thisDeskOf(d.title) : d.title}>
         <div className="radar__win-head">
           <strong>
             <Icon name="desk" className="icon radar__win-icon" />
-            {d.here ? `Dieser Desk · ${d.title}` : d.title}
+            {d.here ? RADAR_TEXT.thisDeskOf(d.title) : d.title}
           </strong>
           <span className="muted">{NC.pads(pads.length)}</span>
         </div>
         <div className="radar__map ncp__map" data-win={d.id} style={{ ['--ar' as string]: d.aspect }}>
+          {/* A513: Vorschau beim Ziehen – genau die Stelle, an der das Pad landet */}
+          {drag?.aim?.desk === d.id && drag.aim.at !== 'dock' && (
+            <span className="plan__hit ncp__hit" aria-hidden="true" style={hitStyle(drag.aim.at.rect, notesOn(d.id) ? 0 : bandOf(d.id))} />
+          )}
           {/* Slots nur blass als Lage – Pads verdecken Portale (P4) */}
           {d.areas.map((a) => {
             const r = a.rect ?? { x: 0, y: 0, w: 1, h: 1 };
@@ -475,7 +612,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
               const state = t.dock ? (ds.off ? NC.dockOff : ds.folded ? NC.dockFolded : '') : '';
               const isTop = !!t.pad && topOf(d.id)?.id === t.pad.id;
               const noPlace = !!t.pad && !placeOf(ws, d.id, t.pad.id);
-              const cls = ['ncp__tile', t.dock ? 'ncp__dock' : 'ncp__frame', on && 'is-sel', isTop && 'is-top', q && (hit ? 'is-hit' : 'is-miss'), ds.off && t.dock && 'is-off', noPlace && 'is-noplace'].filter(Boolean).join(' ');
+              const cls = ['ncp__tile', t.dock ? 'ncp__dock' : 'ncp__frame', on && 'is-sel', isTop && 'is-top', q && (hit ? 'is-hit' : 'is-miss'), ds.off && t.dock && 'is-off', noPlace && 'is-noplace', drag && drag.id === t.pad?.id && 'is-drag', t.dock && drag?.aim?.desk === d.id && drag.aim.at === 'dock' && 'is-drop'].filter(Boolean).join(' ');
               return (
                 <button
                   key={t.id}
@@ -485,12 +622,13 @@ export function NotesCockpit(p: NotesCockpitProps) {
                   }}
                   type="button"
                   className={cls}
-                  style={{ left: `calc(${r.x * 100}% + 3px)`, top: `calc(${r.y * 100}% + 3px)`, width: `calc(${r.w * 100}% - 6px)`, height: `calc(${r.h * 100}% - 6px)` }}
+                  style={{ ...(t.dock ? { right: '3px' } : { left: `calc(${r.x * 100}% + 3px)` }), top: `calc(${r.y * 100}% + 3px)`, width: `calc(${r.w * 100}% - 6px)`, height: `calc(${r.h * 100}% - 6px)` }}
                   tabIndex={on ? 0 : -1}
                   aria-pressed={on}
-                  title={noPlace ? NC.noPlace : undefined}
+                  title={t.dock ? undefined : noPlace ? `${NC.noPlace}. ${NC.dragHint}` : NC.dragHint}
                   aria-label={t.dock ? NC.dockTile(list.length, state) : NC.tile(title, t.pad!.sheets.length, noPlace ? NC.noPlace : placeText(placeOf(ws, d.id, t.pad!.id)!))}
                   onFocus={() => setSel(t.id)}
+                  onPointerDown={(e) => t.pad && startDrag(e, t.pad)}
                   onClick={() => setSel(t.id)}
                   onDoubleClick={() => list[0] && toRow(`p:${list[0].id}`)}
                   onKeyDown={(e) => onTileKey(e, t)}
@@ -606,16 +744,21 @@ export function NotesCockpit(p: NotesCockpitProps) {
           {/* Meldung am Ort (F-214): direkt unter der Liste, 2 s, mit Rückgängig */}
           {undo && (
             <p className="ncp__undo" role="status">
-              {undo.text} ·{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  undo.run();
-                  setUndo(null);
-                }}
-              >
-                {NC.undo}
-              </button>
+              {undo.text}
+              {undo.run && (
+                <>
+                  {' ·'}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      undo.run!();
+                      setUndo(null);
+                    }}
+                  >
+                    {NC.undo}
+                  </button>
+                </>
+              )}
             </p>
           )}
           {p.opacity && (
@@ -626,9 +769,17 @@ export function NotesCockpit(p: NotesCockpitProps) {
           )}
         </section>
       </div>
+      {drag && (
+        <div className="ghost radar__ghost" style={{ left: drag.x + 14, top: drag.y + 14 }} aria-hidden="true">
+          {drag.name}
+          {drag.aim && ` → ${drag.aim.label}`}
+        </div>
+      )}
     </div>
   );
 }
+
+const hitStyle = (r: PadPlace, band: number) => ({ left: `${r.x * (1 - band) * 100}%`, top: `${r.y * 100}%`, width: `${r.w * (1 - band) * 100}%`, height: `${r.h * 100}%` });
 
 /** N10: Ziel-Desk wählen – gleiche Bedienung wie „Verschieben nach …“ bei den Portalen. */
 function DeskPicker(props: { title: string; desks: { id: string; title: string; disabled: boolean }[]; onPick: (desk: string) => void; onCancel: () => void }) {

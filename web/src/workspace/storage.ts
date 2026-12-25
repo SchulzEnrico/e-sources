@@ -126,6 +126,7 @@ export function parsePanel(v: unknown): PanelMeta | null {
   if (v.dev === true) panel.dev = true;
   if (typeof v.areaName === 'string') panel.areaName = v.areaName;
   if (typeof v.set === 'string') panel.set = v.set; // A503 (F-290)
+  if (typeof v.linkTo === 'string' && v.linkTo && v.linkTo !== v.id) panel.linkTo = v.linkTo; // A508 (F-108)
   if (typeof v.win === 'string' && v.win) panel.win = v.win;
   const tint = parseTint(v.tint);
   if (tint) panel.tint = tint;

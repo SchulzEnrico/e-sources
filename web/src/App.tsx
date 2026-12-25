@@ -1,5 +1,7 @@
 import { panelsOfSet, planOpen, setOf } from './workspace/portalSets';
 import { NAMED_TEXT } from './workspace/terms';
+import { linkTarget } from './workspace/linkTo';
+import { LINK_TO_TEXT } from './workspace/terms';
 import { isSeat, keepsDetails, keepsPasswords, showsPages, signOutPages, whenBarred, whenDetails } from './workspace/webPage';
 import { PasswordsDialog } from './components/Passwords';
 import { MyDetailsDialog } from './components/MyDetails';
@@ -3852,12 +3854,33 @@ function DeskApp(props: DeskProps) {
     if (mode.kind === 'max' && mode.id !== id) setMode({ kind: 'max', id });
   };
 
+  /** A508 (F-108): Link aus Portal `from` in das verknüpfte Portal. Gearbeitet wird in `from` weiter; false = nicht verknüpft. */
+  const openLinked = (from: string, url: string): boolean => {
+    const to = linkTarget(ws, from);
+    if (!to || opensOutside(ws, url)) return false;
+    if (openBookmark(ws, to.id, url).result === 'full') {
+      setHint({ id: from, text: LINK_TO_TEXT.full(to.name, TAB_MAX) });
+      return true;
+    }
+    dispatch({ type: 'stackFront', setup, id: to.id });
+    dispatch({ type: 'openBookmark', panel: to.id, url });
+    rememberUrl(url);
+    // Ist das Ziel in „Solo“ oder „2“ nicht zu sehen, kommt es nach vorn
+    const at = areaOf(view, to.id);
+    if (mode.kind === 'max' ? mode.id !== to.id : mode.kind === 'split' && !splitSelection(view, active && areaOf(view, active), splitCount(mode.count)).includes(at ?? '')) {
+      setActive(to.id);
+      if (mode.kind === 'max') setMode({ kind: 'max', id: to.id });
+    }
+    sayLive(LINK_TO_TEXT.opened(hostOf(url), to.name));
+    return true;
+  };
+
   /**
    * F-206 Schritt 6 (V93, Q5): Quelle aus einer Notiz öffnen – ist die Seite schon in einem Portal offen, dorthin
    * (Stelle wird in diesem Tab angesprungen), sonst als neuer Tab im vorderen Portal der Main Stage (F-207, V97) bzw.
    * ohne Stage im aktiven Portal.
    */
-  const openSourceUrl = (url: string, title: string) => {
+  const openSourceUrl = (url: string, title: string, from?: string) => {
     if (opensOutside(ws, url)) return launch(url, title, launcher.how);
     const key = sameUrlKey(NS.urlWithoutSpot(url));
     for (const p of ws.panels)
@@ -3867,6 +3890,7 @@ function DeskApp(props: DeskProps) {
           if (!sameUrl(t.url, url)) dispatch({ type: 'setUrl', id: p.id, url });
           return;
         }
+    if (from && openLinked(from, url)) return;
     const st = notesMode ? undefined : St.stageOf(ws, win);
     const id = (st && shownView.slots.find((x) => x.id === st.area)?.front.id) || currentPanel();
     if (!id) return notify(APP_TEXT.slotFirstQuelle);
@@ -3877,7 +3901,7 @@ function DeskApp(props: DeskProps) {
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<OpenSourceDetail>).detail;
-      if (d?.url) openSourceRef.current(d.url, d.title);
+      if (d?.url) openSourceRef.current(d.url, d.title, d.from);
     };
     window.addEventListener(OPEN_SOURCE_EVENT, on);
     return () => window.removeEventListener(OPEN_SOURCE_EVENT, on);
@@ -5260,6 +5284,7 @@ function DeskApp(props: DeskProps) {
         })()}
         engineName={engineOf(ws).name}
         linkDrag={linkDrag}
+        onLink={(url) => openLinked(meta.id, url)}
         onOpenNewTab={(url) => {
           if (meta.tabs.length >= TAB_MAX) return notify(APP_TEXT.tabsMax(TAB_MAX));
           dispatch({ type: 'addTab', id: meta.id, url });

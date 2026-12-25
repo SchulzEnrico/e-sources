@@ -49,11 +49,13 @@ export function AimBoard(props: { state: D.State; profile: D.Profile; day: strin
   const balance = !!(p.move?.week?.bewegung || p.move?.week?.ruhe || p.move?.kraft || p.move?.km || p.move?.schlaf);
   if (props.small && !l.length) return null;
   return (
-    <section className={`aims${props.small ? ' aims--small' : ''}${all ? ' is-all' : ''}`} aria-label="Tagesziele">
+    <section className={`aims${props.small ? ' aims--small' : ''}${!props.small && l.length ? ` aims--row${l.length > 2 ? ' aims--many' : ''}` : ''}${all ? ' is-all' : ''}`} aria-label="Tagesziele">
       {l.length ? (
         <>
-          {props.label && <p className="aims__day">{props.label}</p>}
-          <p className="aims__say" role="status">{pause ? pauseText : A.cheer(l, now)}</p>
+          <div className="aims__top">
+            {props.label && <p className="aims__day">{props.label}</p>}
+            <p className="aims__say" role="status">{pause ? pauseText : A.cheer(l, now)}</p>
+          </div>
           <ul className="rings">{l.map((x) => <Ring key={x.aim.id} x={x} />)}</ul>
           {!props.small && <button type="button" className="btn" onClick={() => setEdit(true)}><Icon name="sliders" size={18} /> Ziele ändern</button>}
         </>

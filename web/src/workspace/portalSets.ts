@@ -8,6 +8,7 @@
  * Die Id entsteht aus dem Portal: Zwei Geräte, die dasselbe Portal übernehmen, legen es nicht doppelt an.
  */
 import { sameUrlKey } from './bookmarks';
+import { isSetLink, unnameLinks } from './linkTo';
 import type { ScreenSetup } from './screen';
 import { opensOutside } from './sourceOpen';
 import { parseTint } from './tint';
@@ -128,7 +129,7 @@ export function openSet(ws: Workspace, setup: ScreenSetup, id: string, max: numb
     const made = !last && canAddArea(next, at) && v.slots.length < max ? addArea(next, at, 'right') : addPanel(next, at, own ?? near ?? v.slots[0]?.id);
     const fresh = made.panels.find((p) => !had.has(p.id)); if (!fresh) break;
     count++; last = fresh.id; const name = count > 1 ? `${s.name} ${count}` : s.name;
-    const r = fill({ ...made, panels: made.panels.map((p) => (p.id === fresh.id ? { ...p, name, set: s.id, ...(s.tint ? { tint: s.tint } : {}) } : p)) }, fresh.id, rest); next = r.ws; rest = r.rest;
+    const r = fill({ ...made, panels: made.panels.map((p) => (p.id === fresh.id ? { ...p, name, set: s.id, ...(s.tint ? { tint: s.tint } : {}), ...(s.linkTo ? { linkTo: s.linkTo } : {}) } : p)) }, fresh.id, rest); next = r.ws; rest = r.rest;
   }
   return next;
 }
@@ -167,7 +168,7 @@ export function editSet(ws: Workspace, e: SetEdit): Workspace {
       const { seen, off, ...rest } = s; const n = (seen ?? []).filter((u) => sameUrlKey(u) !== k);
       return put({ ...rest, sources: s.sources.filter((i) => !gone.has(i)), ...(n.length ? { seen: n } : {}), off: [...(off ?? []).filter((u) => sameUrlKey(u) !== k), e.url].slice(-SEEN_MAX) });
     }
-    case 'delete': { const list = sets.filter((x) => x.id !== s.id); const { portalSets: _s, ...rest } = ws; return { ...rest, panels: ws.panels.map((p) => (p.set === s.id ? { ...p, set: '' } : p)), ...(list.length ? { portalSets: list } : {}) }; }
+    case 'delete': { const list = sets.filter((x) => x.id !== s.id); const { portalSets: _s, ...rest } = ws; return { ...rest, panels: unnameLinks(ws.panels, s.id).map((p) => (p.set === s.id ? { ...p, set: '' } : p)), ...(list.length ? { portalSets: list } : {}) }; }
   }
 }
 
@@ -179,6 +180,6 @@ export function parsePortalSets(x: unknown): PortalSet[] {
     const s = v as Record<string, unknown> | null;
     if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !s.id || typeof s.name !== 'string' || !s.name.trim() || seen.has(s.id)) return [];
     seen.add(s.id); const tint = parseTint(s.tint); const n = strs(s.seen).filter(isPage).slice(-SEEN_MAX), o = strs(s.off).filter(isPage).slice(-SEEN_MAX);
-    return [{ id: s.id, name: s.name, ...(tint ? { tint } : {}), sources: strs(s.sources), ...(n.length ? { seen: n } : {}), ...(o.length ? { off: o } : {}) }];
+    return [{ id: s.id, name: s.name, ...(tint ? { tint } : {}), sources: strs(s.sources), ...(n.length ? { seen: n } : {}), ...(o.length ? { off: o } : {}), ...(isSetLink(s.linkTo) ? { linkTo: s.linkTo } : {}) }];
   });
 }

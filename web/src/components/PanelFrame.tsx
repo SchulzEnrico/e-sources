@@ -31,7 +31,8 @@ import { WebPage } from './WebPage';
 import { PORTAL_SHOW_TEXT } from '../workspace/terms';
 import { AFTER_WORK_TEXT, GROUP_TEXT } from '../workspace/terms';
 import { PORTAL_HEAD_TEXT as H } from '../workspace/terms';
-import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_PAGE_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT } from '../workspace/terms';
+import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_PAGE_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT, LINK_TO_TEXT } from '../workspace/terms';
+import { linkChoices, linkTarget, plainLink } from '../workspace/linkTo';
 import { looksLikeAddress } from '../workspace/websearch';
 import type { ShownTint } from '../workspace/tint';
 import { inkOn, lookOf, rgbOf } from '../workspace/look';
@@ -219,6 +220,8 @@ interface Props {
   linkDrag?: boolean;
   /** F-189: Link als neuen Tab in diesem Portal öffnen. */
   onOpenNewTab?: (url: string) => void;
+  /** A508 (F-108): Link in dem, was das Portal zeigt; false = nicht verknüpft, dann gilt der übliche Weg */
+  onLink?: (url: string) => boolean;
   /** A467 (F-200): Untersuchen – `node` = Ansicht in diesem Portal (im Portal rechts oder im Reiter), `lit` = wird gerade untersucht bzw. zeigt es */
   inspect?: { node?: ReactNode; lit: boolean; onToggle: () => void };
   /** F-189: Name der Suchmaschine für den Vorschlag „im Web suchen“. */
@@ -820,6 +823,11 @@ export function PanelFrame(p: Props) {
     }, reloadMin * 60_000);
     return () => window.clearInterval(t);
   }, [reloadMin, url, tab.id, p.asleep, p.panel.id]);
+  // A508 (F-108): Links aus diesem Portal öffnen sich in einem anderen
+  const linksIn = linkTarget(p.ws, p.panel.id);
+  const pageLink = (link: string) => void (p.onLink?.(link) || p.onOpenNewTab?.(link));
+  // Das Häkchen im offenen Menü ist die Rückmeldung; eine Meldung läge darüber
+  const setLink = (to?: string) => p.dispatch({ type: 'panelLink', id: p.panel.id, to });
   const setReloadMin = (min: number) => {
     p.dispatch({ type: 'panelReload', id: p.panel.id, min });
     p.notify(RELOAD_TEXT.said(p.panel.name, min));
@@ -1024,6 +1032,10 @@ export function PanelFrame(p: Props) {
         const title = pageName;
         p.dispatch({ type: 'noteLink', id, url: seen, title, sid: newId(), by: p.ws.profile?.name || undefined });
         flash({ text: NS.SOURCE_LINK_TEXT.autoLinked(title), ms: 3000 });
+      }}
+      onClickCapture={(e) => {
+        const link = linksIn ? plainLink(e, window.location.origin) : null;
+        if (link && p.onLink?.(link)) (e.preventDefault(), e.stopPropagation());
       }}
       onMouseDown={p.onActivate}
       onFocus={p.onFocusIn}
@@ -1470,6 +1482,17 @@ export function PanelFrame(p: Props) {
                   {(page, go) =>
                     page === 'space' ? (
                       <SpacePage ws={p.ws} kind="panel" id={p.panel.id} what={p.panel.name} dispatch={p.dispatch} go={go} />
+                    ) : page === 'link' ? (
+                      // A508 (F-108): Häkchen wandert am Ort, das Menü bleibt offen (wie bei Space und Gruppen)
+                      <>
+                        <Item icon="back" back onClick={() => go('')}>{H.back}</Item>
+                        <MenuHead>{LINK_TO_TEXT.head(p.panel.name)}</MenuHead>
+                        <Item icon="portal" checked={!linksIn} onClick={() => setLink()}>{LINK_TO_TEXT.own}</Item>
+                        {linkChoices(p.ws, p.panel.id).map((c) => (
+                          <Item key={c.id} icon="send" checked={c.checked} onClick={() => setLink(c.id)}>{c.name}</Item>
+                        ))}
+                        <li className="menu__note" role="none">{!linkChoices(p.ws, p.panel.id).length ? LINK_TO_TEXT.none : WP.showsPages() ? LINK_TO_TEXT.noteApp : LINK_TO_TEXT.note}</li>
+                      </>
                     ) : page === 'groups' && p.groups ? (
                       // V209 (F-64 G3): Gruppen dieses Portals – Häkchen je Gruppe, neue Gruppe, Verwaltung
                       <>
@@ -1528,6 +1551,7 @@ export function PanelFrame(p: Props) {
                   )}
                   <Item icon="newTab" onClick={run(addTab)}>{H.newTab}</Item>
                   <Item icon="stackOn" onClick={run(p.onAddHere)}>Neues Portal auf „{p.panel.name}“ legen</Item>
+                  {p.onLink && <Item icon="send" hint={LINK_TO_TEXT.menuHint} onClick={() => go('link')}>{LINK_TO_TEXT.menu(linksIn?.name)}</Item>}
                   {/* F-27, F-28: Panel oder ganze Area auf eine andere Area, auch in ein anderes Fenster */}
                   <li className="menu__sep" role="separator" />
                   <Item icon="move" onClick={() => go('panel')}>{H.movePortal}</Item>
@@ -1803,7 +1827,7 @@ export function PanelFrame(p: Props) {
               onDragOver={(e) => dragTab.current && e.preventDefault()}
               onDrop={(e) => dropTab(e, i)}
               onClick={() => p.onSelectTab(t.id)}
-              title={`${t.url ?? tabLabel(t, p.ws)}${isPaused(t) ? ` · ${PAUSE_TEXT.paused}` : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? ` · ${PAUSE_TEXT.tabKept}` : ''}${t.id === tab.id && reloadMin ? ` · ${RELOAD_TEXT.badge(reloadMin)}` : ''}`}
+              title={`${t.url ?? tabLabel(t, p.ws)}${isPaused(t) ? ` · ${PAUSE_TEXT.paused}` : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? ` · ${PAUSE_TEXT.tabKept}` : ''}${t.id === tab.id && reloadMin ? ` · ${RELOAD_TEXT.badge(reloadMin)}` : ''}${linksIn ? ` · ${LINK_TO_TEXT.badge(linksIn.name)}` : ''}`}
             >
               <span className="tab__label">{(WP.isPage(t.url) && WP.pageState(frameKey(t))?.title) || tabLabel(t, p.ws)}</span>
               {/* F-201/F-202: Pause-Zeichen vor dem × – Zustand auf einen Blick, Klick öffnet das Pause-Menü */}
@@ -1952,14 +1976,14 @@ export function PanelFrame(p: Props) {
                   style={frameStyle}
                   src={t.url}
                   web={WP.isPage(t.url) ? frameKey(t) : undefined}
-                  onTab={p.onOpenNewTab}
+                  onTab={pageLink}
                   title={`${p.panel.name} – ${tabLabel(t, p.ws)}`}
                   referrerPolicy="strict-origin-when-cross-origin"
                   allow="fullscreen; picture-in-picture; encrypted-media; clipboard-write"
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
                 />
               ) : WP.isPage(t.url) ? (
-                <WebPage key={frameKey(t)} id={frameKey(t)} url={t.url} label={`${p.panel.name} – ${tabLabel(t, p.ws)}`} hidden={t.id !== tab.id} style={frameStyle} onTab={p.onOpenNewTab} />
+                <WebPage key={frameKey(t)} id={frameKey(t)} url={t.url} label={`${p.panel.name} – ${tabLabel(t, p.ws)}`} hidden={t.id !== tab.id} style={frameStyle} onTab={pageLink} />
               ) : (
               <iframe
                 key={`${t.id}#${t.url}#${reloads[t.id] ?? 0}`}

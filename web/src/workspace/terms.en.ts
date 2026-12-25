@@ -2242,6 +2242,18 @@ export const EN: EnglishTerms = {
     docsFind: 'Search documents',
     docsFindHint: 'Searches name, kind and content of the documents (Esc clears the field)',
   },
+  LINK_TO_TEXT: {
+    menu: (name?: string) => (name ? `Open links in: “${name}”` : 'Open links in …'),
+    menuHint: 'Open links from this portal in another one, e.g. the list on the left, the content on the right',
+    head: (portal: string) => `Open links from “${portal}” in`,
+    own: 'In this portal',
+    none: 'This desk needs a second portal for that.',
+    note: 'Applies to sources and links in notes and documents.',
+    noteApp: 'Applies to sources and links in notes and documents, and on web pages to links that would otherwise open a new tab, also with ⌘ and click.',
+    badge: (to: string) => `Links open in “${to}”`,
+    opened: (host: string, to: string) => `${host} opened in “${to}”.`,
+    full: (to: string, max: number) => `“${to}” already has ${max} tabs open. Close one there, then the link will open.`,
+  },
   RELOAD_TEXT: {
     label: 'Reload',
     group: 'Reload automatically',

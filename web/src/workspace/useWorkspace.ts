@@ -1,4 +1,5 @@
 import { type DeskDropUndo, dockAt, dropOnDesk, undoDeskDrop } from './deskDrag';
+import { keepLinks, setLinkTo } from './linkTo';
 import type { DragWhat } from './deskDragTypes';
 import { type PadDrop, type PadDropUndo, dropPad, undoPadDrop } from './padDrag';
 import { type TabAt, type TabDropUndo, type TabRef, dropTab, undoTabDrop } from './tabDrag';
@@ -191,6 +192,7 @@ export type Action =
   /** F-200: Entwickler-Modus je Portal */
   | { type: 'devPanel'; id: string; color?: DevView['color'] }
   | { type: 'panelReload'; id: string; min?: number }
+  | { type: 'panelLink'; id: string; to?: string }
   /** A467 (F-200): Untersuchen einschalten bzw. den Ort wechseln; `beside` = im eigenen Slot neben dem Portal */
   | { type: 'inspectOpen'; id: string; setup: ScreenSetup; beside: boolean }
   | { type: 'inspectPlace'; id: string; setup: ScreenSetup; beside: boolean }
@@ -696,7 +698,7 @@ export function reducer(ws: Workspace, a: Action): Workspace {
   // V328: gelöschte Prüfpunkte am Stand vermerken – nur bei Bedienung, nie beim Abgleich oder Laden eines Stands
   // F-278 (V333, Bauplan 1): Änderungszeit je Eintrag und Feld, Löschvermerke – nur bei Bedienung
   if (GONE_SKIP.has(a.type)) return kept;
-  const marked = PL.markPruefGone(ws, SS.trackPortals(ws, kept)); // A503 (F-290): benannte Portale merken sich ihre Seiten
+  const marked = PL.markPruefGone(ws, keepLinks(ws, SS.trackPortals(ws, kept))); // A503 (F-290): benannte Portale merken sich ihre Seiten
   return RR.carryRun(marked, stampChanges(ws, marked, Date.now())); // die Spur eines Knopf-/Regel-Laufs hängt am Stand
 }
 /** V328: Aktionen, die einen ganzen Stand übernehmen – dort fehlende Prüfpunkte sind nicht gelöscht. */
@@ -1479,6 +1481,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return W.toggleRulerAll(ws);
     case 'rulerPanel':
       return W.toggleRulerPanel(ws, a.id);
+    case 'panelLink':
+      return setLinkTo(ws, a.id, a.to);
     case 'panelReload':
       return W.setPanelReload(ws, a.id, a.min);
     case 'devPanel':

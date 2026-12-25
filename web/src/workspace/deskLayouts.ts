@@ -8,6 +8,7 @@
  * liegen als Vorrat in `Workspace.deskLayouts[win].list[i].saved`. Beim Wechsel wandert die
  * aktuelle Belegung in den Vorrat und die gewählte heraus; so geht nie etwas verloren (F-50).
  */
+import { moveLinkTo } from './linkTo';
 import { DESK_LAYOUT_TEXT } from './terms';
 import type { ScreenSetup } from './screen';
 import { SLOTS_MAX, screenClass } from './screen';
@@ -112,7 +113,7 @@ export function cloneContent(c: LayoutContent): LayoutContent {
   });
   const mapRec = (r: Record<string, Arrangement>) => Object.fromEntries(Object.entries(r).map(([k, a]) => [k, mapArr(a)]));
   return {
-    panels: c.panels.map((p) => ({ ...p, id: pid.get(p.id)!, ...(p.areaName ? { areaName: nid.get(p.areaName) ?? p.areaName } : {}) })),
+    panels: c.panels.map((p) => ({ ...moveLinkTo(p, (x) => pid.get(x) ?? x), id: pid.get(p.id)!, ...(p.areaName ? { areaName: nid.get(p.areaName) ?? p.areaName } : {}) })),
     layouts: mapRec(c.layouts),
     preferred: mapRec(c.preferred),
     areaNames: c.areaNames.map((a) => ({ ...a, id: nid.get(a.id)! })),

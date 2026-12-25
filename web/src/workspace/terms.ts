@@ -1042,6 +1042,20 @@ export const DISPLAY_TEXT = {
 
 /** F-194: Zoom je Portal */
 /** F-19 (V198): Portal automatisch neu laden – z. B. für Dashboards oder Monitoring. */
+/** A508 (F-108): verknüpfte Portale */
+export const LINK_TO_TEXT = {
+  menu: (name?: string) => (name ? `Links öffnen in: „${name}“` : 'Links öffnen in …'),
+  menuHint: 'Links aus diesem Portal in einem anderen öffnen, z. B. links die Liste, rechts der Inhalt',
+  head: (portal: string) => `Links aus „${portal}“ öffnen in`,
+  own: 'In diesem Portal',
+  none: 'Dafür braucht dieser Desk ein zweites Portal.',
+  note: 'Gilt für Quellen und Links in Notizen und Dokumenten.',
+  noteApp: 'Gilt für Quellen und Links in Notizen und Dokumenten und auf Webseiten für Links, die sonst einen neuen Tab öffnen, auch mit ⌘ und Klick.',
+  badge: (to: string) => `Links öffnen sich in „${to}“`,
+  opened: (host: string, to: string) => `${host} in „${to}“ geöffnet.`,
+  full: (to: string, max: number) => `In „${to}“ sind schon ${max} Tabs offen. Schließe dort einen, dann öffnet sich der Link.`,
+};
+
 export const RELOAD_TEXT = {
   label: 'Neu laden',
   group: 'Automatisch neu laden',

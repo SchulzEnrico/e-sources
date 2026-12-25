@@ -62,6 +62,8 @@ export interface PanelMeta {
   areaName?: string;
   /** A503 (F-290): Verweis auf das benannte Portal (Id aus portalSets); '' = in der Übersicht gelöscht, nicht von selbst neu anlegen */
   set?: string;
+  /** A508 (F-108): Links aus diesem Portal öffnen sich in jenem (Id oder `set:<Id>` eines benannten Portals); gilt nur auf demselben Desk (linkTo.ts); fehlt = hier. */
+  linkTo?: string;
   /** F-15, F-125: Lineal nur für dieses Panel ein (true) oder aus (false); fehlt = wie Workspace.ruler.on. */
   ruler?: boolean;
   /** F-27: Zusatzfenster, in dem das Panel liegt (Id aus Workspace.windows); fehlt = Hauptfenster. */
@@ -173,6 +175,8 @@ export interface PortalSet extends Named {
   seen?: string[];
   /** entfernte Adressen – kommen nicht von selbst wieder */
   off?: string[];
+  /** A508 (F-108): Links aus diesem Portal öffnen sich in jenem benannten Portal (`set:<Id>`) */
+  linkTo?: string;
 }
 
 /** F-125: Lineal für alle Panels, mit Beschriftung und Strichfarbe (Index in RULER_COLORS). */

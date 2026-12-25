@@ -22,8 +22,13 @@ export const OPEN_SOURCE_EVENT = 'esource:openSource';
 export interface OpenSourceDetail {
   url: string;
   title: string;
+  /** A508 (F-108): Portal, in dem geklickt wurde; es kann Links in ein anderes schicken */
+  from?: string;
 }
-export const openSource = (d: OpenSourceDetail) => window.dispatchEvent(new CustomEvent<OpenSourceDetail>(OPEN_SOURCE_EVENT, { detail: d }));
+export const openSource = (d: OpenSourceDetail) => {
+  const from = document.activeElement?.closest<HTMLElement>('section[data-panel-id]')?.dataset.panelId;
+  window.dispatchEvent(new CustomEvent<OpenSourceDetail>(OPEN_SOURCE_EVENT, { detail: { ...d, ...(from ? { from } : {}) } }));
+};
 /** Q2 c (V93): Ziehen in beide Richtungen – Seite (Portal-Reiter, Library) auf eine Notiz, Notiz auf ein Portal. */
 export const DRAG_URL = 'application/x-esource-url';
 export const DRAG_NOTE = 'application/x-esource-note';

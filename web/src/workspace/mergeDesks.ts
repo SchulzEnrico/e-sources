@@ -10,6 +10,7 @@
  * - Ein geschlossener Desk bleibt, wenn das andere Gerät ihn danach geändert hat (D4).
  * - Fehlen in der geltenden Fassung Portale der anderen, kommt diese als Layout in den Desk (D2, `keepLoser`).
  */
+import { moveLinkTo } from './linkTo';
 import { freeName as numberName } from './names';
 import { layoutsOf, takeOut, type DeskLayout, type LayoutContent } from './deskLayouts';
 import { DESK_LAYOUT_TEXT } from './terms';
@@ -294,7 +295,7 @@ function copyContent(c: LayoutContent, known: ReadonlySet<string>): LayoutConten
   const to = (id: string) => ids.get(id) ?? id;
   const rec = (r: Record<string, Arrangement>) =>
     Object.fromEntries(Object.entries(r).map(([k, a]) => [k, { tree: a.tree, areas: Object.fromEntries(Object.entries(a.areas).map(([i, x]) => [i, { ...x, panels: x.panels.map(to), front: to(x.front) }])) }]));
-  return { panels: c.panels.map((p) => ({ ...p, id: to(p.id) })), layouts: rec(c.layouts), preferred: rec(c.preferred), areaNames: c.areaNames };
+  return { panels: c.panels.map((p) => ({ ...moveLinkTo(p, to), id: to(p.id) })), layouts: rec(c.layouts), preferred: rec(c.preferred), areaNames: c.areaNames };
 }
 
 /**

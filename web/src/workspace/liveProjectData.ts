@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A507", day: "2026-12-24" };
+export const LIVE_STAND = { chat: "A508", day: "2026-12-25" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -184,7 +184,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-278", "title": "**Abgleich auf mehreren Geräten – Zusammenführen statt Ersetzen** (Enrico 07.12.2026 12:59", "state": "part", "group": "Fokus und Timer", "chats": 7, "day": "2026-12-23", "base": false},
   {"f": "F-279", "title": "**Kundenfeedback im CRM** (Präsentation Weiterbildung Key Account Manager, 17.12.2026)", "state": "part", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-17", "base": false},
   {"f": "F-280", "title": "**Präsentationsfassung – abgespeckt, eigene Kopie** (für F-279, 17.12.2026)", "state": "part", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-17", "base": false},
-  {"f": "F-282", "title": "\\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "state": "part", "group": "Fokus und Timer", "chats": 116, "day": "2026-12-16", "base": false},
+  {"f": "F-282", "title": "\\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "state": "part", "group": "Fokus und Timer", "chats": 117, "day": "2026-12-16", "base": false},
   {"f": "F-283", "title": "ES-zen aus E-Sources öffnen (Enrico 22.12.2026, 06:17", "state": "done", "group": "Fokus und Timer", "chats": 6, "day": "2026-12-22", "base": false},
   {"f": "F-284", "title": "Versionsnummer in der Ansicht (Enrico 22.12.2026, 16:29", "state": "done", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-22", "base": false},
   {"f": "F-285", "title": "Gast-Modus für E-Sources", "state": "done", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-23", "base": false},
@@ -217,7 +217,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-119", "title": "Cockpit statt Monolith", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-106", "title": "Gedankenparkplatz", "state": "done", "group": "Toolbox und Integrationen", "chats": 2, "day": "2026-11-20", "base": false},
   {"f": "F-107", "title": "Aufgabe im Fokus", "state": "done", "group": "Toolbox und Integrationen", "chats": 2, "day": "2026-11-20", "base": false},
-  {"f": "F-108", "title": "Verknüpfte Portale", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
+  {"f": "F-108", "title": "Verknüpfte Portale", "state": "done", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-12-25", "base": false},
   {"f": "F-109", "title": "Wo war ich?", "state": "done", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-110", "title": "Zwischenablage-Verlauf in der Toolbox", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-111", "title": "Werkzeuge als Bausteine", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
@@ -263,7 +263,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 2, "day": "2026-11-20", "group": "Layouts", "fs": ["F-198", "F-199"], "title": "Layouts: 2 neue Anforderungen", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 4, "done": 0},
   {"no": 3, "day": "2026-11-20", "group": "Synchronisierung", "fs": ["F-120", "F-121"], "title": "Synchronisierung: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 2},
   {"no": 4, "day": "2026-11-20", "group": "Fokus und Timer", "fs": ["F-281", "F-270", "F-271", "F-272", "F-273", "F-274", "F-275", "F-276"], "title": "Fokus und Timer: 8 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 48, "done": 7},
-  {"no": 5, "day": "2026-11-20", "group": "Toolbox und Integrationen", "fs": ["F-100", "F-101", "F-102", "F-103", "F-104", "F-117", "F-118", "F-119", "F-106", "F-107", "F-108", "F-109", "F-110", "F-111", "F-112", "F-113"], "title": "Toolbox und Integrationen: 16 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 54, "done": 3},
+  {"no": 5, "day": "2026-11-20", "group": "Toolbox und Integrationen", "fs": ["F-100", "F-101", "F-102", "F-103", "F-104", "F-117", "F-118", "F-119", "F-106", "F-107", "F-109", "F-110", "F-111", "F-112", "F-113"], "title": "Toolbox und Integrationen: 15 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 52, "done": 3},
   {"no": 6, "day": "2026-11-21", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-123", "F-124", "F-125", "F-126", "F-127", "F-128", "F-129", "F-130", "F-131", "F-132", "F-134"], "title": "Schwebender Launcher (bisher Ablage): 11 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 22, "done": 11},
   {"no": 7, "day": "2026-11-21", "group": "Darstellung", "fs": ["F-122"], "title": "F-122 Eigenes Symbol für E-Sources", "why": "Die Darstellung sollte sich jedem Menschen anpassen – nicht umgekehrt.", "hours": 2, "done": 1},
   {"no": 8, "day": "2026-11-22", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-135", "F-136", "F-137", "F-138", "F-139", "F-140", "F-142", "F-143", "F-144", "F-145", "F-146", "F-147", "F-149", "F-150", "F-151", "F-152", "F-153", "F-154", "F-155", "F-158", "F-159", "F-160", "F-161", "F-162", "F-163", "F-164", "F-165", "F-166", "F-167", "F-169", "F-170", "F-171", "F-172", "F-173", "F-174", "F-175", "F-176", "F-177", "F-178", "F-179", "F-180", "F-181", "F-182", "F-183", "F-184", "F-185", "F-186"], "title": "Schwebender Launcher (bisher Ablage): 47 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 130, "done": 47},
@@ -313,7 +313,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 52, "day": "2026-12-01", "group": "Toolbox und Integrationen", "fs": ["F-116"], "title": "F-116 Drei Ebenen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 28, "done": 1},
   {"no": 53, "day": "2026-12-05", "group": "Fokus und Timer", "fs": ["F-268", "F-269"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 24, "done": 2},
   {"no": 54, "day": "2026-12-07", "group": "Fokus und Timer", "fs": ["F-267", "F-277"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 36, "done": 1},
-  {"no": 55, "day": "2026-12-16", "group": "Fokus und Timer", "fs": ["F-282"], "title": "F-282 \\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 232, "done": 0},
+  {"no": 55, "day": "2026-12-16", "group": "Fokus und Timer", "fs": ["F-282"], "title": "F-282 \\[entschieden A352 (Enrico 16.12.2026 15:07–15:57, Doc „A352 – ES-zen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 234, "done": 0},
   {"no": 56, "day": "2026-12-17", "group": "Fokus und Timer", "fs": ["F-279", "F-280"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 10, "done": 0},
   {"no": 57, "day": "2026-12-22", "group": "Layouts", "fs": ["F-200"], "title": "F-200 Entwickler-Modus je Portal", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 38, "done": 1},
   {"no": 58, "day": "2026-12-22", "group": "Fokus und Timer", "fs": ["F-283", "F-284"], "title": "Fokus und Timer: 2 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 18, "done": 2},
@@ -322,4 +322,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 61, "day": "2026-12-24", "group": "Layouts", "fs": ["F-189"], "title": "F-189 Web-Suche", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 8, "done": 0},
   {"no": 62, "day": "2026-12-24", "group": "Fokus und Timer", "fs": ["F-288", "F-289", "F-290"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 42, "done": 2},
   {"no": 63, "day": "2026-12-24", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 1},
+  {"no": 64, "day": "2026-12-25", "group": "Toolbox und Integrationen", "fs": ["F-108"], "title": "F-108 Verknüpfte Portale", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 2, "done": 1},
 ];

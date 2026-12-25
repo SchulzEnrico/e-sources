@@ -15,6 +15,7 @@ import { VIEW_BASE } from '../workspace/notes';
 import { download } from './docSave';
 import { DIALOG_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
+import { focusSoon } from '../workspace/focusSoon';
 import { wrongFile } from '../workspace/fileKind';
 import { newId } from '../workspace/workspace';
 import { rects as treeRects } from '../workspace/tree';
@@ -94,7 +95,7 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
-  const [undo, setUndo] = useState<{ text: string; u: NL.DeletedNotesLayout } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
   const cards = useRef(new Map<string, HTMLButtonElement>());
   const fileIn = useRef<HTMLInputElement>(null);
   const later = (f: () => void) => window.setTimeout(f, 0);
@@ -157,7 +158,16 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
     dispatch({ type: 'notesDelete', desk: win, id: own.id });
     const text = NLT.removed(own.name);
     say(`${text}. ${NLT.undoHint}`);
-    setUndo({ text, u: r.deleted });
+    const deleted = r.deleted;
+    setUndo({
+      text,
+      run: () => {
+        dispatch({ type: 'notesRestore', deleted });
+        setSel(deleted.layout.id);
+        say(NLT.undone(deleted.layout.name));
+        focusCard(deleted.layout.id);
+      },
+    });
     setSel(NL.notesLayoutsOf(r.ws, win).active);
     later(() => document.getElementById(`${P}undo`)?.focus());
   };
@@ -179,8 +189,12 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
     dispatch({ type: 'notesLoad', desk: win, id, name: nm, layout: r.layout });
     setError('');
     setSel(id);
-    tell(NLT.loaded(nm));
-    focusCard(id);
+    setNote('');
+    say(NLT.loaded(nm));
+    // A516: wie bei Slot und Pad – danach steht wieder die Karte von vorher
+    const before = selId;
+    setUndo({ text: NLT.loaded(nm), run: () => (dispatch({ type: 'notesUnload', desk: win, id }), setSel(before), tell(NLT.unloaded), focusCard(before)) });
+    focusSoon(() => cards.current.get(id));
   };
   const startRename = () => (own ? (setEditing(true), setDraft(own.name), setError('')) : setError(NLT.builtInFixed));
 
@@ -439,11 +453,8 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
             id={`${P}undo`}
             className="help__run"
             onClick={() => {
-              dispatch({ type: 'notesRestore', deleted: undo.u });
-              setSel(undo.u.layout.id);
+              undo.run();
               setUndo(null);
-              say(NLT.undone(undo.u.layout.name));
-              focusCard(undo.u.layout.id);
             }}
           >
             {NLT.undo}

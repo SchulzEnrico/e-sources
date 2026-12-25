@@ -54,7 +54,7 @@ export interface SlotFile {
 }
 
 /** Felder, die nur auf diesem Gerät Sinn ergeben (Desk, Slot-Name, Space, Case, Merker des Entwickler-Modus, Ziel für Links). */
-function portable(p: PanelMeta): PanelMeta {
+export function portable(p: PanelMeta): PanelMeta {
   const { win: _w, areaName: _a, set: _l, sphere: _s, scenario: _c, devKeep: _k, linkTo: _t, ...rest } = p;
   return rest;
 }
@@ -94,13 +94,8 @@ export function mapCategories(ws: Workspace, list: readonly SlotCategory[], make
   return { categories, map };
 }
 
-/** Datei-Inhalt für die Portale `ids` (Reihenfolge des Stacks), vorn `front`. */
-export function slotToFile(ws: Workspace, ids: string[], front: string, device: string, now = new Date()): SlotFile | null {
-  const byId = new Map(ws.panels.map((p) => [p.id, p]));
-  const panels = ids.map((id) => byId.get(id)).filter((p): p is PanelMeta => !!p);
-  if (panels.length === 0) return null;
-  const nameId = slotNameId(ws, ids, front);
-  const entry = ws.areaNames.find((a) => a.id === nameId);
+/** Portale mit dem, was ihre Tabs zeigen, für eine Datei (Slot, seit A516 auch Desk-Layout). */
+export function packPanels(ws: Workspace, panels: readonly PanelMeta[]): Pick<SlotFile, 'panels' | 'categories' | 'notes' | 'noteViews'> {
   const tabs = panels.flatMap((p) => p.tabs);
   const shown = [...new Set(tabs.flatMap((t) => t.view ?? []))].flatMap((id) => viewById(ws, id) ?? []);
   const { notes, views, noteIds, viewIds } = packNotes(ws, shown, tabs.flatMap((t) => t.note ?? []));
@@ -110,10 +105,58 @@ export function slotToFile(ws: Workspace, ids: string[], front: string, device: 
     ...(note && noteIds.has(note) ? { note: noteIds.get(note)! } : {}),
     ...(view && viewIds.has(view) ? { view: viewIds.get(view)! } : {}),
   });
-  const used = new Set(
-    [...panels.map((p) => p.category), ...notes.map((n) => n.category), ...views.map((v) => v.category)].filter((c): c is string => !!c),
-  );
-  const categories = categoriesFor(ws, [...used]);
+  const used = [...panels, ...notes, ...views].map((x) => x.category).filter((c): c is string => !!c);
+  return {
+    panels: panels.map((p) => ({ ...portable(p), tabs: p.tabs.map(tabToFile) })),
+    categories: categoriesFor(ws, used),
+    ...(notes.length ? { notes } : {}),
+    ...(views.length ? { noteViews: views } : {}),
+  };
+}
+/** Gegenstück beim Laden: neue Ids für Portale, Tabs, Notizen und Sheets, Kategorien über den Namen. Die Portale sind noch nicht eingesetzt. */
+export function unpackPanels(ws: Workspace, file: Pick<SlotFile, 'panels' | 'categories' | 'notes' | 'noteViews'>, makeId: () => string): { ws: Workspace; panels: PanelMeta[]; notes: string[]; views: string[] } {
+  const { categories, map: catMap } = mapCategories(ws, file.categories, makeId);
+  // F-206: Notizen und Ansichten mit neuen Ids; Tabs zeigen danach auf die neuen
+  const moved = importNotes({ ...ws, categories }, file.notes ?? [], file.noteViews ?? [], catMap, makeId);
+  const panels = file.panels.map((p) => {
+    const tabIds = new Map(p.tabs.map((t) => [t.id, makeId()]));
+    const out: PanelMeta = {
+      ...p,
+      id: makeId(),
+      tabs: p.tabs.map((t) => {
+        const out = { ...t, id: tabIds.get(t.id)! };
+        if (t.note) {
+          const n = moved.noteIds.get(t.note);
+          if (n) out.note = n;
+          else delete out.note;
+        }
+        if (t.view) {
+          const v = moved.viewIds.get(t.view);
+          if (v) out.view = v;
+          else delete out.view;
+        }
+        return out;
+      }),
+      activeTab: tabIds.get(p.activeTab) ?? tabIds.get(p.tabs[0].id)!,
+    };
+    if (p.category) {
+      const mapped = catMap.get(p.category);
+      if (mapped) out.category = mapped;
+      else delete out.category; // Kategorie fehlt in der Datei → wird beim nächsten Laden einer Seite erfragt
+    }
+    return out;
+  });
+  return { ws: moved.ws, panels, notes: [...moved.noteIds.values()], views: [...moved.viewIds.values()] };
+}
+
+/** Datei-Inhalt für die Portale `ids` (Reihenfolge des Stacks), vorn `front`. */
+export function slotToFile(ws: Workspace, ids: string[], front: string, device: string, now = new Date()): SlotFile | null {
+  const byId = new Map(ws.panels.map((p) => [p.id, p]));
+  const panels = ids.map((id) => byId.get(id)).filter((p): p is PanelMeta => !!p);
+  if (panels.length === 0) return null;
+  const nameId = slotNameId(ws, ids, front);
+  const entry = ws.areaNames.find((a) => a.id === nameId);
+  const pack = packPanels(ws, panels);
   return {
     format: SLOT_FORMAT,
     version: SLOT_VERSION,
@@ -121,11 +164,8 @@ export function slotToFile(ws: Workspace, ids: string[], front: string, device: 
     device,
     ...(entry?.name ? { name: entry.name } : {}),
     ...(entry?.tint ? { tint: entry.tint } : {}),
-    panels: panels.map((p) => ({ ...portable(p), tabs: p.tabs.map(tabToFile) })),
+    ...pack,
     front: Math.max(0, panels.findIndex((p) => p.id === front)),
-    categories,
-    ...(notes.length ? { notes } : {}),
-    ...(views.length ? { noteViews: views } : {}),
   };
 }
 
@@ -218,41 +258,10 @@ export type SlotImport = { ok: true; ws: Workspace; front: string; area: string;
  */
 export function importSlot(ws: Workspace, setup: ScreenSetup, file: SlotFile, makeId: () => string = newId): SlotImport {
   if (!canAddArea(ws, setup)) return { ok: false, reason: 'full' };
-  // Kategorien über den Namen zuordnen, fehlende anlegen
-  const { categories, map: catMap } = mapCategories(ws, file.categories, makeId);
-  // F-206: Notizen und Ansichten mit neuen Ids; Tabs zeigen danach auf die neuen
-  const moved = importNotes({ ...ws, categories }, file.notes ?? [], file.noteViews ?? [], catMap, makeId);
-  const panels: PanelMeta[] = file.panels.map((p) => {
-    const tabIds = new Map(p.tabs.map((t) => [t.id, makeId()]));
-    const out: PanelMeta = {
-      ...p,
-      id: makeId(),
-      tabs: p.tabs.map((t) => {
-        const out = { ...t, id: tabIds.get(t.id)! };
-        if (t.note) {
-          const n = moved.noteIds.get(t.note);
-          if (n) out.note = n;
-          else delete out.note;
-        }
-        if (t.view) {
-          const v = moved.viewIds.get(t.view);
-          if (v) out.view = v;
-          else delete out.view;
-        }
-        return out;
-      }),
-      activeTab: tabIds.get(p.activeTab) ?? tabIds.get(p.tabs[0].id)!,
-      ...(setup.win ? { win: setup.win } : {}),
-    };
-    if (p.category) {
-      const mapped = catMap.get(p.category);
-      if (mapped) out.category = mapped;
-      else delete out.category; // Kategorie fehlt in der Datei → wird beim nächsten Laden einer Seite erfragt
-    }
-    return out;
-  });
+  const got = unpackPanels(ws, file, makeId);
+  const panels = got.panels.map((p) => (setup.win ? { ...p, win: setup.win } : p));
   // Neuer Slot mit leerem Portal, das dann durch die Portale der Datei ersetzt wird
-  const added = addArea(moved.ws, setup, 'right');
+  const added = addArea(got.ws, setup, 'right');
   const known = new Set(ws.panels.map((p) => p.id));
   const blank = added.panels.find((p) => !known.has(p.id));
   const arr = viewOf(added, setup).arrangement;
@@ -277,7 +286,7 @@ export function importSlot(ws: Workspace, setup: ScreenSetup, file: SlotFile, ma
   if (file.tint) next = setSlotTint(next, setup, areaId, { frame: file.tint.frame ?? null, accent: file.tint.accent ?? null });
   const nameId = slotNameId(next, panels.map((p) => p.id), front);
   const label = next.areaNames.find((a) => a.id === nameId)?.name ?? name ?? '';
-  const undo: SlotUndo = { panels: panels.map((p) => p.id), notes: [...moved.noteIds.values()], views: [...moved.viewIds.values()], sets: ws.portalSets ?? [] };
+  const undo: SlotUndo = { panels: panels.map((p) => p.id), notes: got.notes, views: got.views, sets: ws.portalSets ?? [] };
   return { ok: true, ws: next, front, area: areaId, name: label, undo };
 }
 

@@ -16,6 +16,11 @@ import { linesKey } from '../workspace/screen';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import * as DL from '../workspace/deskLayouts';
+import * as DF from '../workspace/deskLayoutFile';
+import { wrongFile } from '../workspace/fileKind';
+import { noticeLater } from '../workspace/flash';
+import { focusSoon } from '../workspace/focusSoon';
+import { download } from './docSave';
 import { SCREEN_CLASSES, allowsTwoLines, screenClass, specOf, type Lines, type Orientation, type ScreenClassId, type ScreenSetup } from '../workspace/screen';
 import { setupFor, DEFAULT_MIN } from '../workspace/workspace';
 import { arrangeText } from '../workspace/focus';
@@ -107,6 +112,14 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
   const [error, setError] = useState('');
   const [stdOpen, setStdOpen] = useState(false);
   const [slotUndo, setSlotUndo] = useState<{ id: string; content: DL.LayoutContent; text: string } | null>(null);
+  /** A516: Meldung nach Speichern und Laden, am Ort und mit „Rückgängig“ */
+  const [fileNote, setFileNote] = useState<{ text: string; run?: () => void } | null>(null);
+  const fileIn = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!fileNote) return;
+    const t = noticeLater(() => setFileNote(null));
+    return () => window.clearTimeout(t);
+  }, [fileNote]);
   const cards = useRef(new Map<string, HTMLButtonElement>());
   const tiles = useRef(new Map<string, HTMLButtonElement>());
   const stdBtn = useRef<HTMLButtonElement>(null);
@@ -219,6 +232,40 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
     setEditing(false);
     setAsking(false);
     setError('');
+  };
+  // A516 (F-51): als Datei speichern und laden, wie Notizen-Layouts und Board-Vorlagen
+  const saveFile = () => {
+    const f = DF.deskLayoutToFile(ws, win, shown.id);
+    if (!f) return setError(LT.noPortals);
+    const file = DF.deskLayoutFileName(shown.name);
+    download(new Blob([JSON.stringify(f, null, 2)], { type: 'application/json' }), file);
+    const text = LT.fileSaved(shown.name, file);
+    setError('');
+    setFileNote({ text });
+    say(text);
+  };
+  const loadFile = async (chosen: File) => {
+    const raw = await chosen.text();
+    const read = DF.readDeskLayoutFile(raw);
+    if (!read.ok) return setError((read.error === 'format' && wrongFile(raw)) || LT.fileError[read.error]);
+    const r = DF.loadDeskLayout(ws, win, read.file);
+    if (!r) return setError(LT.full(DL.LAYOUT_MAX));
+    dispatch({ type: 'replace', ws: r.ws });
+    const text = LT.loaded(r.name);
+    const before = shown.id;
+    show(r.undo.id);
+    say(text);
+    setFileNote({
+      text,
+      run: () => {
+        dispatch({ type: 'layoutUnload', undo: r.undo });
+        show(before);
+        setFileNote({ text: LT.unloaded });
+        say(LT.unloaded);
+        focusSoon(() => cards.current.get(before));
+      },
+    });
+    focusSoon(() => cards.current.get(r.undo.id));
   };
   const onCardKey = (e: KeyboardEvent, i: number) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -358,6 +405,20 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
             <button type="button" ref={stdBtn} className="help__run lc__std" onClick={() => setStdOpen(true)} title={`${LT.standardTerm} – ${LT.stdSlots(stdSlots)}`}>
               <Icon name="star" size={13} className="icon icon--inline" /> {LT.standardMenu}
             </button>
+            <button type="button" id="lc-load" className="help__run" disabled={full} title={full ? LT.full(DL.LAYOUT_MAX) : LT.loadHint} onClick={() => fileIn.current?.click()}>
+              <Icon name="import" size={13} className="icon icon--inline" /> {LT.load}
+            </button>
+            <input
+              ref={fileIn}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) void loadFile(f);
+              }}
+            />
           </span>
         </header>
 
@@ -494,6 +555,9 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
               <button type="button" id="lc-del" className="help__run" aria-disabled={d.list.length < 2} title={d.list.length < 2 ? LT.last : undefined} onClick={() => (d.list.length < 2 ? setError(LT.last) : setAsking(true))}>
                 <Icon name="remove" size={13} className="icon icon--inline" /> {LT.remove}
               </button>
+              <button type="button" id="lc-file" className="help__run" title={LT.saveFileHint} onClick={saveFile}>
+                <Icon name="download" size={13} className="icon icon--inline" /> {LT.saveFile}
+              </button>
             </>
           )}
         </div>
@@ -503,6 +567,19 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
             <button type="button" id="lc-undo" className="help__run" onClick={ops.onUndo}>
               {LT.undo}
             </button>
+          </p>
+        )}
+        {fileNote && (
+          <p className="layouts__undo" role="status">
+            {fileNote.text}
+            {fileNote.run && (
+              <>
+                {' '}
+                <button type="button" id="lc-file-undo" className="help__run" onClick={fileNote.run}>
+                  {LT.undo}
+                </button>
+              </>
+            )}
           </p>
         )}
         {error && (

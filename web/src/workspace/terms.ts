@@ -191,6 +191,21 @@ export const DESK_LAYOUT_TEXT = {
   removed: (name: string) => `Layout „${name}“ gelöscht.`,
   undo: 'Rückgängig',
   undone: (name: string) => `Layout „${name}“ ist wieder da.`,
+  // A516 (F-51): als Datei, wie Notizen-Layouts und Board-Vorlagen
+  saveFile: 'Als Datei speichern',
+  saveFileHint: 'Anordnung, Portale mit Tabs, Slot-Namen und Farben. Personen, Kommentare und Zeiten sind nie dabei.',
+  fileSaved: (name: string, file: string) => `Layout „${name}“ als ${file} gespeichert.`,
+  noPortals: 'Dieses Layout hat keine Portale, es gibt nichts zu speichern.',
+  load: 'Layout laden …',
+  loadHint: 'Ein Desk-Layout aus einer Datei hinzufügen. Dieser Desk bleibt, wie er ist, bis du wechselst.',
+  loaded: (name: string) => `Layout „${name}“ geladen.`,
+  unloaded: 'Das geladene Layout ist wieder weg.',
+  fileError: {
+    json: 'Die Datei ist kein gültiges JSON.',
+    format: 'Das ist kein Desk-Layout von E-Sources.',
+    newer: 'Die Datei stammt aus einer neueren Version von E-Sources – bitte diese Seite neu laden.',
+    empty: 'In der Datei stehen keine Portale.',
+  } as Record<'json' | 'format' | 'newer' | 'empty', string>,
   // F-52: Standard je Gerät
   standardTerm: 'Standard-Layout = die Belegung, mit der auf diesem Gerät (diesem Browser) neue Desks starten und die „Auf Standard zurücksetzen“ herstellt. Beim Start bleibt immer der letzte Stand',
   standardIs: (name: string, desk: string) => `Standard auf diesem Gerät: „${name}“${desk ? ` (${desk})` : ''}`,
@@ -1745,6 +1760,7 @@ export const PAD_FILE_TEXT = {
 export const FILE_KIND_TEXT = {
   slot: 'Das ist ein Slot. Lade ihn im Cockpit „Portale“ mit „Slot laden …“.',
   pad: 'Das ist ein Pad. Lade es im Cockpit „Notizen“ mit „Pad laden …“.',
+  deskLayout: 'Das ist ein Desk-Layout. Lade es im Cockpit „Layouts“ unter „Desk-Layouts“.',
   noteLayout: 'Das ist ein Notizen-Layout. Lade es im Notes & Docs Desk unter „Notizen-Layouts“.',
   taskLayout: 'Das ist ein Aufgaben-Layout. Lade es im Task Desk unter „Aufgaben-Layouts“.',
   board: 'Das ist eine Board-Vorlage. Lade sie unter „Board-Vorlagen“ mit „Vorlage laden …“.',
@@ -3999,6 +4015,7 @@ export const BOARD_TPL_TEXT = {
   load: 'Vorlage laden …',
   loadHint: 'Eine Vorlagen-Datei (e-sources-vorlage-….json) als eigene Vorlage hinzufügen.',
   loaded: (name: string) => `Vorlage „${name}“ geladen.`,
+  unloaded: 'Die geladene Vorlage ist wieder weg.',
   fileError: {
     json: 'Die Datei ist kein gültiges JSON.',
     format: 'Das ist keine Board-Vorlage von E-Sources.',
@@ -4071,6 +4088,7 @@ export const NOTES_LAYOUT_TEXT = {
   load: 'Layout laden …',
   loadHint: 'Ein Notizen-Layout aus einer Datei hinzufügen, mit neuen, leeren Sheets. Deine jetzigen Pads bleiben, wie sie sind.',
   loaded: (name: string) => `Notizen-Layout „${name}“ geladen.`,
+  unloaded: 'Das geladene Notizen-Layout ist wieder weg.',
   fileError: {
     json: 'Die Datei ist kein gültiges JSON.',
     format: 'Das ist kein Notizen-Layout von E-Sources.',

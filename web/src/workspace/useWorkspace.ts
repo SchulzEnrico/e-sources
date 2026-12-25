@@ -55,9 +55,10 @@ import * as Sr from './stars';
 import * as NT from './noteTree';
 import * as TS from './taskStage';
 import * as NL from './notesLayouts';
-import { type FileLayout, addLoadedLayout } from './notesLayoutFile';
+import { type FileLayout, addLoadedLayout, unloadLayout } from './notesLayoutFile';
 import { type PadFile, type PadLoadAt, loadPad, unloadPad } from './padFile';
 import { type SlotUndo, unloadSlot } from './slotFile';
+import { type DeskLayoutUndo, unloadDeskLayout } from './deskLayoutFile';
 import * as RS from './ruleSet';
 import * as RK from './ruleKit';
 import * as RR from './ruleRun';
@@ -301,6 +302,8 @@ export type Action =
   | { type: 'layoutRename'; win: string; id: string; name: string }
   | { type: 'layoutDelete'; win: string; id: string }
   | { type: 'layoutRestore'; deleted: DL.DeletedLayout }
+  /** A516 (F-51): „Rückgängig“ nach dem Laden eines Desk-Layouts */
+  | { type: 'layoutUnload'; undo: DeskLayoutUndo }
   | { type: 'layoutReset'; win: string; std: ReturnType<typeof DL.standardContent> }
   | { type: 'layoutUnreset'; win: string; old: DL.LayoutContent }
   // F-187: Slots eines (auch nicht aktiven) Layouts
@@ -487,6 +490,8 @@ export type Action =
   | { type: 'notesAdd'; desk: string; from: NL.NotesFrom; key: string; name?: string; id: string; realm?: NL.LayoutRealm }
   | { type: 'notesCopy'; desk: string; id: string; realm?: NL.LayoutRealm }
   | { type: 'notesLoad'; desk: string; id: string; name: string; layout: FileLayout; realm?: NL.LayoutRealm }
+  /** A516 (F-210): „Rückgängig“ nach dem Laden einer Layout-Datei */
+  | { type: 'notesUnload'; desk: string; id: string; realm?: NL.LayoutRealm }
   | { type: 'notesRename'; desk: string; id: string; name: string; realm?: NL.LayoutRealm }
   | { type: 'notesDelete'; desk: string; id: string; realm?: NL.LayoutRealm }
   | { type: 'notesRestore'; deleted: NL.DeletedNotesLayout; realm?: NL.LayoutRealm }
@@ -1330,6 +1335,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.copyNotesLayout(w, a.desk, a.id));
     case 'notesLoad':
       return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => addLoadedLayout(w, a.desk, a.layout, { id: a.id, name: a.name }));
+    case 'notesUnload':
+      return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => unloadLayout(w, a.desk, a.id));
     case 'notesRename':
       return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.renameNotesLayout(w, a.desk, a.id, a.name));
     case 'notesDelete':
@@ -1667,6 +1674,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return DL.deleteLayout(ws, a.win, a.id).ws;
     case 'layoutRestore':
       return DL.restoreLayout(ws, a.deleted);
+    case 'layoutUnload':
+      return unloadDeskLayout(ws, a.undo);
     case 'layoutReset':
       return DL.resetToStandard(ws, a.win, a.std).ws;
     case 'layoutSlotSwap':

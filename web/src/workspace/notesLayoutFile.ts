@@ -7,8 +7,9 @@
  */
 import { cleanCols } from './boardTemplates';
 import { PAD_SHEETS_MAX } from './noteObjects';
-import { createView, viewById, viewsOf } from './notes';
+import { createView, deleteView, viewById, viewsOf } from './notes';
 import * as NL from './notesLayouts';
+import { isEmptySheet } from './pads';
 import * as T from './tree';
 import type { NoteViewKind, Pad, Workspace } from './types';
 import { newId } from './workspace';
@@ -100,9 +101,9 @@ export function builtinToFile(ws: Workspace, which: NL.BuiltinNotes, name: strin
   return toFile(b.ws, name, b.content, { [key]: b.tree }, realm, now);
 }
 
-/** Dateiname, z. B. „e-sources-notizen-layout-tagesplanung.json“. */
-export function layoutFileName(name: string, realm: NL.LayoutRealm): string {
-  const slug = name
+/** Name für einen Dateinamen: nur Kleinbuchstaben, Ziffern und „-“. */
+export function slugOf(name: string): string {
+  return name
     .toLowerCase()
     .replace(/ä/g, 'ae')
     .replace(/ö/g, 'oe')
@@ -111,6 +112,10 @@ export function layoutFileName(name: string, realm: NL.LayoutRealm): string {
     .replace(/[^a-z0-9]+/g, '-')
     .slice(0, 40)
     .replace(/^-+|-+$/g, '');
+}
+/** Dateiname, z. B. „e-sources-notizen-layout-tagesplanung.json“. */
+export function layoutFileName(name: string, realm: NL.LayoutRealm): string {
+  const slug = slugOf(name);
   return `e-sources-${realm === 'tasks' ? 'aufgaben' : 'notizen'}-layout${slug ? `-${slug}` : ''}.json`;
 }
 
@@ -183,4 +188,21 @@ export function addLoadedLayout(ws: Workspace, desk: string, l: FileLayout, opts
   });
   const trees = mapTrees(l.trees, place);
   return NL.withBoard(next, desk, { ...d, list: [...d.list, { id: opts.id, name: opts.name, saved: { pads }, ...(trees ? { trees } : {}) }] });
+}
+
+/**
+ * A516: „Rückgängig“ nach dem Laden. Das Layout verschwindet mit seinen Sheets. Ein Sheet, in dem inzwischen etwas steht oder
+ * das noch woanders liegt, bleibt in der Library, ebenso alles, was seit dem Laden dazukam.
+ */
+export function unloadLayout(ws: Workspace, desk: string, id: string): Workspace {
+  const { ws: rest, deleted } = NL.deleteNotesLayout(ws, desk, id);
+  if (!deleted) return ws;
+  const stored = Object.values(rest.deskNotes ?? {}).flatMap((dn) => [dn.board, dn.tasks].flatMap((b) => b?.list ?? []));
+  const used = new Set([
+    ...[...(rest.pads ?? []), ...stored.flatMap((l) => l.saved?.pads ?? [])].flatMap((p) => p.sheets),
+    ...rest.panels.flatMap((p) => p.tabs.flatMap((t) => t.view ?? [])),
+  ]);
+  return deleted.layout.saved.pads
+    .flatMap((p) => p.sheets)
+    .reduce((w, s) => (used.has(s) || !isEmptySheet(viewById(w, s)) ? w : (deleteView(w, s)?.ws ?? w)), rest);
 }

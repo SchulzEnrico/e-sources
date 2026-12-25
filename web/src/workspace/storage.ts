@@ -212,7 +212,7 @@ function bookmarkList(v: unknown, panelIds: Set<string>, categoryIds: Set<string
  * Belegung bleibt ja in der Arbeitsfläche). A497: Auch ein einziges Layout behält Kennung und Namen, sonst hieß es nach
  * dem Neuladen wieder „Layout 1“, und das Standard-Layout zeigte ins Leere.
  */
-function parseDeskLayouts(v: unknown, winIds: Set<string>): Record<string, DeskLayouts> | undefined {
+export function parseDeskLayouts(v: unknown, winIds: Set<string>): Record<string, DeskLayouts> | undefined {
   if (!isObj(v)) return undefined;
   const out: Record<string, DeskLayouts> = {};
   for (const [win, d] of Object.entries(v)) {

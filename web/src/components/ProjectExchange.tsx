@@ -17,6 +17,7 @@ import * as Tr from '../workspace/trello';
 import * as Tf from '../workspace/tableFiles';
 import { APP_VERSION } from '../workspace/feedback';
 import { projectById } from '../workspace/projects';
+import { wrongFile } from '../workspace/fileKind';
 import { EXCHANGE_TEXT as T } from '../workspace/terms';
 import { MIRROR_TEXT, RESYNC_TEXT as ST } from '../workspace/terms';
 import * as Rs from '../workspace/resync';
@@ -135,6 +136,9 @@ export function useExchange(ws: Workspace, dispatch: (a: Action) => void, tell: 
     if (!f) return;
     if (/\.mpp$/i.test(f.name)) return tell(T.mpp);
     const text = await f.text();
+    // A516: eine Datei von E-Sources ist kein Trello-Board – sagen, wohin sie gehört
+    const own = wrongFile(text);
+    if (own) return tell(own);
     const kind: Kind = Tf.isIcs(text) || /\.ics$/i.test(f.name) ? 'ics' : /\.(csv|tsv|txt)$/i.test(f.name) ? 'csv' : /\.json$/i.test(f.name) || Tr.isTrello(text) ? 'trello' : 'mspdi';
     if (kind === 'ics') return run({ kind, text, name: f.name }, []);
     // V222 (AB3): aus einem Projekt heraus → erst fragen, wohin; vorgewählt nach Herkunft der Datei

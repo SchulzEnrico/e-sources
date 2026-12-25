@@ -133,7 +133,7 @@ function takeOut(ws: Workspace, padId: string, sheetId: string): Workspace {
 }
 
 /** Sheet ist leer (keine Notes) – wird beim Schließen still verworfen. */
-const isEmptySheet = (v: NoteView | undefined) => !!v && idsIn(v).length === 0;
+export const isEmptySheet = (v: NoteView | undefined) => !!v && idsIn(v).length === 0;
 /** F-218 A7 (V92): leeres Sheet beim Schließen verwerfen (Werk) oder behalten. */
 const dropEmpty = (ws: Workspace, v: NoteView | undefined) => isEmptySheet(v) && switchOf(ws, 'emptySheet') === 'drop';
 

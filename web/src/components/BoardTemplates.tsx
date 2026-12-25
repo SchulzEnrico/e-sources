@@ -13,6 +13,7 @@ import * as No from '../workspace/notes';
 import { COL_STATE_NAME } from '../workspace/sheets';
 import { BOARD_TPL_TEXT as BTT, DIALOG_TEXT, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
+import { focusSoon } from '../workspace/focusSoon';
 import { wrongFile } from '../workspace/fileKind';
 import { newId } from '../workspace/workspace';
 import { Item, MenuHead } from './PanelFrame';
@@ -151,7 +152,7 @@ export function BoardTemplateGroup({ ws, win, dispatch, say, onNewBoard }: { ws:
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
-  const [undo, setUndo] = useState<{ text: string; u: BT.TemplateUndo } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
   const cards = useRef(new Map<string, HTMLButtonElement>());
   const fileIn = useRef<HTMLInputElement>(null);
   const later = (f: () => void) => window.setTimeout(f, 0);
@@ -219,7 +220,16 @@ export function BoardTemplateGroup({ ws, win, dispatch, say, onNewBoard }: { ws:
     dispatch({ type: 'tplDelete', id: shown.id });
     const text = BTT.removed(shown.name);
     say(`${text}. ${BTT.undoHint}`);
-    setUndo({ text, u: r.undo });
+    const { undo: u } = r;
+    setUndo({
+      text,
+      run: () => {
+        dispatch({ type: 'tplRestore', undo: u });
+        setSel(u.tpl.id);
+        say(BTT.restored(u.tpl.name));
+        focusCard(u.tpl.id);
+      },
+    });
     const rest = list.filter((t) => t.id !== shown.id);
     setSel(rest[Math.max(0, list.findIndex((t) => t.id === shown.id) - 1)].id);
     later(() => document.getElementById('bt-undo')?.focus());
@@ -237,9 +247,14 @@ export function BoardTemplateGroup({ ws, win, dispatch, say, onNewBoard }: { ws:
     const id = newId();
     const nm = BT.freeTemplateName(ws, r.template.name);
     dispatch({ type: 'tplAdd', tpl: { ...r.template, name: nm }, id });
+    setError('');
     setSel(id);
-    tell(BTT.loaded(nm));
-    focusCard(id);
+    setNote('');
+    say(BTT.loaded(nm));
+    // A516: wie bei Slot und Pad – danach steht wieder die Karte von vorher
+    const before = shown.id;
+    setUndo({ text: BTT.loaded(nm), run: () => (dispatch({ type: 'tplDelete', id }), setSel(before), tell(BTT.unloaded), focusCard(before)) });
+    focusSoon(() => cards.current.get(id));
   };
 
   const nameLine = (
@@ -425,11 +440,8 @@ export function BoardTemplateGroup({ ws, win, dispatch, say, onNewBoard }: { ws:
             id="bt-undo"
             className="help__run"
             onClick={() => {
-              dispatch({ type: 'tplRestore', undo: undo.u });
-              setSel(undo.u.tpl.id);
+              undo.run();
               setUndo(null);
-              say(BTT.restored(undo.u.tpl.name));
-              focusCard(undo.u.tpl.id);
             }}
           >
             {BTT.undo}

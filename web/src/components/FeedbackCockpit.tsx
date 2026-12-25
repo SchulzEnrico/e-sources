@@ -11,6 +11,7 @@ import type { Action } from '../workspace/useWorkspace';
 import type { Feedback, FeedbackState, Workspace } from '../workspace/types';
 import * as Fb from '../workspace/feedback';
 import { canTriage } from '../workspace/persons';
+import { wrongFile } from '../workspace/fileKind';
 import { FEEDBACK_CARD_TEXT as C, FEEDBACK_COCKPIT_TEXT as K, FEEDBACK_TEXT as T } from '../workspace/terms';
 import { ModeWheel } from './ModeWheel';
 import { Icon } from './Icon';
@@ -144,8 +145,12 @@ export function FeedbackCockpit(props: { ws: Workspace; dispatch: Dispatch<Actio
   const [inMsg, setInMsg] = useState<{ text: string; before?: Feedback[] } | null>(null);
   const readFile = async (file: File | undefined) => {
     if (!file) return;
-    const r = Fb.mergeFeedbackFile(ws, await file.text());
-    if (!r.ok) return (setInMsg({ text: K.inError[r.error] }), say(K.inError[r.error]));
+    const raw = await file.text();
+    const r = Fb.mergeFeedbackFile(ws, raw);
+    if (!r.ok) {
+      const why = wrongFile(raw, 'feedback') ?? K.inError[r.error];
+      return (setInMsg({ text: why }), say(why));
+    }
     const before = Fb.feedbackOf(ws);
     if (r.added || r.updated) dispatch({ type: 'fbList', list: r.list });
     const text = K.inDone(r.added, r.updated, r.same, r.full);

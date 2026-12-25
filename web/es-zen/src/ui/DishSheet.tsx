@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Icon } from '../../../src/components/Icon';
 import * as D from '../model/data';
-import { volFor } from '../model/habitRate';
+import { FREE_VOL, volFor } from '../model/habitRate';
 import { agreed } from '../model/habits';
 import { current, update } from '../model/store';
 import { UNITS, qty, range } from '../model/units';
@@ -58,7 +58,7 @@ export function DishForm(props: { state: D.State; profile: D.Profile; cat: Eat; 
   const word = UNITS[unit]!;
   const one = parts.length ? D.shortNutrients(D.dishNutrients(state, dish, 1)) : ''; const all = parts.length ? D.shortNutrients(D.dishNutrients(state, dish, makes)) : '';
   const wet = eat && parts.some((a) => (state.foods.find((x) => x.id === a.ref)?.cat ?? D.poolCat(a.ref)) === 'trinken');
-  const boozy = wet && agreed(profile) && parts.some((a) => volFor(state, a.name, a.ref) > 0);
+  const boozy = wet && agreed(profile) && parts.some((a) => volFor(state, a.name, a.ref) > FREE_VOL);
   const save = (eatNow?: boolean) => {
     if (kept === now) { leave(); return; }
     setTried(true);

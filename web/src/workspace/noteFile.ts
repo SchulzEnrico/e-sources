@@ -12,7 +12,7 @@ export type Raw = Record<string, unknown>;
 export const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
 const pick = (o: Raw, keys: readonly string[]): Raw => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
 
-const NOTE_KEYS = ['id', 'title', 'text', 'state', 'waitReason', 'parent', 'category', 'tags', 'important', 'urgent', 'notBefore', 'due', 'dueTime', 'repeat', 'template', 'milestone', 'fields', 'created', 'changed'] as const;
+const NOTE_KEYS = ['id', 'title', 'text', 'state', 'waitReason', 'parent', 'category', 'tags', 'important', 'urgent', 'notBefore', 'due', 'dueTime', 'repeat', 'repeatEnd', 'template', 'milestone', 'fields', 'created', 'changed'] as const;
 const VIEW_KEYS = ['id', 'kind', 'name', 'ids', 'category', 'review', 'noCovers', 'fields'] as const;
 const COL_KEYS = ['id', 'name', 'ids', 'wip', 'state', 'color'] as const;
 

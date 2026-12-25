@@ -1072,7 +1072,7 @@ export function Overview(p: OverviewProps) {
         role="dialog"
         aria-label={RADAR_TEXT.dialog}
         aria-describedby="overview-help"
-        style={{ top: p.top }}
+        style={{ top: p.top, ['--ov-top' as string]: `${p.top}px` }}
         onBlur={(e) => {
           // Fokus wandert woanders hin (z. B. Tab ans Ende) → einklappen; nicht beim Knopf selbst (der schaltet um).
           const to = e.relatedTarget as Node | null;

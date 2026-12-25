@@ -5020,6 +5020,8 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 .overview__mode:not(.mwheel) { display: inline-flex; flex-shrink: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .overview__mode button { border: 0; border-radius: 0; padding: 3px 10px; font-size: 12px; background: transparent; box-shadow: none; display: inline-flex; align-items: center; gap: 5px; }
 .overview__mode button.is-on { background: rgba(var(--accent-rgb), 0.22); color: var(--strong); font-weight: 700; }
+/* A526 (Enrico 25.12. 19:06): Die Vorschau steht unter der Layout-Liste – hier reicht das Cockpit bis zum unteren Rand, sonst wäre sie abgeschnitten */
+.overview.is-layouts { max-height: calc(100vh - var(--ov-top, 59px) - 12px); max-height: calc(100dvh - var(--ov-top, 59px) - 12px); }
 .overview.is-layouts { box-shadow: inset 0 0 0 2px rgba(var(--accent-rgb), 0.55), 0 12px 40px rgba(0, 0, 0, 0.45); }
 .lc__band { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 7px 12px; border-radius: 8px; background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.6); font-size: 13px; }
 .lc__band strong { text-transform: uppercase; letter-spacing: 0.04em; font-size: 12px; }
@@ -5041,7 +5043,7 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 .lc__mini-slot { position: absolute; border-radius: 3px; background: rgba(var(--tint), 0.16); border: 1px solid rgba(var(--tint), 0.25); }
 .lc__mini-slot.is-over, .lc__tile.is-over { background-image: repeating-linear-gradient(135deg, rgba(255, 170, 60, 0.32) 0 6px, transparent 6px 12px); border-color: rgba(255, 170, 60, 0.8); border-style: dashed; }
 .lc__body { display: grid; grid-template-columns: minmax(0, auto) minmax(220px, 1fr); gap: 10px 16px; align-items: start; justify-content: start; }
-.lc__map { width: min(100%, calc(240px * var(--ar, 1.6))); border: 2px dashed rgba(var(--accent-rgb), 0.7); }
+.lc__map { width: min(100%, calc(clamp(150px, 100vh - 560px, 240px) * var(--ar, 1.6))); border: 2px dashed rgba(var(--accent-rgb), 0.7); }
 .lc__tile-meta { font-size: var(--fs-aside); color: var(--name-accent); }
 .lc__over { align-self: flex-start; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 4px; background: rgba(255, 170, 60, 0.85); color: #1a1206; }
 .lc__tile.is-from { outline: 2px dashed var(--strong); outline-offset: -4px; }
@@ -15282,6 +15284,8 @@ form .mydet__f > :is(input, select) { width: 100%; min-width: 0; min-height: 36p
 
 /* A525 (F-291): Optionen an der gewählten Zeile der Library – eine Knopfleiste, nur die Enden rund */
 .srcact { flex: none; display: inline-flex; align-items: stretch; height: 24px; }
+/* A526: Die Zeile bleibt beim Anwählen gleich hoch, sonst rutscht die Liste darunter */
+@media (hover: hover) and (pointer: fine) { .srcact { margin-block: -4px; } }
 .srcact > .menu { display: flex; }
 .srcact .srcact__btn { width: 27px; min-width: 0; height: 24px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 0; border: 1px solid var(--line); color: var(--strong); }
 .srcact > * + *, .srcact > * + .menu > .srcact__btn { margin-left: -1px; }

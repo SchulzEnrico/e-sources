@@ -15,6 +15,8 @@ import { ProjectLogo } from './FieldMedia';
 import { FreeMark } from './FreeMark';
 import { TaskPickBar, personName } from './TaskPickBar';
 import { CommentSigns } from './SheetViews';
+import { repeatWord } from './repeatDone';
+import { goesOn } from '../workspace/repeat';
 import { SpreadDialog } from './PlanBar';
 import { useNoticeTimer } from './useNoticeTimer';
 
@@ -79,7 +81,7 @@ const readShow = (): TaskShow => {
 
 /** V272: „wichtig“/„dringend“ auch in der Ansage der Zeile */
 // V287 (F-271): „täglich“ usw. für wiederkehrende Aufgaben – auch vorgelesen
-const flagsOf = (t: DueTask) => [t.note.important ? TX.imp : '', t.note.urgent ? TX.urg : '', t.note.repeat ? DUE_TEXT.repeats[t.note.repeat] : ''].filter(Boolean).join(', ');
+const flagsOf = (t: DueTask) => [t.note.important ? TX.imp : '', t.note.urgent ? TX.urg : '', repeatWord(t.note)].filter(Boolean).join(', ');
 
 export function TaskDesk(p: TaskDeskProps) {
   const { ws } = p;
@@ -150,7 +152,7 @@ export function TaskDesk(p: TaskDeskProps) {
       focusAfter.current = () => msgRef.current?.querySelector<HTMLElement>('button')?.focus();
       return;
     }
-    const again = t.note.repeat ? DUE_TEXT.repeats[t.note.repeat] : '';
+    const again = t.note.repeat && goesOn(t.note, dayOf()) ? DUE_TEXT.repeats[t.note.repeat] : '';
     p.onCheck?.(t);
     tell({ id: t.note.id, at, text: again ? TX.checkedAgain(t.title, again) : TX.checked(t.title), before: t.note });
     // Fokus auf „Rückgängig“ – die Zeile ist fort (V281: Fokus auf Rückgängig nach dem Verwerfen)
@@ -340,7 +342,7 @@ export function TaskDesk(p: TaskDeskProps) {
             {t.title}
             {t.note.important && <span className="sign sign--imp tdk__flag">{TX.imp}</span>}
             {t.note.urgent && <span className="sign sign--urg tdk__flag">{TX.urg}</span>}
-            {t.note.repeat && <span className="sign tdk__flag" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[t.note.repeat])}><span aria-hidden="true">↻</span> {DUE_TEXT.repeats[t.note.repeat]}</span>}
+            {t.note.repeat && <span className="sign tdk__flag" title={DUE_TEXT.repeatSignHint(repeatWord(t.note))}><span aria-hidden="true">↻</span> {repeatWord(t.note)}</span>}
             {/* V304 (Doc V303 C8): Kommentare, Erwähnungen, Laufband wie in den Listen */}
             <CommentSigns ws={ws} n={t.note} ticker={false} />
           </span>

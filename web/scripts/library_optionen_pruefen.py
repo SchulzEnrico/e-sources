@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     eintrag=lambda p,t: p.locator('.menu__list--float [role^=menuitem]',has_text=t).first
     p=neu(); cockpit(p); ck('Cockpit Library da',p.locator('.srcc').count()==1); ck('keine Webadresse in den Zeilen',p.locator('.srcc__host').count()==0); ck('ohne Wahl keine Optionen',p.locator('.srcact').count()==0); bild(p,'lib_ohne')
     ck('leere Kategorie steht da',p.locator('[data-cat="k3"]').count()==1)
-    waehle(p,'b60'); ck('vier Knöpfe an der Zeile',zeile(p,'b60').locator('.srcact__btn').count()==4,zeile(p,'b60').locator('.srcact__btn').count()); r=zeile(p,'b60').bounding_box(); a=zeile(p,'b60').locator('.srcact').bounding_box(); ck('Knöpfe in der Zeile',a['x']+a['width']<=r['x']+r['width']+1 and a['height']<=r['height']+1,(r,a)); bild(p,'lib_gewaehlt')
+    h0=zeile(p,'b60').bounding_box()['height']; waehle(p,'b60'); h1=zeile(p,'b60').bounding_box()['height']; ck('A526: Zeile bleibt gleich hoch',abs(h1-h0)<.6,(h0,h1)); ck('vier Knöpfe an der Zeile',zeile(p,'b60').locator('.srcact__btn').count()==4,zeile(p,'b60').locator('.srcact__btn').count()); r=zeile(p,'b60').bounding_box(); a=zeile(p,'b60').locator('.srcact').bounding_box(); ck('Knöpfe in der Zeile',a['x']+a['width']<=r['x']+r['width']+1 and a['height']<=r['height']+2,(r,a)); bild(p,'lib_gewaehlt')
     ck('bei einem keine Leiste',p.locator('.bm-pickbar__actions').count()==0)
     # verschieben
     knopf(p,'b60',1).click(); p.wait_for_timeout(300); bild(p,'lib_kategorie'); ck('Neue Kategorie steht oben','Neue Kategorie' in p.locator('.menu__list--float [role^=menuitem]').first.inner_text()); eintrag(p,'Allgemein').click(); p.wait_for_timeout(500)

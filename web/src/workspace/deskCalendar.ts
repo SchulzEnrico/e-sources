@@ -102,7 +102,7 @@ export function calendarItems(ws: Workspace, from: string, to: string, o: { kind
       put({ kind: n.project ? 'project' : 'task', day: n.due, ...(n.dueTime ? { time: n.dueTime } : {}), title: titleOf(n), note: n.id, ...(n.project ? { project: n.project } : {}), ...(done ? { done } : {}), ...(milestone ? { milestone } : {}) });
       // V290 (F-271): eine Routine zeigt ihre nächsten Termine im Kalender – als „Wiederholung“, nicht als eigene Aufgabe
       if (isRepeat(n.repeat) && !done)
-        for (const day of dueSeries(n.due, n.repeat, from, to))
+        for (const day of dueSeries(n.due, n.repeat, from, n.repeatEnd && n.repeatEnd < to ? n.repeatEnd : to))
           put({ kind: n.project ? 'project' : 'task', day, ...(n.dueTime ? { time: n.dueTime } : {}), title: titleOf(n), note: n.id, ...(n.project ? { project: n.project } : {}), again: true });
     }
     if (n.remind?.at && on('remind') && !done) for (const r of remindDays(n.remind.at, n.remind.repeat, from, to)) put({ kind: 'remind', day: r.day, time: r.time, title: titleOf(n), note: n.id });

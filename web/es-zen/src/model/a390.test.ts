@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as D from './data';
 import * as R from './habitRate';
 import * as H from './habits';
+import * as M from './meds';
 import { have } from './aims';
 import { tables } from './table';
 
@@ -31,11 +32,16 @@ describe('A390 alkoholfrei bis 0,5 % vol', () => {
     expect(R.usesOf(S, prof([], [h(0.5)]))).toEqual([]);
     expect(R.usesOf(S, prof([], [h(0.6)])).length).toBe(1);
   });
-  it('Warnung beim Mischen behält Alkoholfreies (Schutzregel Doc A362)', () => {
+  it('A526: die Warnung beim Mischen lässt Alkoholfreies aus, ein normales Bier bleibt drin', () => {
     const benzo: H.Habit = { id: 'b', day: T, time: '21:00', group: 'benzo', name: 'x', rx: true, created: 1 };
     const p = prof([drink('Bier alkoholfrei', { ref: 'f1' })], [benzo]);
-    expect(R.mixOf(R.mixUses(S, p), T)!.names).toContain('Alkohol');
-    expect(R.mixOf(R.usesOf(S, p), T)).toBeNull();
+    expect(R.mixOf(R.mixUses(S, p), T)).toBeNull();
+    const med = M.agreeMeds(p); // auch mit der Einwilligung für Medikamente
+    expect(R.mixOf(R.mixUses(S, med), T)).toBeNull();
+    expect(R.mixOf(R.mixUses(S, prof([drink('Bier alkoholfrei', { ref: 'f1' }), drink('Pils')], [benzo])), T)!.names).toContain('Alkohol');
+    const h = (vol?: number): H.Habit => ({ id: 'hb', day: T, time: '20:00', group: 'alk', name: 'Bier', ml: 330, ...(vol === undefined ? {} : { vol }), n: 1, created: 9 });
+    expect(R.mixOf(R.mixUses(S, prof([], [benzo, h(0.5)])), T)).toBeNull();
+    for (const v of [0.6, 5, undefined]) expect(R.mixOf(R.mixUses(S, prof([], [benzo, h(v)])), T)!.names).toContain('Alkohol'); // ohne Angabe lieber warnen
   });
   it('nicht in den Tabellen, ein normales Bier schon', () => {
     const p = prof([drink('Bier alkoholfrei', { ref: 'f1' }), drink('Pils')]);

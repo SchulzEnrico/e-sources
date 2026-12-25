@@ -189,7 +189,7 @@ export function createNote(ws: Workspace, init: NoteInit = {}, act: Act & { id?:
 
 /** Felder, die sich frei ändern lassen (Zustand, Eltern und Vorgänger haben eigene Funktionen). */
 export type NotePatch = Partial<
-  Pick<Note, 'title' | 'text' | 'category' | 'tags' | 'important' | 'urgent' | 'notBefore' | 'due' | 'dueTime' | 'repeat' | 'waitReason' | 'attach' | 'delegated' | 'remind' | 'place' | 'origin' | 'assignee' | 'effort' | 'cover' | 'fields' | 'votes'>
+  Pick<Note, 'title' | 'text' | 'category' | 'tags' | 'important' | 'urgent' | 'notBefore' | 'due' | 'dueTime' | 'repeat' | 'repeatEnd' | 'waitReason' | 'attach' | 'delegated' | 'remind' | 'place' | 'origin' | 'assignee' | 'effort' | 'cover' | 'fields' | 'votes'>
 >;
 
 /** Notiz ändern; `undefined` im Patch entfernt das Feld. */
@@ -233,7 +233,7 @@ export function setState(ws: Workspace, id: string, state: NoteState, act: Act =
   const next: NoteState = state === 'done' && n.state !== 'review' && needsReview(ws, id) ? 'review' : state;
   if (next === n.state && (next !== 'waiting' || reason === n.waitReason)) return ws;
   // V287 (F-271): wiederkehrende Aufgabe – erledigt zählt in der Spur, die Notiz bleibt offen mit dem nächsten Termin
-  if (next === 'done' && Rp.repeats(n)) return note(ws, id, 'state', act, 'done', (x) => Rp.repeatNote(x, dayOf(act.now)));
+  if (next === 'done' && Rp.goesOn(n, dayOf(act.now))) return note(ws, id, 'state', act, 'done', (x) => Rp.repeatNote(x, dayOf(act.now)));
   return note(ws, id, 'state', act, next, (x) => {
     const out: Note = { ...x, state: next };
     if (next === 'waiting' && reason?.trim()) out.waitReason = reason.trim();
@@ -246,7 +246,7 @@ export function setState(ws: Workspace, id: string, state: NoteState, act: Act =
 export function confirmReview(ws: Workspace, id: string, act: Act = {}): Workspace {
   const n = noteById(ws, id);
   if (!n || n.state !== 'review') return ws;
-  if (Rp.repeats(n)) return note(ws, id, 'state', act, 'done', (x) => Rp.repeatNote(x, dayOf(act.now)));
+  if (Rp.goesOn(n, dayOf(act.now))) return note(ws, id, 'state', act, 'done', (x) => Rp.repeatNote(x, dayOf(act.now)));
   return note(ws, id, 'state', act, 'done', (x) => ({ ...x, state: 'done' }));
 }
 
@@ -1313,7 +1313,7 @@ export function tabProjectView(ws: Workspace, panelId: string, tabId: string, pr
 
 // ---------- F-213 (V68): Entwurf bis „Speichern“ (Option C, Entscheidungs-Doc F-213) ----------
 
-export const DRAFT_FIELDS: readonly NoteDraftField[] = ['title', 'text', 'state', 'waitReason', 'important', 'urgent', 'notBefore', 'due', 'dueTime', 'repeat', 'remind', 'place', 'assignee', 'effort'];
+export const DRAFT_FIELDS: readonly NoteDraftField[] = ['title', 'text', 'state', 'waitReason', 'important', 'urgent', 'notBefore', 'due', 'dueTime', 'repeat', 'repeatEnd', 'remind', 'place', 'assignee', 'effort'];
 export type DraftPatch = NoteDraft['fields'];
 
 /** Wert vergleichbar machen: leer, false und null zählen als „nicht gesetzt“ (Titel/Text: leerer Text). */
@@ -1378,7 +1378,7 @@ export function saveDraft(ws: Workspace, id: string, act: Act = {}): Workspace {
   if (!n || !hasDraft(n)) return ws;
   const f = n.draft?.fields ?? {};
   const patch: NotePatch = {};
-  for (const k of ['title', 'text', 'important', 'urgent', 'notBefore', 'due', 'dueTime', 'repeat', 'remind', 'place', 'assignee', 'effort'] as const) {
+  for (const k of ['title', 'text', 'important', 'urgent', 'notBefore', 'due', 'dueTime', 'repeat', 'repeatEnd', 'remind', 'place', 'assignee', 'effort'] as const) {
     if (!(k in f)) continue;
     const v = k === 'remind' || k === 'effort' ? (norm(k, f[k]) === undefined ? undefined : f[k]) : norm(k, f[k]);
     (patch as Record<string, unknown>)[k] = v;
@@ -1459,7 +1459,7 @@ function parseDraft(v: unknown): NoteDraft | undefined {
       ((k === 'title' || k === 'text' || k === 'waitReason') && typeof x === 'string') ||
       (k === 'state' && NOTE_STATES.includes(x as NoteState)) ||
       ((k === 'important' || k === 'urgent') && typeof x === 'boolean') ||
-      ((k === 'notBefore' || k === 'due') && isDay(x)) ||
+      ((k === 'notBefore' || k === 'due' || k === 'repeatEnd') && isDay(x)) ||
       (k === 'dueTime' && typeof x === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x)) ||
       (k === 'repeat' && Rp.isRepeat(x)) ||
       (k === 'place' && typeof x === 'string') ||

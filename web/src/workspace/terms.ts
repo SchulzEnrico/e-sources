@@ -3974,6 +3974,9 @@ export const DUE_TEXT = {
   /** V287 (F-271): wiederkehrende Aufgabe */
   repeat: 'Wiederholen',
   repeatHint: 'Wiederkehrende Aufgabe: Beim Erledigen bleibt sie offen, „fällig“ rückt auf den nächsten Termin nach heute und abgehakte Punkte im Text werden wieder offen. Die Spur zählt jedes Erledigen.',
+  repeatEnd: 'wiederholen bis',
+  repeatEndHint: 'Letzter Tag der Wiederholung. Liegt der nächste Termin danach, ist die Aufgabe mit dem Erledigen fertig. Leer = ohne Ende.',
+  repeatTill: (d: string) => `bis ${d}`,
   repeats: { none: 'nie', day: 'täglich', workday: 'an Arbeitstagen', week: 'wöchentlich', month: 'monatlich', year: 'jährlich' } as Record<'none' | 'day' | 'workday' | 'week' | 'month' | 'year', string>,
   repeatHints: {
     none: 'Einmalige Aufgabe – erledigt ist erledigt.',

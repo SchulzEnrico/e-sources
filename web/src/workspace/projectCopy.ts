@@ -39,7 +39,7 @@ export interface CopyResult {
 
 /** Felder, die eine Kopie nicht mitnimmt (ZP4). */
 const DROP: (keyof Note)[] = [
-  'state', 'waitReason', 'delegated', 'forwarded', 'notBefore', 'due', 'dueTime', 'remind', 'sprint', 'phase',
+  'state', 'waitReason', 'delegated', 'forwarded', 'notBefore', 'due', 'dueTime', 'repeatEnd', 'remind', 'sprint', 'phase',
   'timeLog', 'votes', 'watch', 'draft', 'unsaved', 'foreign', 'template', 'manual', 'trail', 'parent', 'after', 'copiedFrom',
 ];
 

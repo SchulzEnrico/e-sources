@@ -126,7 +126,7 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
   const isCan = g.id === 'can'; const [weed, setWeed] = useState<WeedText>(() => weedIn(x ?? p.habitSet?.weed ?? {})); const wv = weedOut(weed);
   const title = tile.set ? tile.name : H.presetOf(tile)?.name ?? tile.name;
   const others = useMixUses(props.state, p).filter((u) => u.id !== x?.id);
-  const mix = R.mixOf(others, day, { group: tile.group, rx });
+  const mix = R.isFree(tile.group, bad ? undefined : (vb ?? undefined)) ? null : R.mixOf(others, day, { group: tile.group, rx }); // A526: Alkoholfreies warnt nicht
   const alk = tile.group === 'alk' ? R.gramsIn({ ...size, n }) : null;
   // A409 (Doc A409 K6): Kachel ändern – Name, Größe, % vol, Koffein; bei Cannabis die üblichen Werte (gelten für alle Cannabis-Kacheln)
   const [kName, setKName] = useState(title);

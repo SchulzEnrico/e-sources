@@ -2752,6 +2752,9 @@ export const EN: EnglishTerms = {
     remindDayHint: 'Sets the reminder to one day before “due” (same time; all day: 9:00).',
     repeat: 'Repeat',
     repeatHint: 'Recurring task: when you complete it, it stays open, “due” moves to the next date after today and ticked items in the text are opened again. The trail counts every completion.',
+    repeatEnd: 'repeat until',
+    repeatEndHint: 'Last day of the repetition. If the next date is after it, completing the task finishes it. Empty = no end.',
+    repeatTill: (d: string) => `until ${d}`,
     repeats: { none: 'never', day: 'daily', workday: 'on workdays', week: 'weekly', month: 'monthly', year: 'yearly' },
     repeatHints: {
       none: 'One-off task – done is done.',

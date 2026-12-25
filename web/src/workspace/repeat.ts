@@ -68,6 +68,13 @@ export const reopenChecks = (text: string) => text.replace(/^(\s*[-*+]\s+\[)[xX]
 /** Wiederholt sich die Notiz beim Erledigen? */
 export const repeats = (n: Pick<Note, 'repeat' | 'due'>): boolean => !!n.repeat && !!n.due;
 
+/**
+ * A526 (F-271): Geht die Serie nach dem Erledigen weiter? Liegt der nächste Termin hinter dem Ende („bis“), ist die
+ * Aufgabe mit diesem Erledigen fertig wie jede andere.
+ */
+export const goesOn = (n: Pick<Note, 'repeat' | 'due' | 'repeatEnd'>, today: string): boolean =>
+  !!n.repeat && !!n.due && (!n.repeatEnd || nextDue(n.due, n.repeat, today) <= n.repeatEnd);
+
 /** Die Notiz nach dem Erledigen einer Wiederholung: offen, neuer Termin, Punkte wieder offen. */
 export function repeatNote(n: Note, today: string): Note {
   if (!n.repeat || !n.due) return n;

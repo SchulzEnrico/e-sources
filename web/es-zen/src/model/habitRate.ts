@@ -11,7 +11,7 @@ import { de } from './units';
 import { medOf, medsOk, NOT_MIXED, onceOf, onceTitle } from './meds';
 
 type S = Pick<D.State, 'foods'>;
-export interface Use { id: string; day: string; time: string; group: GroupId; name: string; /** g reiner Alkohol; null = Größe unbekannt */ g?: number | null; mg?: number; n?: number; rx?: true; /** Cannabis fast ohne THC */ cbd?: true; /** steht unter „Trinken“ */ drink?: true; /** A390: alkoholfrei laut Kennzeichnung (bis 0,5 % vol) – zählt nirgends, nur für die Warnung beim Mischen */ low?: true }
+export interface Use { id: string; day: string; time: string; group: GroupId; name: string; /** g reiner Alkohol; null = Größe unbekannt */ g?: number | null; mg?: number; n?: number; rx?: true; /** Cannabis fast ohne THC */ cbd?: true; /** steht unter „Trinken“ */ drink?: true; }
 
 /** g reiner Alkohol: ml × % × 0,8 */
 export const grams = (ml: number, vol: number): number => (ml * vol * 0.8) / 100;
@@ -21,10 +21,10 @@ const VOL: [RegExp, number][] = [
   [/bier\b|\bpils|weizen\b|hefeweizen|kölsch|\balt\b|\bipa\b|lager\b|\bale\b/i, 5], [/cider|apfelwein|äppel/i, 5], [/spritz|aperol|hugo\b/i, 8], [/sekt|prosecco|champagner|cava\b|crémant/i, 11], [/portwein|sherry|wermut/i, 18],
   [/wein\b|riesling|merlot|chardonnay|rosé/i, 12], [/likör|baileys/i, 20], [/schnaps|wodka|vodka|\bgin\b|\brum\b|whisk|\bkorn\b|tequila|cognac|weinbrand|obstler|grappa|ouzo|raki\b/i, 38], [/cocktail|long ?drink|mojito|caipirinha/i, 10],
 ];
-/** A390: bis hierhin alkoholfrei (Kennzeichnung in Deutschland: höchstens 0,5 % vol) */
+/** A390: bis hierhin alkoholfrei (Kennzeichnung in Deutschland: höchstens 0,5 % vol). A526 (Enrico 25.12. 18:48): zählt nirgends als Alkohol, auch nicht für die Warnung beim Mischen */
 export const FREE_VOL = 0.5;
 export const volOf = (name: string): number => VOL.find(([r]) => r.test(name))?.[1] ?? 0;
-/** A377: Steht am eigenen Produkt ein Alkoholgehalt, gilt er (bei „< 0,5“ gerechnet mit 0,5 – lieber zu viel als zu wenig); sonst die Schätzung aus dem Namen */
+/** A377: Steht am eigenen Produkt ein Alkoholgehalt, gilt er („< 0,5“ gilt als 0,5, also alkoholfrei); sonst die Schätzung aus dem Namen */
 export const volFor = (s: S, name: string, ref?: string): number => { const f = ref ? s.foods.find((x) => x.id === ref) : undefined; return f?.vol ? f.vol.v : volOf(name); };
 // mg Koffein je ml: BfR (Kaffee, Espresso, Schwarztee, Cola, Energydrink) und AGES (Grüntee, Eistee); Cappuccino und Latte mit einem Espresso zu 30 ml
 const KOFF: [RegExp, number][] = [
@@ -52,12 +52,11 @@ export function fromEntry(s: S, e: D.Entry): Use[] {
   if (!DRINKS.has(e.cat)) return [];
   const parts = partsIn(s, e); const at = { id: e.id, day: e.day, time: e.time, name: e.name, drink: true as const };
   // Wein in der Soße zählt nicht (Enrico 17.12. 19:21): Wie viel nach dem Kochen übrig ist, lässt sich nicht bestimmen. Gemischte Getränke zählen.
-  const alk = parts.filter((x) => !x.meal && volFor(s, x.name, x.ref) > 0); const out: Use[] = [];
+  const out: Use[] = [];
   // A390 (Enrico 19.12. 10:34): Bis 0,5 % vol ist ein Getränk alkoholfrei – zählt nicht als Alkohol, sonst bräche schon alkoholfreies Bier (oder Apfelsaft) den Tag ohne Alkohol
-  const strong = alk.filter((x) => volFor(s, x.name, x.ref) > FREE_VOL);
-  const sum = (l: typeof alk) => (l.some((x) => x.ml === null) ? null : l.reduce((a, x) => a + grams(x.ml!, volFor(s, x.name, x.ref)), 0));
+  const strong = parts.filter((x) => !x.meal && volFor(s, x.name, x.ref) > FREE_VOL);
+  const sum = (l: typeof strong) => (l.some((x) => x.ml === null) ? null : l.reduce((a, x) => a + grams(x.ml!, volFor(s, x.name, x.ref)), 0));
   if (strong.length) out.push({ ...at, group: 'alk', g: sum(strong) });
-  else if (alk.length) out.push({ ...at, group: 'alk', g: sum(alk), low: true });
   const own = D.entryExtras(s, e).find((x) => x.id === 'koffein' && x.unit === 'mg')?.v;
   const mg = own ?? parts.reduce((a, x) => a + (x.ml ?? 0) * (KOFF.find(([r]) => r.test(x.name))?.[1] ?? 0), 0);
   if (mg >= 1) out.push({ ...at, group: 'koff', mg });
@@ -69,21 +68,23 @@ export const gramsIn = (h: Pick<Habit, 'ml' | 'vol' | 'n'>): number | null => (h
  * CBD macht nach der WHO (40. Expertenausschuss 2018) nicht abhängig – also kein Hinweis und kein ASSIST. Ohne Angabe zum THC gilt es als normales Cannabis.
  */
 export const isCbd = (h: Pick<Habit, 'group'> & H.Weed): boolean => h.group === 'can' && h.thc !== undefined && h.thc <= 0.3 && (h.cbd ?? 0) > h.thc;
-const fromHabit = (h: Habit): Use => ({ id: h.id, day: h.day, time: h.time, group: h.group, name: h.str ? `${h.name} ${h.str}` : h.name, /* A398: Stärke gehört im Bericht zum Namen */ ...(h.n !== undefined ? { n: h.n } : {}), ...(h.rx ? { rx: true as const } : {}), ...(isCbd(h) ? { cbd: true as const } : {}), ...(h.group === 'alk' ? { g: gramsIn(h), ...(h.vol !== undefined && h.vol <= FREE_VOL ? { low: true as const } : {}) } : {}), ...(h.group === 'koff' ? { mg: (h.mg ?? 0) * (h.n ?? 1) } : {}) });
-/** Alles mit Alkohol, Koffein usw., auch Alkoholfreies. Ohne Einwilligung: nichts. */
-const allUses = (s: S, p: D.Profile): Use[] => (agreed(p) ? [...(p.habits ?? []).map(fromHabit), ...p.entries.flatMap((e) => fromEntry(s, e))] : []);
+const fromHabit = (h: Habit): Use => ({ id: h.id, day: h.day, time: h.time, group: h.group, name: h.str ? `${h.name} ${h.str}` : h.name, /* A398: Stärke gehört im Bericht zum Namen */ ...(h.n !== undefined ? { n: h.n } : {}), ...(h.rx ? { rx: true as const } : {}), ...(isCbd(h) ? { cbd: true as const } : {}), ...(h.group === 'alk' ? { g: gramsIn(h) } : {}), ...(h.group === 'koff' ? { mg: (h.mg ?? 0) * (h.n ?? 1) } : {}) });
+/** Alkohol ohne Alkoholfreies: eine Gewohnheit „Alkohol“ bis 0,5 % vol zählt nicht; ohne Angabe gilt sie als Alkohol. */
+export const isFree = (group: string, vol: number | undefined): boolean => group === 'alk' && vol !== undefined && vol <= FREE_VOL;
+/** Alles mit Alkohol, Koffein usw., ohne Alkoholfreies. Ohne Einwilligung: nichts. */
+const allUses = (s: S, p: D.Profile): Use[] => (agreed(p) ? [...(p.habits ?? []).filter((h) => !isFree(h.group, h.vol)).map(fromHabit), ...p.entries.flatMap((e) => fromEntry(s, e))] : []);
 /**
  * A401 (Doc A399 MB4/MB7): einmal Genommenes aus dem Bereich „Medikamente“ – nur mit der Medikamenten-Einwilligung, ohne `NOT_MIXED`.
  * Eigene Kennungen, deshalb nie doppelt mit den Gewohnheiten (ein umgezogener Eintrag steht nur noch hier, MB6).
  */
 export const onceUses = (p: D.Profile): Use[] => onceOf(p).filter((x) => !NOT_MIXED.includes(x.group)).map((x): Use => ({ id: x.id, day: x.day, time: x.time, group: x.group as GroupId, name: onceTitle(x) || groupOf(x.group).name, ...(x.rx ? { rx: true as const } : {}) }));
-/** Alles, was zählt – ohne Alkoholfreies (`low`, A390). Gewohnheiten nur mit ihrer, Medikamente nur mit ihrer Einwilligung (A401). */
+/** Alles, was zählt – ohne Alkoholfreies (A390). Gewohnheiten nur mit ihrer, Medikamente nur mit ihrer Einwilligung (A401). */
 const KEPT = new WeakMap<D.Profile, { sig: readonly unknown[]; l: Use[] }>();
 /** A446: je Stand des Profils einmal gerechnet – mit einem Jahr Einträgen kostete jeder Aufruf spürbar Zeit. Die Liste nie verändern (`filter`, `slice`, nie `sort` am Ort). */
 export function usesOf(s: S, p: D.Profile): Use[] {
   const sig = [s.foods, p.entries, p.entries.length, p.habits, p.habits?.length, p.habitSet, p.meds, p.meds?.once?.length]; const k = KEPT.get(p);
   if (k && k.sig.every((x, i) => x === sig[i])) return k.l;
-  const l = [...allUses(s, p).filter((x) => !x.low), ...onceUses(p)]; KEPT.set(p, { sig, l }); return l;
+  const l = [...allUses(s, p), ...onceUses(p)]; KEPT.set(p, { sig, l }); return l;
 }
 /** A401 (Doc A399 MB4): Medikamente mit derselben ruhigen Einordnung wie bisher bei den Gewohnheiten – nie Verordnetes (`rateOf`) */
 export const MED_RATED: GroupId[] = ['benzo', 'opi', 'kombi', 'schmerz', 'nase'];
@@ -94,7 +95,6 @@ export const medUses = (s: S, p: D.Profile): Use[] => usesOf(s, p).filter((x) =>
  * für Medikamente liest sie dafür auch Alkohol unter „Trinken“ – nur für diese Warnung, gezählt oder gespeichert wird dabei nichts.
  */
 export function mixUses(s: S, p: D.Profile): Use[] {
-  // A390: Alkoholfreies (bis 0,5 % vol) bleibt in der Warnung – bei manchen Mitteln zählt auch so wenig (Schutzregel Doc A362)
   if (!medsOk(p)) return allUses(s, p);
   const meds = (p.meds?.takes ?? []).filter((x) => !x.gone).flatMap((x): Use[] => { const m = medOf(p, x.med); return m && !NOT_MIXED.includes(m.group ?? '') ? [{ id: x.id, day: x.day, time: x.time, group: (m.group ?? 'med') as GroupId, name: m.name, rx: true }] : []; });
   // A400 (Doc A399 MB7): einmal Genommenes aus dem Medikamenten-Bereich – immer dabei, auch während des Umzugs aus den Gewohnheiten

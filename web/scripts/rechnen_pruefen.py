@@ -27,7 +27,8 @@ with sync_playwright() as pw:
     p.keyboard.press('Enter'); p.wait_for_timeout(300); ck('Enter kopiert ohne Tausenderpunkt',clip(p)=='15625',clip(p)); ck('„Kopiert.“ am Treffer','Kopiert.' in zeilen(p)[0],zeilen(p)); bild(p,'kopiert')
     p.wait_for_timeout(2200); ck('Meldung nach 2 Sekunden weg','Kopiert.' not in zeilen(p)[0]); ck('Feld behält Fokus und Rechnung',p.evaluate("document.activeElement.value")=='1250*12,5')
     p.locator('.search__input').fill('200+19%'); p.wait_for_timeout(300); p.locator('.search__hit').first.click(); p.wait_for_timeout(300); ck('Klick kopiert, Prozent wie am Taschenrechner',clip(p)=='238',clip(p))
-    for t in ['25.12.2026','17:30','040/1234567','2026-12-25']:
+    p.locator('.search__input').fill('180 lb in kg'); p.wait_for_timeout(300); z=zeilen(p); ck('A526: Einheit umgerechnet',z and '81,6466 kg' in z[0] and '180 lb =' in z[0],z); bild(p,'einheit'); p.keyboard.press('Enter'); p.wait_for_timeout(300); ck('kopiert nur die Zahl',clip(p)=='81,6466',clip(p))
+    for t in ['25.12.2026','17:30','040/1234567','2026-12-25','10 Jobs in Berlin']:
         p.locator('.search__input').fill(t); p.wait_for_timeout(300); ck(f'„{t}“ bleibt Suche',not any('kopieren' in x for x in zeilen(p)),zeilen(p))
     p.locator('.search__input').fill('Rechner'); p.wait_for_timeout(400); ck('Hilfe findet „Rechnen im Suchfeld“',any('Rechnen im Suchfeld' in x for x in zeilen(p)),zeilen(p)[:4]); p.context.close()
     p=neu(lang='en-GB'); tippe(p,'1,250*12.5'); ck('englisch: Schreibweise und Text',zeilen(p) and '15,625' in zeilen(p)[0] and '↵ copy' in zeilen(p)[0],zeilen(p)); p.context.close()

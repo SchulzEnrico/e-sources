@@ -100,9 +100,9 @@ describe('A377 ES-zen: Alkohol (% vol) am eigenen Produkt (Enrico 18.12. 13:18)'
   const plain: D.Food = { id: 'f3', name: 'Bier alkoholfrei', cat: 'trinken', base: 'ml', created: 1 };
   const s = { foods: [beer, bonbon, plain] };
   const entry = (o: Partial<D.Entry>): D.Entry => ({ id: 'e', day: T, time: '18:00', cat: 'trinken', name: 'Bier alkoholfrei', amount: 500, unit: 'ml', created: 1, ...o } as D.Entry);
-  it('Angabe geht vor dem Namen; „< 0,5“ zählt mit 0,5', () => {
+  it('Angabe geht vor dem Namen; „< 0,5“ ist alkoholfrei (A526)', () => {
     expect(volFor(s, 'Bier alkoholfrei', 'f1')).toBe(0.5); expect(volFor(s, 'Bier alkoholfrei', 'f3')).toBe(0); expect(volFor(s, 'Pils')).toBe(5);
-    const u = fromEntry(s, entry({ ref: 'f1' })).find((x) => x.group === 'alk')!; expect(u.g).toBeCloseTo(2, 5);
+    expect(fromEntry(s, entry({ ref: 'f1' })).some((x) => x.group === 'alk')).toBe(false);
     expect(fromEntry(s, entry({ ref: 'f3' })).some((x) => x.group === 'alk')).toBe(false);
   });
   it('Essen mit Alkohol laut Packung zählt, Essen ohne Angabe nicht', () => {

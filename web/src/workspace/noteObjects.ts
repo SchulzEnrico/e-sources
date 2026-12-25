@@ -165,7 +165,10 @@ export function parseNoteExtras(v: Record<string, unknown>): Partial<Note> {
     };
   }
   // V287 (F-271): Wiederholung nur mit gültigem Wert
-  if (isRepeat(v.repeat)) out.repeat = v.repeat;
+  if (isRepeat(v.repeat)) {
+    out.repeat = v.repeat;
+    if (typeof v.repeatEnd === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.repeatEnd) && !Number.isNaN(Date.parse(v.repeatEnd))) out.repeatEnd = v.repeatEnd;
+  }
   if (typeof v.place === 'string' && v.place.trim()) out.place = v.place;
   if (Array.isArray(v.accept)) {
     const accept: NoteCheck[] = v.accept

@@ -420,10 +420,17 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
             <ModeWheel
               label={DUE_TEXT.repeat}
               value={n.repeat ?? 'none'}
-              onChange={(r) => edit({ repeat: r === 'none' ? undefined : (r as NoteRepeat) })}
+              onChange={(r) => edit(r === 'none' ? { repeat: undefined, repeatEnd: undefined } : { repeat: r as NoteRepeat })}
               options={(['none', ...NOTE_REPEATS] as const).map((r) => ({ id: r, name: DUE_TEXT.repeats[r], hint: DUE_TEXT.repeatHints[r] }))}
             />
           </span>
+        )}
+        {/* A526 (F-271): Ende der Serie – leer = ohne Ende */}
+        {n.due && n.repeat && (
+          <label className="note__opt note__opt--till" title={DUE_TEXT.repeatEndHint}>
+            {DUE_TEXT.repeatEnd}
+            <input type="date" min={n.due} value={n.repeatEnd ?? ''} onChange={(e) => edit({ repeatEnd: e.target.value || undefined })} />
+          </label>
         )}
         {n.due && !n.remind && remindBeforeDue(n) && (
           <button type="button" className="note__undo" title={DUE_TEXT.remindDayHint} onClick={() => edit({ remind: { at: remindBeforeDue(n)! } })}>

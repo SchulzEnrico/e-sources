@@ -64,6 +64,7 @@ import { DeskMoves, type MovePlace } from './DeskMoves';
 import { DocView } from './DocView';
 import { openWorkPad } from './WorkPadOpen';
 import { DECISION_TEXT, DUE_TEXT, ZEN_TEXT } from '../workspace/terms';
+import { repeatWord } from './repeatDone';
 import { SaveTemplateBar, TemplatePick } from './BoardTemplates';
 import { Icon } from './Icon';
 import { DocKindIcon } from './DocLook';
@@ -1701,7 +1702,7 @@ export function NoteBlock(props: {
                       {/* V73: Erinnerung in der Liste sichtbar */}
                       {raw.remind && <span className="nblock__when"> · {remindLabel(raw.remind.at)}</span>}
                       {/* V287 (F-271): wiederkehrend – mit Wort, nicht nur Zeichen */}
-                      {raw.repeat && raw.due && <span className="nblock__when" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[raw.repeat])}> · <span aria-hidden="true">↻</span> {DUE_TEXT.repeats[raw.repeat]}</span>}
+                      {raw.repeat && raw.due && <span className="nblock__when" title={DUE_TEXT.repeatSignHint(repeatWord(raw))}> · <span aria-hidden="true">↻</span> {repeatWord(raw)}</span>}
                       {projShown && projNames.get(n.id) && (
                         <span className="nblock__proj" title={LIB_TEXT.projOf(projNames.get(n.id)!)}>
                           {' · '}

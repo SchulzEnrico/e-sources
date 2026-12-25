@@ -13,7 +13,7 @@ import { type ClipboardEvent, type Dispatch, type KeyboardEvent, type ReactNode,
 import type { Action } from '../workspace/useWorkspace';
 import type { Note, NoteView, Workspace } from '../workspace/types';
 import * as No from '../workspace/notes';
-import { repeatDone } from './repeatDone';
+import { repeatDone, repeatWord } from './repeatDone';
 import * as NS from '../workspace/noteSources';
 import * as Sh from '../workspace/sheets';
 import { loadSheetPref, saveSheetPref } from '../workspace/sheetPrefs';
@@ -326,8 +326,8 @@ export function Signs({ ws, n }: { ws: Workspace; n: Note }) {
       </span>,
     );
     // V287 (F-271): wiederkehrend – Zeichen mit Wort, nicht nur Symbol
-    if (n.repeat) out.push(<span key="rp" className="sign sign--repeat" title={DUE_TEXT.repeatSignHint(DUE_TEXT.repeats[n.repeat])}>
-        <span aria-hidden="true">↻</span> {DUE_TEXT.repeats[n.repeat]}
+    if (n.repeat) out.push(<span key="rp" className="sign sign--repeat" title={DUE_TEXT.repeatSignHint(repeatWord(n))}>
+        <span aria-hidden="true">↻</span> {repeatWord(n)}
       </span>);
   }
   // V303 (Wunsch Enrico 06.12.): worauf die Aufgabe wartet – mit Grund, nicht nur „wartet“

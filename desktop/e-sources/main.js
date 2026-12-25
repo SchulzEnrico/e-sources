@@ -12,7 +12,8 @@
  * A481 (Schritt 5): Jeder Desk hat ein eigenes Fenster und kommt auf seinen Bildschirm zurück (lagen.js).
  */
 const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, safeStorage, screen, session, shell, systemPreferences, webContents } = require('electron');
-const { execFile } = require('node:child_process');
+const { execFile, execFileSync } = require('node:child_process');
+const os = require('node:os');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
@@ -44,6 +45,15 @@ const SEITEN = 'persist:portale';
 /** Einziger Baustein in fremden Seiten (A489) */
 const ANMELDUNG = path.join(__dirname, 'anmeldung.js');
 const FASSUNG = require('./package.json').version;
+/** A522 (F-278, G10): Name des Rechners aus macOS bzw. Windows, Vorschlag für den Gerätenamen im Kopf von E-Sources */
+const GERAET = (() => {
+  if (TEST) return 'Testrechner';
+  try {
+    const n = MAC ? execFileSync('/usr/sbin/scutil', ['--get', 'ComputerName'], { encoding: 'utf8', timeout: 2000 }).trim() : '';
+    if (n) return n;
+  } catch { /* dann der Name im Netz */ }
+  return os.hostname().replace(/\.(local|fritz\.box|lan)$/i, '');
+})();
 
 const lies = (url) => { try { return new URL(url); } catch { return null; } };
 /** Eigene Seite: E-Sources samt ES-zen und Präsentation, nicht das Portfolio unter derselben Adresse. */
@@ -110,7 +120,7 @@ const EINSTELLUNG = () => ({
   minWidth: 480, minHeight: 360, backgroundColor: '#0c0c0f', ...(MAC ? {} : { autoHideMenuBar: true }), // Windows: Menü mit Alt
   webPreferences: {
     preload: path.join(__dirname, 'preload.js'),
-    additionalArguments: [`--es-start=${START}`, `--es-fassung=${FASSUNG}`, `--es-mac=${MAC ? 1 : 0}`],
+    additionalArguments: [`--es-start=${START}`, `--es-fassung=${FASSUNG}`, `--es-mac=${MAC ? 1 : 0}`, `--es-geraet=${encodeURIComponent(GERAET)}`],
     contextIsolation: true, sandbox: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: true,
   },
 });

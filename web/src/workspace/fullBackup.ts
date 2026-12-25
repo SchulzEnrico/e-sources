@@ -11,6 +11,7 @@
  */
 import { crc32 } from './zipRead';
 import { readTransferFile, toTransferFile, type TransferFile } from './transfer';
+import { fromFile } from './deviceMerge';
 import { stampWs, storeImported, WORKSPACE_KEY } from './storage';
 import { FULL_BACKUP_TEXT as T } from './terms';
 import type { Workspace } from './types';
@@ -34,7 +35,7 @@ type Rec = Record<string, unknown> & { id: string };
 /** Darf dieser Eintrag des Gerätespeichers in die Datei? Schlüssel, ES-zen, Arbeitsfläche und Zeitmarken nie. */
 export function mayBackUp(key: string, value: string): boolean {
   if (!/^(esource\.|es-|es\.)/.test(key)) return false;
-  if (/^esource\.(zen\.|gist\.|sync\.|workspace)/.test(key)) return false;
+  if (/^esource\.(zen\.|gist\.|sync\.|workspace|device\.id)/.test(key)) return false;
   return !/gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}/.test(value);
 }
 function settingsHere(): Record<string, string> {
@@ -274,9 +275,11 @@ export async function openFullBackup(file: Blob): Promise<OpenBackup> {
           d.close();
         }
       }
-      storeImported(read.file.workspace);
+      // A522: Desks dieses Geräts aus der Datei; ist es die Datei eines anderen, kommt dessen Desk als Kopie hierher
+      const ws = fromFile(read.file.workspace);
+      storeImported(ws);
       // storeImported schweigt, wenn der Speicher voll ist
-      if (localStorage.getItem(WORKSPACE_KEY) !== stampWs(read.file.workspace)) throw new Error(T.full);
+      if (localStorage.getItem(WORKSPACE_KEY) !== stampWs(ws)) throw new Error(T.full);
       for (const [k, v] of Object.entries(info.settings ?? {})) {
         if (typeof v !== 'string' || !mayBackUp(k, v)) continue;
         try {

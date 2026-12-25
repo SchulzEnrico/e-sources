@@ -20,7 +20,7 @@ export const GIST_DESC = 'E-Sources Abgleich';
 /** A521: Name des Schlüssels mit Gerät, z. B. „E-Sources Abgleich Windows“. GitHub lehnt einen schon vergebenen Namen ab („Note has already been taken“). */
 export function tokenName(ua: string, touch: boolean): string {
   const d = deviceLabel(ua, touch);
-  return `E-Sources Abgleich ${d === 'Desktop-App' && /Windows/.test(ua) ? 'Windows Desktop-App' : d.replace(/-PC$/, '').replace(/[()]/g, '')}`;
+  return `E-Sources Abgleich ${d.replace(/-PC$/, '').replace(/[()]/g, '')}`;
 }
 /** Vorausgefüllte GitHub-Seite für einen neuen Schlüssel mit nur dem Recht „gist“. */
 export const tokenUrl = (name: string): string => `https://github.com/settings/tokens/new?scopes=gist&description=${encodeURIComponent(name)}`;

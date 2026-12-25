@@ -86,6 +86,16 @@ export function unionSync(a: Workspace['sync'], b: Workspace['sync']): Workspace
   return { ...(Object.keys(t).length ? { t } : {}), ...(Object.keys(gone).length ? { gone } : {}) };
 }
 
+/** A522: Pakete und Namen der Geräte je Gerät */
+function mergeKeys(b: Rec | undefined, m: Rec, t: Rec): Rec {
+  const out: Rec = {};
+  for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) {
+    const v = same(b?.[k], m[k]) ? t[k] : m[k];
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+
 export function mergeStale(base: Workspace, mine: Workspace, theirs: Workspace): Workspace {
   const B = base as unknown as Rec, M = mine as unknown as Rec, T = theirs as unknown as Rec;
   const out: Rec = {};
@@ -95,6 +105,7 @@ export function mergeStale(base: Workspace, mine: Workspace, theirs: Workspace):
     // V309: Prüflisten-Merker vereinigen – was ein Fenster angelegt hat, gilt überall als angelegt
     else if (k === 'pruef') out[k] = unionPruefSeen(mv as Workspace['pruef'], tv as Workspace['pruef']) ?? undefined;
     else if (k === 'sync') out[k] = unionSync(mv as Workspace['sync'], tv as Workspace['sync']);
+    else if ((k === 'deskSets' || k === 'devices') && mv && tv) out[k] = mergeKeys(bv as Rec | undefined, mv as Rec, tv as Rec);
     else if (same(bv, mv)) out[k] = tv;
     else if (same(bv, tv)) out[k] = mv;
     else if (hasIds(mv) || hasIds(tv)) out[k] = mergeList(bv, hasIds(mv) ? mv : [], tv);

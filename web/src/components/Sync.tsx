@@ -8,6 +8,9 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { GIST_VERSIONS_TEXT as GV, SYNC_TEXT as S } from '../workspace/terms';
 import { GistError, SIGNUP_URL, tokenName, tokenUrl, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, LOCAL_DEV, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
+import type { Workspace } from '../workspace/types';
+import type { Action } from '../workspace/useWorkspace';
+import { DeviceRows } from './DeviceDesk';
 import { gistOff, gistState, loadDevices, restoreVersion, syncNow, useGistState } from '../workspace/useGistSync';
 import { asGuest } from '../workspace/guestMode';
 import { GUEST_TEXT } from '../workspace/terms';
@@ -16,7 +19,7 @@ import { backdropClose } from '../workspace/backdrop';
 
 const fmt = (ms: number) => new Date(ms).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
 
-export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose: () => void; onSend: () => void; say: (text: string) => void; onTour?: () => void; children?: ReactNode }) {
+export function SyncDialog({ ws, dispatch, onClose, onSend, say, onTour, children }: { ws: Workspace; dispatch: (a: Action) => void; onClose: () => void; onSend: () => void; say: (text: string) => void; onTour?: () => void; children?: ReactNode }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const st = useGistState();
   const [cfg, setCfg] = useState(loadGist);
@@ -133,16 +136,13 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
               )}
             </div>
             {/* F-278 (V333, Z8): welche Geräte wann gesendet haben */}
-            {loadDevices().length > 0 && (
+            {/* A522 (G10): Geräte mit eigenen Desks, umbenannt wird im Kopf, alte lassen sich hier löschen */}
+            {ws.deskOwner && (
               <div className="sync__devices">
                 <p className="sync__note">
                   <strong>{S.devices}</strong>
                 </p>
-                <ul className="sync__vlist">
-                  {loadDevices().map((d) => (
-                    <li key={d.name}>{S.deviceLine(d.name, fmt(d.at))}</li>
-                  ))}
-                </ul>
+                <DeviceRows ws={ws} dispatch={dispatch} say={say} when={(n) => { const d = loadDevices().find((x) => x.name === n); return d ? fmt(d.at) : null; }} />
               </div>
             )}
             {asGuest() ? <p className="sync__note">{GUEST_TEXT.syncNote}</p> : <Versions say={say} />}

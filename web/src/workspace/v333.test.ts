@@ -150,7 +150,7 @@ describe('F-278 Bauplan 3: Abgleich', () => {
   it('bei Änderungen auf beiden Seiten wird zusammengeführt und gesendet; Takt 5 s / 60 s', async () => {
     const s = await src();
     expect(s).toMatch(/if \(both && !force\)/);
-    expect(s).toMatch(/mergeWorkspaces\(wsRef\.current, remote!\.workspace/);
+    expect(s).toMatch(/mergeSynced\(here, remote!\.workspace/);
     expect(s).toMatch(/const QUIET = 5_000/);
     expect(s).toMatch(/const POLL = 60_000/);
   });

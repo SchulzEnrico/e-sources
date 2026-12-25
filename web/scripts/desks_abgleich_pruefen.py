@@ -51,13 +51,13 @@ with sync_playwright() as pw:
         p.wait_for_timeout(900)
     a=geraet('A'); b=geraet('B')
     # gemeinsamer Ausgangsstand: Main Desk und Desk 2
-    start(a); a.evaluate("localStorage.setItem('esource.tours.auto','off')")
+    start(a); a.evaluate("localStorage.setItem('esource.tours.auto','off');localStorage.setItem('esource.device.id','geteilt')")  # A522: Desks gehören je einem Gerät, beide Seiten zeigen hier die desselben
     a.context.route('**/leer',lambda r:r.fulfill(body='x',content_type='text/html')); a.goto(B+'leer')
     a.evaluate("""k=>{const r=JSON.parse(localStorage.getItem(k));const q=(id,win)=>({id,name:id,tabs:[{id:'t'+id,url:'https://'+id+'.example/'}],activeTab:'t'+id,...(win?{win}:{})});
-      r.panels=[q('a'),q('b'),q('c','d2'),q('d','d2')];r.windows=[{id:'d2',name:'Desk 2'}];r.layouts={};r.preferred={};delete r.sync;localStorage.setItem(k,JSON.stringify(r));}""",K)
+      r.panels=[q('a'),q('b'),q('c','d2'),q('d','d2')];r.windows=[{id:'d2',name:'Desk 2'}];r.layouts={};r.preferred={};delete r.sync;r.deskOwner='geteilt';delete r.devices;localStorage.setItem(k,JSON.stringify(r));}""",K)
     raw=a.evaluate(f"localStorage.getItem('{K}')")
     b.context.route('**/leer',lambda r:r.fulfill(body='x',content_type='text/html')); b.goto(B+'leer')
-    b.evaluate("([k,v])=>{localStorage.setItem(k,v);localStorage.setItem('esource.tours.auto','off')}",[K,raw])
+    b.evaluate("([k,v])=>{localStorage.setItem(k,v);localStorage.setItem('esource.tours.auto','off');localStorage.setItem('esource.device.id','geteilt')}",[K,raw])
     def verbinde(p):
         p.evaluate("t=>{localStorage.setItem('esource.gist.v1',JSON.stringify({token:t,gistId:'abc',seen:'',syncedAt:0}))}",KEY); start(p); p.wait_for_timeout(3000)
     verbinde(a); verbinde(b); ck('Ausgangsstand auf beiden',sorted(x['id'] for x in ws(b)['panels'])==['a','b','c','d'])

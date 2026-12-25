@@ -153,7 +153,7 @@ function setsFor(ws: Workspace, t: CaseTemplate, newId: () => string): { ws: Wor
       const known = new Map(ws.bookmarks.map((b) => [sameUrlKey(b.url), b.id]));
       const sources = [...new Set(s.urls.flatMap((u) => known.get(sameUrlKey(u)) ?? []))];
       const seen = s.urls.filter((u) => !known.has(sameUrlKey(u))).slice(0, SEEN_MAX);
-      hit = { id: newId(), name: s.name, ...(s.tint ? { tint: s.tint } : {}), sources, ...(seen.length ? { seen } : {}) };
+      hit = { id: newId(), name: s.name, ...(s.tint ? { tint: s.tint } : {}), sources, ...(seen.length ? { seen } : {}), tidy: true };
       list.push(hit);
       made++;
     }

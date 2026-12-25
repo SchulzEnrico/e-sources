@@ -31,6 +31,7 @@ const NUR_MAC = {
 if (START && location.href.startsWith(START)) {
   contextBridge.exposeInMainWorld('esApp', {
     fassung: wert('es-fassung'),
+    geraet: decodeURIComponent(wert('es-geraet')),
     ...(wert('es-mac') === '1' ? NUR_MAC : {}),
     beiNeuemTab: (f) => { ipcRenderer.on('neuer-tab', (_e, d) => f(d)); },
     beiEinbetten: (f) => { ipcRenderer.on('einbetten', (_e, d) => f(d)); },

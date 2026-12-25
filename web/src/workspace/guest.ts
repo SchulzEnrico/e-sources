@@ -10,6 +10,9 @@ import { keepDeviceFields, loadSyncMeta, storeImported } from './storage';
 import { GUEST_TEXT as T } from './terms';
 import { setToursAuto } from './tour';
 import { gistState, syncNow } from './useGistSync';
+import { GUEST_ID } from './deviceDesks';
+import { receive } from './deviceMerge';
+import type { Workspace } from './types';
 import { defaultWorkspace } from './workspace';
 
 /** Eigener Schlüssel für den fremden Rechner: nur „gist“, die Laufzeit wählt man auf der Seite */
@@ -42,7 +45,9 @@ export async function enterGuest(token: string, minutes: Minutes): Promise<void>
   const c = await connectGist(t);
   const file = await fetchRemote(c);
   if (!file) throw new GistError(T.noSync);
-  storeImported(keepDeviceFields(file.workspace, defaultWorkspace()));
+  // A522: Der fremde Rechner zeigt seinen eigenen Gast-Desk, beim ersten Mal leer
+  const blank: Workspace = { ...defaultWorkspace(), deskOwner: GUEST_ID };
+  storeImported(keepDeviceFields(receive(file.workspace, blank).ws, blank));
   setToursAuto(false);
   saveGist({ ...c, seen: file.savedAt, syncedAt: Date.now() });
   set({ login: c.login, minutes, last: Date.now(), leaving: false });

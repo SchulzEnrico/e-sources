@@ -27,7 +27,8 @@ import { PAUSE_CHOICES, SHOWN_CHOICES } from './pause';
 import { ENGINE_DEFAULT, isEngine } from './websearch';
 import { parseProfile } from './profile';
 import { parseDevView } from './dev';
-import { parsePortalSets } from './portalSets';
+import { face, packedPanelIds, parseDevices } from './deviceDesks';
+import { parsePortalSets, tidySeen } from './portalSets';
 import { parseActiveCase, parseCases, parseLayoutCases, parseSpaces } from './cases';
 import { carrySpaces, parseAfterWork, parseDeskSpaces, parseWorkPlan, spaceField } from './afterWork';
 import { type FocusRule, fixRule } from './focus';
@@ -303,7 +304,8 @@ function parseDeskNotes(v: unknown, winIds: Set<string>, sheetIds: ReadonlySet<s
 }
 
 export function parseWorkspace(data: unknown): Workspace | null {
-  const ws = parseWorkspaceRaw(data);
+  const read = parseWorkspaceRaw(data);
+  const ws = read && tidySeen(read); // A522: alte Listen „gemerkt“ einmal aufräumen
   if (!ws) return null;
   // V91 (F-210 Schritt 5): Baum aus V90 (geräteeigen) in das aktive Notizen-Layout übernehmen
   if (!Object.values(ws.padDesks ?? {}).some((d) => d.notes)) return ws;
@@ -362,10 +364,11 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const workPlan = parseWorkPlan(data.workPlan);
   const afterWork = spheres.some((s) => s.work) ? parseAfterWork(data.afterWork) : undefined;
   for (const p of panels as PanelMeta[]) if (p.sphere !== undefined && spaceField(p.sphere, spaceIds) === undefined) delete p.sphere;
+  const own = parseDevices(data); // A522: Desks der übrigen Geräte
   const storedIds = Object.values(deskLayouts ?? {}).flatMap((d) => d.list.flatMap((l) => l.saved?.panels.map((p) => p.id) ?? []));
   const bookmarks = bookmarkList(
     data.bookmarks,
-    new Set([...(panels as PanelMeta[]).map((p) => p.id), ...storedIds]),
+    new Set([...(panels as PanelMeta[]).map((p) => p.id), ...storedIds, ...packedPanelIds(own.deskSets)]),
     new Set(categories.map((c) => c.id)),
   );
   // F-128: Namen der Areas; Zuordnungen zu unbekannten Namen fallen weg.
@@ -483,6 +486,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(isObj(data.focus) ? { focus: fixRule(data.focus as Partial<FocusRule>) } : {}),
     ...(parseProfile(data.profile) ? { profile: parseProfile(data.profile) } : {}),
     ...(parsePruefSeen(data.pruef) ? { pruef: parsePruefSeen(data.pruef)! } : {}),
+    ...own,
     ...(parseSyncStamps(data.sync) ? { sync: parseSyncStamps(data.sync)! } : {}),
     panels: panels as PanelMeta[],
     layouts: arrangements(data.layouts),
@@ -720,7 +724,7 @@ export function onlyDeviceChanged(prevJson: string, ws: Workspace): boolean {
  * und das Feld unten mit diesem Stand eintragen** (`TAB_SINCE`, `VIEW_SINCE`; ohne Eintrag baut TypeScript nicht).
  */
 export const WRITER_MARK = '_w';
-export const WRITER_REV = 2;
+export const WRITER_REV = 3;
 export const stampWs = (ws: Workspace): string => JSON.stringify({ ...ws, [WRITER_MARK]: WRITER_REV });
 /** Stand der Fassung, die das geschrieben hat: 0 = vor V348 (ohne Kennung), 1 = V348 bis A469; unlesbar = wie diese. */
 export function writerRev(raw: string | null): number {
@@ -739,6 +743,8 @@ export const fromOldWriter = (raw: string | null): boolean => writerRev(raw) < W
 const TAB_SHOWS = ['url', 'note', 'view', 'project', 'doc', 'folder', 'inspect'] as const;
 /** A470: ab welchem Stand (`_w`) eine Fassung dieses Feld sicher kennt. Vollständig, damit kein neues Feld vergessen wird. */
 export const TAB_SINCE: Record<keyof Tab, number> = { id: 0, url: 1, history: 1, pos: 1, keep: 1, note: 1, view: 1, project: 1, projectView: 1, doc: 1, folder: 1, inspect: 2 };
+/** A522: Felder des Arbeitsstands, die ältere Fassungen beim Lesen wegwerfen */
+export const WS_SINCE = { deskOwner: 3, deskSets: 3, devices: 3 } as const satisfies Partial<Record<keyof Workspace, number>>;
 export const VIEW_SINCE: Record<keyof DevView, number> = { device: 1, turned: 1, scale: 1, grid: 1, inspect: 1, inspectW: 1, color: 2 };
 /**
  * V348: Stand einer älteren Fassung übernehmen, ohne Tab-Inhalte zu verlieren, die sie nicht kennt: Ist ein Tab dort leer
@@ -768,7 +774,9 @@ export function keepNewTabFields(mine: Workspace, theirs: Workspace, rev = 0): W
     changed = true;
     return { ...p, ...(hit ? { tabs } : {}), ...(color ? { devView: { ...p.devView, color } } : {}) };
   });
-  return changed ? { ...theirs, panels } : theirs;
+  const kept = Object.fromEntries((Object.keys(WS_SINCE) as (keyof typeof WS_SINCE)[]).filter((k) => WS_SINCE[k] > rev && theirs[k] === undefined && mine[k] !== undefined).map((k) => [k, mine[k]]));
+  const next = Object.keys(kept).length ? { ...theirs, ...kept } : theirs;
+  return changed ? { ...next, panels } : next;
 }
 
 /** Geholter Stand mit den geräteeigenen Feldern dieses Geräts (F-169). */
@@ -822,7 +830,9 @@ export function saveWorkspace(ws: Workspace): Workspace {
       // A470: auch hier löscht ein älteres Fenster nichts, was es nicht kennt (verpasstes storage-Ereignis)
       const theirs = got && keepNewTabFields(ws, got, writerRev(prev));
       if (base && theirs) {
-        out = mergeStale(base, ws, theirs);
+        // A522: Zeigt ein Fenster inzwischen die Desks eines anderen Geräts, vorher auf dieselben Desks drehen
+        const to = ws.deskOwner !== base.deskOwner ? ws.deskOwner : theirs.deskOwner;
+        out = to ? mergeStale(face(base, to), face(ws, to), face(theirs, to)) : mergeStale(base, ws, theirs);
         next = stampWs(out);
         if (next === prev) return ((HOLD.known = prev), out);
       }

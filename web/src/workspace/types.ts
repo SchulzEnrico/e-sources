@@ -180,6 +180,8 @@ export interface PortalSet extends Named {
   sources: string[];
   /** von selbst gemerkte Adressen */
   seen?: string[];
+  /** A522: gemerkt ist nur, was zuletzt offen war. Fehlt es, stammt die Liste aus einer älteren Fassung (`tidySeen`) */
+  tidy?: true;
   /** entfernte Adressen – kommen nicht von selbst wieder */
   off?: string[];
   /** A508 (F-108): Links aus diesem Portal öffnen sich in jenem benannten Portal (`set:<Id>`) */
@@ -265,7 +267,28 @@ export interface BookmarkOrigin {
 }
 
 /** Zustand der Arbeitsfläche, der im Browser gespeichert wird. */
+/** A522: Desks eines anderen Geräts, verpackt (Felder aus DESK_FIELDS in deviceDesks.ts und ihre Zeiten) */
+export interface DeskSet {
+  f: Pick<Workspace, 'panels'> & Partial<Workspace>;
+  sync?: SyncStamps;
+}
+/** A522 (G10): Name eines Geräts. `auto` = vom Gerät vorgeschlagen, `gone` = aus dem Abgleich genommen */
+export interface DeviceInfo {
+  name: string;
+  /** dazugekommen (ms) */
+  c: number;
+  /** zuletzt geändert (ms) */
+  at: number;
+  auto?: true;
+  gone?: true;
+}
+
 export interface Workspace {
+  /** A522 (F-278): Gerät, dem die Desks in diesem Stand gehören; fehlt = Stand von vor A522 */
+  deskOwner?: string;
+  /** A522: Desks der übrigen Geräte (Schlüssel = Kennung des Geräts) */
+  deskSets?: Record<string, DeskSet>;
+  devices?: Record<string, DeviceInfo>;
   panels: PanelMeta[];
   /**
    * Anordnung je Bildschirm-Einstellung (Schlüssel aus layoutKey). Panels, die dort noch keinen

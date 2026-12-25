@@ -73,3 +73,5 @@ Der Baustein `<webview>` steht nur in `web/src/workspace/webPage.ts`. Die Oberfl
 ## Schritt 1: Probe (A476, bestanden)
 
 `Probe bauen und öffnen.command`, `app/` und `pruefen/pruefen.mjs`: GitHub, ChatGPT und Google in je einem Portal, darüber Menü und Pad. Name und Speicher („E-Sources Probe“) sind von der App getrennt. Die Regeln für fremde Seiten in `app/main.js` sind die Vorlage für Schritt 3.
+
+**1.6.6 (A522):** `esApp.geraet` nennt den Namen des Rechners (`scutil --get ComputerName` bzw. `os.hostname()`), E-Sources schlägt ihn als Gerätenamen vor. Sonst unverändert.

@@ -188,6 +188,8 @@ import { closedOf, restoreClosed, restoredSaid } from './workspace/closed';
 import { PORTAL_ALONE, nextTabOf, portalSaid, stepIn, tabAlone, tabSaid } from './workspace/cycle';
 import { Icon } from './components/Icon';
 import { ModeWheel } from './components/ModeWheel';
+import { DeviceAway, DeviceHint, DeviceTag, deskAway } from './components/DeviceDesk';
+import { fromFile } from './workspace/deviceMerge';
 import { SyncDialog } from './components/Sync';
 import { GuestBar, GuestFiles } from './components/Guest';
 import { asGuest, guestUrl } from './workspace/guestMode';
@@ -6099,8 +6101,9 @@ function DeskApp(props: DeskProps) {
       !window.confirm(APP_TEXT.newerHere(file.device, when))
     )
       return;
-    storeImported(file.workspace);
-    dispatch({ type: 'replace', ws: file.workspace });
+    const taken = fromFile(file.workspace); // A522: Desks dieses Geräts, sonst als Kopie
+    storeImported(taken);
+    dispatch({ type: 'replace', ws: taken });
     setActive(file.workspace.panels[0]?.id ?? null);
     setMode({ kind: 'area' });
     notify(APP_TEXT.taken(file.device, when));
@@ -6112,7 +6115,7 @@ function DeskApp(props: DeskProps) {
     <div className={display.compact ? 'app app--compact' : 'app'} style={{ '--pad-opacity': display.padOpacity / 100, '--dock-opacity': display.dockOpacity / 100 } as CSSProperties}>
       {/* V334 (Doc P-01 C1/P5): Leiste des Demo-Bereichs „Beispiel-CRM“ (nur mit ?demo=crm) */}
       <DemoBar ws={ws} dispatch={dispatch} praes={DEMO ? { full: true, onToggle: togglePraes } : undefined} />
-      <header className="toolbar" ref={toolbarRef}>
+      <header className={deskAway(ws) ? 'toolbar toolbar--away' : 'toolbar'} ref={toolbarRef}>
         {/* F-154: Logo und Name des Desks teilen sich die linke Spalte; der Main Desk heißt fest so, weitere Desks lassen sich umbenennen */}
         <div className="brand">
           {/* A411 (Enrico 20.12. 08:56/08:57 „das E von E-Sources soll auch hier hin … nur bei diesen Hintergründen … als gesamtes Logo“): im Kopf nur das App-Symbol E; das ganze Logo bleibt der Hintergrund leerer Portale und Pads (.esmark) */}
@@ -6122,6 +6125,8 @@ function DeskApp(props: DeskProps) {
           <button type="button" className="tb-me" title={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} aria-label={`${profileOf(ws).name || FIXED_TEXT.profileName} – ${APP_TEXT.meProfile}`} onClick={() => setProfileOpen(true)}>
             <Avatar profile={profileOf(ws)} size={30} />
           </button>
+          {/* A522 (G10): Gerät vor dem Desk, bei fremdem Desk farbig */}
+          {ws.deskOwner && <DeviceTag ws={ws} dispatch={dispatch} say={sayLive} />}
           {win ? (
             <WindowName
               name={winLabel}
@@ -7297,6 +7302,7 @@ function DeskApp(props: DeskProps) {
             Lasche, die mittig unter der Kopfleiste herausschaut (Search.tsx) */}
         <Search ws={wsSearch} activeName={ws.panels.find((x) => x.id === currentPanel())?.name ?? null} onOpen={openHit} onShowPanel={showPanel} onRun={runHelp} onHelp={(id) => setHelpAt({ at: id })} launchHow={launcher.how} onWebSearch={webSearch} engineName={engineOf(ws).name} onPickCase={pickCaseHere} onOpenNote={openNoteHit} onOpenDecision={(id) => openDecisionRef.current(id)} onOpenDoc={setDocOpen} onOpenProject={phone ? undefined : openProjectHit} onOpenPerson={phone ? undefined : openPersonCockpit} />
       </header>
+      <DeviceHint ws={ws} dispatch={dispatch} say={sayLive} />
       {asGuest() && <GuestBar />}
       {asGuest() && <GuestFiles />}
       {PROBE && (
@@ -7482,6 +7488,8 @@ function DeskApp(props: DeskProps) {
       {detOpen && <MyDetailsDialog name={ws.profile?.name ?? ''} onClose={() => setDetOpen(false)} />}
       {syncOpen && (
         <SyncDialog
+          ws={ws}
+          dispatch={dispatch}
           onClose={() => setSyncOpen(false)}
           onSend={() => {
             setSyncOpen(false);
@@ -8071,7 +8079,8 @@ export default function App(props: { sent?: string }) {
   }, []);
   const onPark = useCallback(() => setParked(true), []);
   if (parked) return <Parked name={windowName(ws, desk.win)} onBack={() => setParked(false)} />;
-  return <DeskApp key={desk.win} ws={ws} dispatch={dispatch} undoLayout={undoLayout} win={desk.win} switched={desk.switched} said={desk.said} focus={desk.focus} onSwitch={onSwitch} onPark={onPark} sent={desk.switched ? undefined : props.sent} />;
+  if (desk.win && deskAway(ws) && deskGone(ws, desk.win)) return <DeviceAway ws={ws} dispatch={dispatch} say={() => undefined} />;
+  return <DeskApp key={`${ws.deskOwner ?? ''}|${desk.win}`} ws={ws} dispatch={dispatch} undoLayout={undoLayout} win={desk.win} switched={desk.switched} said={desk.said} focus={desk.focus} onSwitch={onSwitch} onPark={onPark} sent={desk.switched ? undefined : props.sent} />;
 }
 
 /** F-160: Dieses Fenster hat seinen Desk an ein anderes Fenster abgegeben (Fenster ließ sich nicht selbst schließen). */

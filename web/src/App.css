@@ -15084,6 +15084,32 @@ body.gesture .hold, .hold:active { cursor: grabbing; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-casebar > .tb-caseno { border-inline-start: 1px solid rgba(255, 255, 255, 0.2); padding: 0 10px; }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-casebar > button:is(:hover, :active) { background: rgba(255, 255, 255, 0.14); }
 :root:is([data-theme='dark'], [data-theme='light']) .toolbar.toolbar.toolbar.toolbar.toolbar.toolbar .tb-casebar > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ---------- A522 (F-278, G10): Gerät im Kopf, fremder Desk farbig hinterlegt ---------- */
+.devtag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto; -webkit-text-fill-color: currentColor; color: var(--strong); }
+.toolbar > .brand .devtag__name { min-width: 5ch; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px; font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.toolbar > .brand .devtag__name, .toolbar > .brand .devtag__name[aria-expanded='true'] { color: var(--strong); -webkit-text-fill-color: var(--strong); }
+.toolbar > .brand .devtag.is-away .devtag__name { max-width: 26ch; font-weight: 700; }
+.toolbar > .brand .devtag__back { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; padding: 3px 8px; font-size: 12px; letter-spacing: 0; }
+.toolbar.toolbar--away { box-shadow: inset 0 0 0 2px #d97706, inset 0 -4px 0 #d97706; background-image: linear-gradient(rgba(217, 119, 6, 0.34), rgba(217, 119, 6, 0.34)); }
+.devpop { position: fixed; z-index: 1000; width: min(320px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(var(--glass), 0.97); color: var(--strong); -webkit-text-fill-color: currentColor; box-shadow: 0 16px 34px rgba(var(--lo), 0.6); font-size: 13px; font-weight: 400; letter-spacing: 0; hyphens: none; }
+.devpop h3 { margin: 0 0 8px 34px; font-size: 14px; line-height: 24px; }
+.devpop__x { position: absolute; left: 10px; top: 12px; width: 24px; height: 24px; padding: 0; }
+.devpop__note { margin: 10px 0; line-height: 1.4; }
+.devpop > .devpop__note { margin-left: 34px; }
+.devpop__do { display: flex; flex-wrap: wrap; gap: 8px; }
+.devpop form { display: flex; align-items: end; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.devpop label { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.devpop input { width: 100%; box-sizing: border-box; min-height: 32px; }
+.devpop [aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.devhint { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 8px 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(var(--glass), 0.9); color: var(--strong); }
+.devhint__x { width: 24px; height: 24px; padding: 0; }
+.devrows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+@media (hover: none), (pointer: coarse) { .devtag__name, .devtag__back, .devpop button, .devpop input, .devhint button, .devrows button { min-height: 44px; min-width: 44px; } .devpop h3 { margin-left: 52px; line-height: 44px; } }
+/* Schmal: Der Name bleibt, das Wort am Zurück-Knopf weicht, bei fremdem Desk auch „Main Desk“ (Lehre 512) */
+@media (max-width: 1200px) { .devtag__word { display: none; } .toolbar > .brand .devtag.is-away .devtag__name { max-width: 20ch; } }
+@media (max-width: 1000px) { .toolbar > .brand .devtag__name { max-width: 9ch; padding: 3px 6px; } .toolbar > .brand .devtag.is-away .devtag__name { max-width: 17ch; } .toolbar > .brand .devtag.is-away ~ .tb-win.tb-win--main { display: none; } }
+@media (max-width: 600px) { .toolbar > .brand .devtag__name { max-width: 8ch; } .toolbar > .brand .devtag.is-away .devtag__name { max-width: 15ch; } }
+
 /* ---------- A480 (Enrico 23.12. 08:20: „Die Buttons in den Slots & Portalen sollten auch alle das edle Design wie im Header haben“):
    Die Portal-Leiste bekommt dasselbe schwarze Glas mit Chromrahmen wie die Kopfleiste, 24 px hoch. Knopfleisten tragen Glas,
    Rahmen und Glanz als Ganzes (A477), einzelne Knöpfe für sich. „Stage“ bleibt helles Glas (V160, damit man ihn sofort erkennt).

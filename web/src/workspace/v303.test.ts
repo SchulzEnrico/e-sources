@@ -220,7 +220,7 @@ describe('V303 Regel: kein Fenster überschreibt neuere Änderungen eines andere
   });
   it('Speichern führt zusammen und übernimmt; Aufwachen übernimmt verpasste Änderungen', async () => {
     const st = await src('workspace/storage.ts');
-    expect(st).toContain('out = mergeStale(base, ws, theirs);');
+    expect(st).toContain('mergeStale(base, ws, theirs);');
     expect(st).toContain('export function newerStored(): string | null {');
     const u = await src('workspace/useWorkspace.ts');
     expect(u).toContain('const out = saveWorkspace(ws);');

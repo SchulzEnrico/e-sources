@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as W from './workspace';
-import { TAB_SINCE, VIEW_SINCE, WORKSPACE_KEY, WRITER_MARK, WRITER_REV, fromOldWriter, keepNewTabFields, loadWorkspace, saveWorkspace, stampWs, writerRev } from './storage';
+import { TAB_SINCE, VIEW_SINCE, WS_SINCE, WORKSPACE_KEY, WRITER_MARK, WRITER_REV, fromOldWriter, keepNewTabFields, loadWorkspace, saveWorkspace, stampWs, writerRev } from './storage';
 import type { DevView, Tab, Workspace } from './types';
 
 /**
@@ -31,7 +31,7 @@ describe('A470 ältere Fassung mit Kennung schreibt mit', () => {
     expect(fromOldWriter(old1(WS0))).toBe(true);
     expect(fromOldWriter(stampWs(WS0))).toBe(false);
     expect(fromOldWriter(null)).toBe(false);
-    expect(Math.max(...Object.values(TAB_SINCE), ...Object.values(VIEW_SINCE))).toBe(WRITER_REV);
+    expect(Math.max(...Object.values(TAB_SINCE), ...Object.values(VIEW_SINCE), ...Object.values(WS_SINCE))).toBe(WRITER_REV);
   });
   it('Reiter „Untersuchen“ und Farbe bleiben', () => {
     const out = keepNewTabFields(make({ inspect: 'p' }, true, { inspect: 'elements', color: 'red' }), make({}, true, { inspect: 'elements' }), 1);

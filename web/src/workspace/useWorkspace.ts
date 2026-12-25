@@ -15,6 +15,9 @@ import { type ColorsSnap, type DesignSnap, restoreColors, restoreDesign } from '
 import { setPause, setPauseShown, setSourcesKeep, toggleKeep, toggleKeepTab } from './pause';
 import { setEngine } from './websearch';
 import { openInNewSlot } from './send';
+import * as DD from './deviceDesks';
+import { readFaced } from './deviceMerge';
+import { deviceKindName, shellDevice } from './deviceNames';
 import * as SS from './portalSets';
 import { type CaseCall, callCase, setCaseSet } from './caseSets';
 import { setCaseMeets, setCaseWhen } from './caseTime';
@@ -22,7 +25,7 @@ import type { CaseWhen } from './types';
 import { useEffect, useReducer, useRef } from 'react';
 import * as LU from './layoutUndo';
 import type { Lines, Orientation, ScreenClassId, ScreenSetup } from './screen';
-import { WORKSPACE_KEY, fromOldWriter, keepNewTabFields, loadWorkspace, newerStored, noteKnown, parseWorkspace, saveWorkspace, writerRev } from './storage';
+import { WORKSPACE_KEY, fromOldWriter, keepNewTabFields, loadWorkspace, mayStore, newerStored, noteKnown, parseWorkspace, saveWorkspace, writerRev } from './storage';
 import * as PL from './pruefliste';
 import { PROBE } from './probe';
 import { type Profile, setProfile } from './profile';
@@ -267,6 +270,11 @@ export type Action =
   | { type: 'restoreTints'; snap: TintSnapshot }
   /** F-121: ganze Arbeitsfläche durch eine importierte ersetzen. */
   | { type: 'replace'; ws: Workspace }
+  /** A522 (F-278): Desks eines anderen Geräts zeigen (oder wieder die eigenen), als Kopie holen, Gerät benennen, altes Gerät löschen */
+  | { type: 'deskFrom'; id: string }
+  | { type: 'deskCopy'; from: string; own: string; name: string }
+  | { type: 'deviceName'; id: string; name: string; now: number }
+  | { type: 'deviceDrop'; id: string; own: string; now: number }
   /** F-278 (V333, Z3): andere Fassung einer Notiz übernehmen oder verwerfen */
   | { type: 'noteAlt'; id: string; take: boolean }
   /** F-27: Stand aus einem anderen Fenster übernehmen (wird hier nicht erneut gespeichert). */
@@ -697,7 +705,30 @@ const NEW_NOTE = new Set<Action['type']>(['padOpen', 'newNote', 'tabNote', 'note
 /** V129 (K10a): Aktionen, nach denen keine Regeln laufen (Abgleich, Rückgängig, Regeln selbst ändern). */
 const NO_RULES = new Set<Action['type']>(['remote', 'replace', 'exchange', 'layoutUndo', 'sheetRestore', 'noteUndoDiscard', 'tplRestore', 'ruleSweep', 'kitSave', 'kitOn', 'kitCopy', 'kitRemove', 'kitRestore', 'kitReset', 'kitMove', 'btnSave', 'btnCopy', 'btnRemove', 'btnRestore', 'btnMove', 'btnPress', 'ruleWhen', 'ruleSwitch']);
 
+/**
+ * A522: Umschalten ist keine Änderung an einem Desk. Diese Aktionen laufen darum nicht durch Regeln und Zeitstempel, sonst gälten danach
+ * alle Desks beider Geräte als geändert.
+ */
+function deviceStep(ws: Workspace, a: Action): Workspace | null {
+  switch (a.type) {
+    case 'deskFrom':
+      return readFaced(ws, a.id);
+    case 'deskCopy': {
+      const c = DD.copyHere(ws, a.from, a.own, a.name);
+      return c ? stampChanges(c.before, c.ws, Date.now()) : ws;
+    }
+    case 'deviceName':
+      return DD.nameDevice(ws, a.id, a.name, a.now);
+    case 'deviceDrop':
+      return DD.dropDevice(ws, a.id, a.own, a.now);
+    default:
+      return null;
+  }
+}
+
 export function reducer(ws: Workspace, a: Action): Workspace {
+  const other = deviceStep(ws, a);
+  if (other) return other;
   // A467 (F-200): Untersuchen-Reiter und untersuchte Portale passen nach jeder Aktion zusammen. Beim Wechsel des Orts und beim
   // Laden eines ganzen Stands heißt ein fehlender Reiter nicht „geschlossen“; ein geholter Stand bleibt, wie er ist.
   const stepped = step(ws, a);
@@ -717,7 +748,8 @@ export function reducer(ws: Workspace, a: Action): Workspace {
   // V328: gelöschte Prüfpunkte am Stand vermerken – nur bei Bedienung, nie beim Abgleich oder Laden eines Stands
   // F-278 (V333, Bauplan 1): Änderungszeit je Eintrag und Feld, Löschvermerke – nur bei Bedienung
   if (GONE_SKIP.has(a.type)) return kept;
-  const marked = PL.markPruefGone(ws, keepLinks(ws, SS.trackPortals(ws, kept))); // A503 (F-290): benannte Portale merken sich ihre Seiten
+  const tracked = SS.trackPortals(ws, kept);
+  const marked = PL.markPruefGone(ws, keepLinks(ws, a.type === 'closeTab' ? SS.forgetClosed(ws, tracked, a.id, a.tab) : tracked)); // A503 (F-290): benannte Portale merken sich ihre Seiten
   return RR.carryRun(marked, stampChanges(ws, marked, Date.now())); // die Spur eines Knopf-/Regel-Laufs hängt am Stand
 }
 /** V328: Aktionen, die einen ganzen Stand übernehmen – dort fehlende Prüfpunkte sind nicht gelöscht. */
@@ -729,6 +761,11 @@ const LIVE_FREE = new Set<Action['type']>(['remote', 'replace', 'exchange', 'liv
 
 function step(ws: Workspace, a: Action): Workspace {
   switch (a.type) {
+    case 'deskFrom':
+    case 'deskCopy':
+    case 'deviceName':
+    case 'deviceDrop':
+      return ws; // schon in deviceStep
     case 'add':
       return W.addPanel(ws, a.setup, a.area, a.id);
     case 'addArea':
@@ -1760,7 +1797,9 @@ function step(ws: Workspace, a: Action): Workspace {
 export function useWorkspace() {
   // V277: leere Entwürfe aus einer beendeten Sitzung fallen beim Start weg (wie beim leeren Schließen, samt eigener Quellen)
   const [ws, raw] = useReducer(reducer, undefined, () => {
-    const start = ensureAll(loadWorkspace());
+    const read = ensureAll(loadWorkspace());
+    // A522 (G5): Jedes Gerät startet mit seinen eigenen Desks
+    const start = mayStore() ? DD.startHere(read, DD.ownDevice(), shellDevice() || deviceKindName(), Date.now(), !Win.winFromSearch(window.location.search)) : read;
     return No.staleEmptyDrafts(start, Date.now()).reduce((w, id) => reducer(w, { type: 'noteDiscard', id }), start);
   });
   const remote = useRef<Workspace | null>(null);
@@ -1769,6 +1808,7 @@ export function useWorkspace() {
   wsRef.current = ws;
   const undoList = useRef<LU.LayoutSnap[]>([]);
   const dispatch = useRef((a: Action) => {
+    if (a.type === 'deskFrom' || a.type === 'deskCopy') undoList.current = []; // A522: „Rückgängig“ gilt nur für die gezeigten Desks
     if (LU.LAYOUT_ACTIONS.has(a.type)) undoList.current = LU.pushSnap(undoList.current, LU.layoutSnap(wsRef.current));
     raw(a);
   }).current;

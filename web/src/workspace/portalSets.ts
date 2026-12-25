@@ -55,7 +55,7 @@ export function trackPortals(prev: Workspace, next: Workspace): Workspace {
     if (p.set !== undefined && !again) return p.set === '' ? p : { ...p, set: '' };
     if (!isOwn(p)) return p;
     const hit = find(`p-${p.id}`) ?? sets.find((s) => low(s.name) === low(p.name)); const id = hit?.id ?? `p-${p.id}`;
-    if (!hit) sets = [...sets, { id, name: p.name.trim(), ...(p.tint ? { tint: p.tint } : {}), sources: [] }];
+    if (!hit) sets = [...sets, { id, name: p.name.trim(), ...(p.tint ? { tint: p.tint } : {}), sources: [], tidy: true }];
     return { ...p, set: id };
   });
   // 2. Name und Farbe: Was am Portal geändert wurde, gilt für die Liste, danach die Liste für alle ihre Portale
@@ -92,6 +92,34 @@ export function trackPortals(prev: Workspace, next: Workspace): Workspace {
   if (same(panels, next.panels)) panels = next.panels;
   if (same(sets, setsOf(next)) && panels === next.panels) return next;
   return { ...next, panels, ...(sets.length ? { portalSets: sets } : {}) };
+}
+
+/**
+ * A522 (Enrico 25.12. 13:58 „extrem alte und nie als Lesezeichen angelegte Karriereportale … die ich beim letzten Mal nicht mehr offen
+ * hatte“): Wer einen Tab schließt, will die Seite beim nächsten Aufruf nicht wieder. Zugeordnete Lesezeichen bleiben, ebenso alles, was
+ * beim Schließen des ganzen Portals noch offen war. Nur für das Schließen eines Tabs, nicht für Layouts oder Verschieben.
+ */
+export function forgetClosed(prev: Workspace, next: Workspace, panel: string, tab: string): Workspace {
+  const p = prev.panels.find((x) => x.id === panel); const url = p?.tabs.find((t) => t.id === tab)?.url; const s = p?.set ? setOf(next, p.set) : undefined;
+  if (!s?.seen || !isPage(url) || next.panels.some((x) => x.tabs.some((t) => t.id === tab))) return next;
+  const key = sameUrlKey(url); if (panelsOfSet(next, s.id).some((x) => x.tabs.some((t) => t.url && sameUrlKey(t.url) === key))) return next;
+  const left = s.seen.filter((u) => sameUrlKey(u) !== key); if (left.length === s.seen.length) return next;
+  const { seen: _s, ...rest } = s; const put: PortalSet = left.length ? { ...rest, seen: left } : rest;
+  return { ...next, portalSets: setsOf(next).map((x) => (x.id === s.id ? put : x)) };
+}
+/**
+ * A522: Listen aus A503–A521 enthalten auch längst geschlossene Seiten. Einmal beim Lesen: Liegt das Portal auf einem Desk, bleibt nur, was
+ * dort offen ist, und was sich ohnehin nur außerhalb öffnet. Geschlossene Portale bleiben, wie sie sind.
+ */
+export function tidySeen(ws: Workspace): Workspace {
+  if (!ws.portalSets?.some((s) => !s.tidy)) return ws;
+  return { ...ws, portalSets: ws.portalSets.map((s): PortalSet => {
+    if (s.tidy) return s;
+    const open = new Set(panelsOfSet(ws, s.id).flatMap((p) => p.tabs.flatMap((t) => (t.url ? [sameUrlKey(t.url)] : []))));
+    if (!open.size || !s.seen) return { ...s, tidy: true };
+    const { seen, ...rest } = s; const left = seen.filter((u) => open.has(sameUrlKey(u)) || opensOutside(ws, u));
+    return { ...rest, ...(left.length ? { seen: left } : {}), tidy: true };
+  }) };
 }
 
 // ---------------------------------------------------------------- Aufrufen
@@ -151,7 +179,7 @@ export function editSet(ws: Workspace, e: SetEdit): Workspace {
     // Offene Portale tragen den Namen noch: wieder verbinden
     return { ...ws, panels: ws.panels.map((p) => (p.set === '' && low(p.name) === low(e.set.name) ? { ...p, set: e.set.id } : p)), portalSets: [...sets.slice(0, e.at), e.set, ...sets.slice(e.at)] };
   }
-  if (e.k === 'new') { const name = e.name.trim(); return !name || sets.some((s) => s.id === e.id || low(s.name) === low(name)) ? ws : { ...ws, portalSets: [...sets, { id: e.id, name, sources: [] }] }; }
+  if (e.k === 'new') { const name = e.name.trim(); return !name || sets.some((s) => s.id === e.id || low(s.name) === low(name)) ? ws : { ...ws, portalSets: [...sets, { id: e.id, name, sources: [], tidy: true }] }; }
   const s = sets.find((x) => x.id === e.id); if (!s) return ws;
   const put = (n: PortalSet) => ({ ...ws, portalSets: sets.map((x) => (x.id === s.id ? n : x)) });
   switch (e.k) {
@@ -180,6 +208,6 @@ export function parsePortalSets(x: unknown): PortalSet[] {
     const s = v as Record<string, unknown> | null;
     if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !s.id || typeof s.name !== 'string' || !s.name.trim() || seen.has(s.id)) return [];
     seen.add(s.id); const tint = parseTint(s.tint); const n = strs(s.seen).filter(isPage).slice(-SEEN_MAX), o = strs(s.off).filter(isPage).slice(-SEEN_MAX);
-    return [{ id: s.id, name: s.name, ...(tint ? { tint } : {}), sources: strs(s.sources), ...(n.length ? { seen: n } : {}), ...(o.length ? { off: o } : {}), ...(isSetLink(s.linkTo) ? { linkTo: s.linkTo } : {}) }];
+    return [{ id: s.id, name: s.name, ...(tint ? { tint } : {}), sources: strs(s.sources), ...(n.length ? { seen: n } : {}), ...(o.length ? { off: o } : {}), ...(s.tidy === true ? { tidy: true as const } : {}), ...(isSetLink(s.linkTo) ? { linkTo: s.linkTo } : {}) }];
   });
 }

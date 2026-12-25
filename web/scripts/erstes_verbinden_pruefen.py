@@ -1,4 +1,4 @@
-"""A521 (F-278): erstes Verbinden eines neuen Geräts und Rettung nach dem Vorfall vom 25.12. (nachgestelltes Gist mit Verlauf).
+"""A521, A522 (F-278): neues Gerät verbinden, eigene Desks je Gerät, fremden Desk zeigen und kopieren, frühere Fassung (nachgestelltes Gist mit Verlauf).
 Aufruf in web/: npx vite build && python3 scripts/erstes_verbinden_pruefen.py <Ordner für Bilder>"""
 import json,re,sys,http.server,threading,os
 from playwright.sync_api import sync_playwright
@@ -43,22 +43,37 @@ with sync_playwright() as pw:
         abgleich(p); d=p.locator('dialog[open]'); t=d.inner_text(); link=d.locator('a[href*="tokens/new"]').get_attribute('href')
         if bild: p.screenshot(path=OUT+bild)
         d.locator('.sync__form input').fill(KEY); d.locator('.sync__form button[type=submit]').click(); p.wait_for_timeout(3500); return t,link
-    a=neu(MAC,['mac1','mac2','mac3']); verbinde(a); ck('Mac hat gesendet',auf(stand[-1]['workspace'])==['mac1','mac2','mac3'],[auf(s['workspace']) for s in stand])
-    # neuer Rechner, eine Sekunde später eingerichtet
-    w=neu(WIN,['win1']); t,link=verbinde(w,'verbinden.png')
+    # A522: Jedes Gerät behält seinen Desk
+    alle=lambda w:{w.get('deskOwner'):auf(w),**{k:sorted(x['id'] for x in v['f']['panels']) for k,v in w.get('deskSets',{}).items()}}; ich=lambda p:p.evaluate("localStorage.getItem('esource.device.id')")
+    M3=['mac1','mac2','mac3']; g=lambda: alle(stand[-1]['workspace']); tag=lambda p:p.locator('.devtag__name').inner_text()
+    a=neu(MAC,M3); verbinde(a); A=ich(a); ck('Mac hat gesendet',g()=={A:M3},g()); ck('Gerätename im Kopf',tag(a)=='Mac',tag(a))
+    w=neu(WIN,['win1']); t,link=verbinde(w,'verbinden.png'); W=ich(w)
     ck('Schlüsselname nennt Windows','„E-Sources Abgleich Windows“' in t and link.endswith('E-Sources%20Abgleich%20Windows'),link); ck('Hinweis auf vergebenen Namen','Note has already been taken' in t)
-    ck('Windows: Desk vom Mac gilt',auf(ws(w))==['mac1','mac2','mac3'],auf(ws(w))); ck('Abgleich ebenso',auf(stand[-1]['workspace'])==['mac1','mac2','mac3'],auf(stand[-1]['workspace']))
-    l=[x for x in ws(w).get('deskLayouts',{}).get('',{}).get('list',[]) if x.get('saved')]; ck('Eigenes Portal als Layout',len(l)==1 and [p['id'] for p in l[0]['saved']['panels']]==['win1'] and 'Windows' in l[0]['name'],l)
-    w.reload(); warte(w,4000); ck('Windows: bleibt nach Neustart',auf(ws(w))==['mac1','mac2','mac3'])
-    a.reload(); warte(a,4500); ck('Mac: unverändert',auf(ws(a))==['mac1','mac2','mac3'],auf(ws(a)))
-    # Rettung: der falsche Stand ist überall gespeichert, am Mac wird die frühere Fassung geholt, danach startet Windows
-    w.goto(B+'leer'); w.evaluate(SETZ,[K,['falsch']]); falsch=dict(stand[-1],workspace=ws(w),savedAt=w.evaluate('new Date().toISOString()')); stand.append(falsch)
-    w.evaluate("([s,x])=>{const c=JSON.parse(localStorage.getItem('esource.gist.v1'));localStorage.setItem('esource.gist.v1',JSON.stringify({...c,seen:s,syncedAt:x}))}",[falsch['savedAt'],1])  # 1: der Rechner hält eigene Änderungen für neu
-    a.goto(B+'leer'); a.evaluate("([k,v])=>localStorage.setItem(k,v)",[K,json.dumps(falsch['workspace'])]); a.evaluate("([s,x])=>{const c=JSON.parse(localStorage.getItem('esource.gist.v1'));localStorage.setItem('esource.gist.v1',JSON.stringify({...c,seen:s,syncedAt:Date.now()+x}))}",[falsch['savedAt'],0]); a.goto(B); warte(a,3500); ck('Vorfall nachgestellt',auf(ws(a))==['falsch'],auf(ws(a)))
-    abgleich(a); d=a.locator('dialog[open]'); d.get_by_role('button',name=re.compile('Frühere Fassungen')).click(); a.wait_for_timeout(900); a.screenshot(path=OUT+'fassungen.png')
-    gut=next(i for i,x in enumerate(reversed(stand)) if auf(x['workspace'])==['mac1','mac2','mac3']); d.locator('.sync__versions li').nth(gut).locator('button').first.click(); a.wait_for_timeout(1200)
-    d.get_by_role('button',name='Laden',exact=True).click(); a.wait_for_timeout(3000)
-    ck('Mac: frühere Fassung zurück',auf(ws(a))==['mac1','mac2','mac3'],auf(ws(a))); ck('und gesendet',auf(stand[-1]['workspace'])==['mac1','mac2','mac3'])
-    w.goto(B); warte(w,5000); ck('Windows startet danach mit dem Stand vom Mac',auf(ws(w))==['mac1','mac2','mac3'],auf(ws(w))); ck('und verdrängt ihn nicht wieder',auf(stand[-1]['workspace'])==['mac1','mac2','mac3'],auf(stand[-1]['workspace']))
+    ck('Windows behält seinen Desk',auf(ws(w))==['win1'],auf(ws(w))); ck('Abgleich trägt beide',g()=={A:M3,W:['win1']},g()); ck('kein Layout vom Mac',not ws(w).get('deskLayouts'),ws(w).get('deskLayouts'))
+    a.reload(); warte(a,4500); ck('Mac unverändert, kennt Windows',alle(ws(a))=={A:M3,W:['win1']},alle(ws(a)))
+    # Desk vom Mac unter Windows zeigen: erst wählen, dann „Zeigen“
+    def waehle(p,knopf,bild=''):
+        p.keyboard.press('Escape'); p.locator('.devtag__name').click(); p.wait_for_selector('.devpop'); p.wait_for_timeout(500)
+        if bild: p.screenshot(path=OUT+bild)
+        p.locator('.devpop').get_by_role('button',name=knopf,exact=True).click(); p.wait_for_timeout(1500)
+    waehle(w,'Zeigen','desk_von.png'); ck('Windows zeigt den Desk vom Mac',auf(ws(w))==M3,auf(ws(w))); ck('im Kopf steht es',tag(w)=='Desk von Mac' and w.locator('.toolbar--away').count()==1,tag(w)); w.screenshot(path=OUT+'fremder_desk.png')
+    ck('Umschalten zählt nicht als Änderung am Desk',alle(ws(w))=={A:M3,W:['win1']},alle(ws(w)))
+    w.evaluate("document.querySelector('.area .tabs__add').click()"); w.wait_for_timeout(8000); n=lambda x:sum(len(p['tabs']) for p in x['panels']); ck('Änderung im fremden Desk gesendet',stand[-1]['workspace']['deskOwner']==A and n(stand[-1]['workspace'])==4,n(stand[-1]['workspace']))
+    a.reload(); warte(a,4500); ck('und am Mac angekommen',n(ws(a))==4 and auf(ws(a))==M3,n(ws(a)))
+    w.reload(); warte(w,3000); ck('Neustart: wieder der eigene Desk',auf(ws(w))==['win1'] and tag(w)=='Windows-PC',(auf(ws(w)),tag(w)))
+    waehle(w,'Als Kopie hierher'); l=[x for x in ws(w).get('deskLayouts',{}).get('',{}).get('list',[]) if x.get('saved')]; ck('Kopie liegt als Layout da',len(l)==1 and len(l[0]['saved']['panels'])==3 and l[0]['name'].startswith('Main Desk von Mac'),l)
+    ck('eigener Desk bleibt vorn',auf(ws(w))==['win1'])
+    # Name ändern
+    w.locator('.devtag__name').click(); w.locator('.devpop form input').fill('Büro'); w.locator('.devpop form button').click(); w.wait_for_timeout(8000); ck('neuer Name',tag(w)=='Büro',tag(w)); a.reload(); warte(a,4500); ck('auch am Mac bekannt',ws(a)['devices'][W]['name']=='Büro')
+    # Frühere Fassung: nur die eigenen Desks
+    a.goto(B+'leer'); a.evaluate("k=>{const r=JSON.parse(localStorage.getItem(k)),n=Date.now();r.panels=r.panels.slice(0,1);r.sync={...r.sync,t:{...r.sync?.t,desks:{'':{_:n}}},gone:{...r.sync?.gone,deskOf:{mac2:n,mac3:n}}};localStorage.setItem(k,JSON.stringify(r));localStorage.setItem('esource.sync.v1',JSON.stringify({changedAt:n,syncedAt:0}))}",K); a.goto(B); warte(a,5000); ck('Mac hat zwei Portale geschlossen',auf(ws(a))==['mac1'],auf(ws(a)))
+    abgleich(a); d=a.locator('dialog[open]'); a.screenshot(path=OUT+'geraete.png'); d.get_by_role('button',name=re.compile('Frühere Fassungen')).click(); a.wait_for_timeout(900)
+    gut=next(i for i,x in enumerate(reversed(stand)) if x['workspace'].get('deskOwner')==A and auf(x['workspace'])==M3); d.locator('.sync__versions li').nth(gut).locator('button').first.click(); a.wait_for_timeout(1200); d.get_by_role('button',name='Laden',exact=True).click(); a.wait_for_timeout(3000)
+    ck('Mac: frühere Fassung zurück',auf(ws(a))==M3,auf(ws(a))); ck('Windows bleibt dabei, wie es ist',alle(ws(a)).get(W)==['win1'],alle(ws(a)))
+    w.reload(); warte(w,5000); ck('und behält seinen Desk',auf(ws(w))==['win1'],auf(ws(w)))
+    # G6: frisches Gerät, nichts angelegt
+    f=geraet(WIN); f.goto(B); warte(f); f.evaluate("localStorage.setItem('esource.tours.auto','off');localStorage.setItem('esource.sync.v1',JSON.stringify({changedAt:0,syncedAt:0}))"); f.reload(); warte(f); f.evaluate("localStorage.setItem('esource.sync.v1',JSON.stringify({changedAt:0,syncedAt:0}))")
+    verbinde(f); f.keyboard.press('Escape'); f.wait_for_timeout(500); f.screenshot(path=OUT+'neu_leer.png'); ck('neues Gerät: Desk leer, Angebot da',not any(t.get('url') for p in ws(f)['panels'] for t in p['tabs']) and f.locator('.devhint').count()==1,[t.get('url') for p in ws(f)['panels'] for t in p['tabs']])
+    if f.locator('.devhint').count(): f.locator('.devhint').get_by_role('button',name=re.compile('Mac')).click(); f.wait_for_timeout(1500); ck('Kopie liegt sofort auf dem Desk',len(ws(f)['panels'])==3 and ws(f)['deskOwner']==ich(f),auf(ws(f)))
     ck('keine Fehler auf der Seite',not err,err); br.close()
 print('fertig, Fehler:',bad); sys.exit(bad>0)

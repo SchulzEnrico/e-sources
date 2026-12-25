@@ -200,7 +200,7 @@ function freeViewName(ws: Workspace, base: string): string {
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-function cleanCols(v: unknown): TemplateColumn[] {
+export function cleanCols(v: unknown): TemplateColumn[] {
   if (!Array.isArray(v)) return [];
   return v
     .filter(isObj)

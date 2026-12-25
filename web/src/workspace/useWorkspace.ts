@@ -55,6 +55,7 @@ import * as Sr from './stars';
 import * as NT from './noteTree';
 import * as TS from './taskStage';
 import * as NL from './notesLayouts';
+import { type FileLayout, addLoadedLayout } from './notesLayoutFile';
 import * as RS from './ruleSet';
 import * as RK from './ruleKit';
 import * as RR from './ruleRun';
@@ -482,6 +483,7 @@ export type Action =
   | { type: 'notesSwitch'; desk: string; id: string; realm?: NL.LayoutRealm }
   | { type: 'notesAdd'; desk: string; from: NL.NotesFrom; key: string; name?: string; id: string; realm?: NL.LayoutRealm }
   | { type: 'notesCopy'; desk: string; id: string; realm?: NL.LayoutRealm }
+  | { type: 'notesLoad'; desk: string; id: string; name: string; layout: FileLayout; realm?: NL.LayoutRealm }
   | { type: 'notesRename'; desk: string; id: string; name: string; realm?: NL.LayoutRealm }
   | { type: 'notesDelete'; desk: string; id: string; realm?: NL.LayoutRealm }
   | { type: 'notesRestore'; deleted: NL.DeletedNotesLayout; realm?: NL.LayoutRealm }
@@ -1318,6 +1320,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.addNotesLayout(w, a.desk, a.from, { key: a.key, name: a.name, id: a.id }));
     case 'notesCopy':
       return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.copyNotesLayout(w, a.desk, a.id));
+    case 'notesLoad':
+      return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => addLoadedLayout(w, a.desk, a.layout, { id: a.id, name: a.name }));
     case 'notesRename':
       return NL.inRealm(ws, a.desk, a.realm ?? 'notes', (w) => NL.renameNotesLayout(w, a.desk, a.id, a.name));
     case 'notesDelete':

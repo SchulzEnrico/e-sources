@@ -91,6 +91,20 @@ const NOTES_LAYOUT_EN = {
   screen: (s: string) => `Arrangement for: ${s}`,
   thisScreen: 'this screen',
   menu: 'Notes layouts …',
+  saveFile: 'Save as file',
+  saveFileHint: 'Arrangement, kind and name of the sheets and columns of the Kanban boards – without notes.',
+  fileSaved: (name: string, file: string) => `Notes layout “${name}” saved as ${file}.`,
+  noPads: 'This notes layout has no pads, there is nothing to save.',
+  load: 'Load layout …',
+  loadHint: 'Add a notes layout from a file, with new, empty sheets. Your current pads stay as they are.',
+  loaded: (name: string) => `Notes layout “${name}” loaded.`,
+  fileError: {
+    json: 'The file is not valid JSON.',
+    format: 'This is not a notes layout from E-Sources.',
+    newer: 'The file comes from a newer version of E-Sources – please reload this page.',
+    empty: 'There are no pads in the file.',
+    realm: 'This is a layout from the Task Desk. Load it there under “Task layouts”.',
+  },
 };
 const toTasksEn = (s: string) => s.replace(/Notes layout/g, 'Task layout').replace(/notes layout/g, 'task layout');
 const tasksEn = <V,>(v: V): V =>
@@ -2720,6 +2734,8 @@ export const EN: EnglishTerms = {
     ...tasksEn(NOTES_LAYOUT_EN),
     fromEmpty: 'Empty (without pads, the overview of the sheets appears)',
     builtInFixed: 'Built-in task layouts cannot be renamed or deleted. “Create” turns one into your own.',
+    saveFileHint: 'Arrangement, kind and name of the sheets and columns of the Kanban boards – without tasks and without the main stage.',
+    fileError: { ...tasksEn(NOTES_LAYOUT_EN.fileError), realm: 'This is a layout from the Notes & Docs Desk. Load it there under “Notes layouts”.' },
   },
   /** V236 (NF-04): Desk-Layouts und Cockpit „Layouts“/„Library“. */
   DESK_LAYOUT_TEXT: {

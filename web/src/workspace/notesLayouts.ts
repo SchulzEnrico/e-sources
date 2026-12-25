@@ -75,7 +75,7 @@ export function activeNotesLayout(ws: Workspace, desk = ''): NotesLayout {
   return d.list.find((l) => l.id === d.active) ?? d.list[0];
 }
 
-function withBoard(ws: Workspace, desk: string, board: NotesLayouts): Workspace {
+export function withBoard(ws: Workspace, desk: string, board: NotesLayouts): Workspace {
   const dn = ws.deskNotes?.[desk] ?? {};
   return { ...ws, deskNotes: { ...ws.deskNotes, [desk]: { ...dn, board } } };
 }
@@ -279,7 +279,7 @@ export const BUILTIN_SPEC: Record<BuiltinNotes, BuiltinSpec> = {
 };
 
 /** Pads (je ein neues, leeres Sheet) und Baum eines mitgelieferten Layouts. */
-function builtinContent(ws: Workspace, which: BuiltinNotes, make: () => string): { ws: Workspace; content: NotesLayoutContent; tree: T.Node } {
+export function builtinContent(ws: Workspace, which: BuiltinNotes, make: () => string): { ws: Workspace; content: NotesLayoutContent; tree: T.Node } {
   const spec = BUILTIN_SPEC[which];
   let next = ws;
   const pads: Omit<Pad, 'desk'>[] = [];

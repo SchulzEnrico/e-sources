@@ -10,6 +10,9 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { Action } from '../workspace/useWorkspace';
 import type { NoteViewKind, Workspace } from '../workspace/types';
 import * as NL from '../workspace/notesLayouts';
+import * as NF from '../workspace/notesLayoutFile';
+import { VIEW_BASE } from '../workspace/notes';
+import { download } from './docSave';
 import { DIALOG_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
 import { newId } from '../workspace/workspace';
@@ -20,7 +23,7 @@ import { MoreLine } from './MoreLine';
 
 const explain = (t: string) => t.split(' = ').slice(1).join(' = ') || t;
 const KIND_ICON: Record<NoteViewKind, IconName> = { block: 'note', todo: 'todo', kanban: 'kanban', eisenhower: 'matrix' };
-const KIND_NAME: Record<NoteViewKind, string> = { block: 'Notizblock', todo: 'To-do-Liste', kanban: 'Kanban-Board', eisenhower: 'Eisenhower-Matrix' };
+const KIND_NAME = VIEW_BASE;
 const B = (id: NL.BuiltinNotes) => `b:${id}`;
 const builtinOf = (sel: string): NL.BuiltinNotes | null => (sel.startsWith('b:') ? (sel.slice(2) as NL.BuiltinNotes) : null);
 
@@ -92,6 +95,7 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
   const [note, setNote] = useState('');
   const [undo, setUndo] = useState<{ text: string; u: NL.DeletedNotesLayout } | null>(null);
   const cards = useRef(new Map<string, HTMLButtonElement>());
+  const fileIn = useRef<HTMLInputElement>(null);
   const later = (f: () => void) => window.setTimeout(f, 0);
   const focusCard = (id: string) => later(() => cards.current.get(id)?.focus());
   useEffect(() => {
@@ -156,6 +160,26 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
     setSel(NL.notesLayoutsOf(r.ws, win).active);
     later(() => document.getElementById(`${P}undo`)?.focus());
   };
+  // A512 (F-210): als Datei speichern und laden, wie Board-Vorlagen
+  const saveFile = () => {
+    const f = builtin ? NF.builtinToFile(ws, builtin, shownName, screenKey, realm) : own ? NF.layoutToFile(ws, win, own.id, realm) : null;
+    if (!f) return setError(NLT.noPads);
+    const fname = NF.layoutFileName(shownName, realm);
+    download(new Blob([JSON.stringify(f, null, 2)], { type: 'application/json' }), fname);
+    setError('');
+    tell(NLT.fileSaved(shownName, fname));
+  };
+  const loadFile = async (f: File) => {
+    const r = NF.readLayoutFile(await f.text(), realm);
+    if (!r.ok) return setError(NLT.fileError[r.error]);
+    const id = newId();
+    const nm = NL.freeNotesName(d, r.layout.name || undefined);
+    dispatch({ type: 'notesLoad', desk: win, id, name: nm, layout: r.layout });
+    setError('');
+    setSel(id);
+    tell(NLT.loaded(nm));
+    focusCard(id);
+  };
   const startRename = () => (own ? (setEditing(true), setDraft(own.name), setError('')) : setError(NLT.builtInFixed));
 
   const onCardKey = (e: KeyboardEvent, i: number) => {
@@ -198,7 +222,23 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
         <h3 id={`${P}head`} className="lc__head-title" title={explain(realm === 'tasks' ? TERMS.tasksLayout : TERMS.notesLayout)}>
           {NLT.head}
         </h3>
-        <span className="lc__head-tools lc__muted">{NLT.screen(screenName)}</span>
+        <span className="lc__head-tools">
+          <span className="lc__muted">{NLT.screen(screenName)}</span>
+          <button type="button" id={`${P}load`} className="help__run" disabled={full} title={full ? NLT.full(NL.NOTES_LAYOUT_MAX) : NLT.loadHint} onClick={() => fileIn.current?.click()}>
+            <Icon name="import" size={13} className="icon icon--inline" /> {NLT.load}
+          </button>
+          <input
+            ref={fileIn}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void loadFile(f);
+            }}
+          />
+        </span>
       </header>
       <MoreLine store={realm === 'tasks' ? 'tasksLayouts' : 'notesLayouts'} className="help__text bt__intro">{(realm === 'tasks' ? TERMS.tasksLayout : TERMS.notesLayout).replace(' = ', ': ')}</MoreLine>
 
@@ -365,6 +405,9 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
             </button>
             <button type="button" id={`${P}del`} className="help__run" aria-disabled={!own || d.list.length < 2} title={!own ? NLT.builtInFixed : d.list.length < 2 ? NLT.last : undefined} onClick={() => (!own ? setError(NLT.builtInFixed) : d.list.length < 2 ? setError(NLT.last) : setAsking(true))}>
               <Icon name="remove" size={13} className="icon icon--inline" /> {NLT.remove}
+            </button>
+            <button type="button" id={`${P}file`} className="help__run" title={NLT.saveFileHint} onClick={saveFile}>
+              <Icon name="download" size={13} className="icon icon--inline" /> {NLT.saveFile}
             </button>
           </>
         )}

@@ -4022,6 +4022,21 @@ export const NOTES_LAYOUT_TEXT = {
   screen: (s: string) => `Anordnung für: ${s}`,
   thisScreen: 'dieser Bildschirm',
   menu: 'Notizen-Layouts …',
+  // A512 (F-210): als Datei, wie Board-Vorlagen
+  saveFile: 'Als Datei speichern',
+  saveFileHint: 'Anordnung, Art und Name der Sheets und Spalten der Kanban-Boards – ohne Notizen.',
+  fileSaved: (name: string, file: string) => `Notizen-Layout „${name}“ als ${file} gespeichert.`,
+  noPads: 'Dieses Notizen-Layout hat keine Pads, es gibt nichts zu speichern.',
+  load: 'Layout laden …',
+  loadHint: 'Ein Notizen-Layout aus einer Datei hinzufügen, mit neuen, leeren Sheets. Deine jetzigen Pads bleiben, wie sie sind.',
+  loaded: (name: string) => `Notizen-Layout „${name}“ geladen.`,
+  fileError: {
+    json: 'Die Datei ist kein gültiges JSON.',
+    format: 'Das ist kein Notizen-Layout von E-Sources.',
+    newer: 'Die Datei stammt aus einer neueren Version von E-Sources – bitte diese Seite neu laden.',
+    empty: 'In der Datei stehen keine Pads.',
+    realm: 'Das ist ein Layout aus dem Task Desk. Lade es dort unter „Aufgaben-Layouts“.',
+  } as Record<'json' | 'format' | 'newer' | 'empty' | 'realm', string>,
 };
 
 /**
@@ -4035,6 +4050,8 @@ export const TASK_LAYOUT_TEXT: typeof NOTES_LAYOUT_TEXT = {
   ...tasksText(NOTES_LAYOUT_TEXT),
   fromEmpty: 'Leer (ohne Pads, die Übersicht der Sheets erscheint)',
   builtInFixed: 'Mitgelieferte Aufgaben-Layouts lassen sich nicht umbenennen oder löschen. „Anlegen“ macht daraus ein eigenes.',
+  saveFileHint: 'Anordnung, Art und Name der Sheets und Spalten der Kanban-Boards – ohne Aufgaben und ohne Main Stage.',
+  fileError: { ...tasksText(NOTES_LAYOUT_TEXT.fileError), realm: 'Das ist ein Layout aus dem Notes & Docs Desk. Lade es dort unter „Notizen-Layouts“.' },
 };
 
 /** F-218 (V91): Schalter A1–A9 und Wenn-dann-Regeln W1–W4 im Bereich „Regeln“. */

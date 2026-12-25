@@ -7,7 +7,7 @@ import { uiLocale } from '../workspace/lang';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { GIST_VERSIONS_TEXT as GV, SYNC_TEXT as S } from '../workspace/terms';
-import { GistError, SIGNUP_URL, TOKEN_URL, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, LOCAL_DEV, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
+import { GistError, SIGNUP_URL, tokenName, tokenUrl, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, LOCAL_DEV, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
 import { gistOff, gistState, loadDevices, restoreVersion, syncNow, useGistState } from '../workspace/useGistSync';
 import { asGuest } from '../workspace/guestMode';
 import { GUEST_TEXT } from '../workspace/terms';
@@ -23,6 +23,7 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
   const [token, setToken] = useState('');
   const [msg, setMsg] = useState('');
   const [checking, setChecking] = useState(false);
+  const keyName = tokenName(navigator.userAgent, navigator.maxTouchPoints > 1);
 
   useEffect(() => {
     const d = dlg.current;
@@ -158,10 +159,11 @@ export function SyncDialog({ onClose, onSend, say, onTour, children }: { onClose
                 </a>
               </li>
               <li>
-                {S.step2}{' '}
-                <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer">
+                {S.step2(keyName)}{' '}
+                <a href={tokenUrl(keyName)} target="_blank" rel="noopener noreferrer">
                   {S.step2Link}
                 </a>
+                <p className="sync__note">{S.nameTaken}</p>
                 <p className="sync__note">{S.expiry}</p>
               </li>
               <li>

@@ -16,7 +16,7 @@ import { WbLibraryGroup } from './WbFolder';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import type { Bookmark, Workspace } from '../workspace/types';
-import { type BulkChange, NO_CATEGORY, bulkSources, categoryByName, collectionSize, groups, originOf, originText } from '../workspace/bookmarks';
+import { type BulkChange, NO_CATEGORY, bulkSources, categoryByName, collectionSize, groups, originGroups, originKey, originOf, originText } from '../workspace/bookmarks';
 import { hostOf, newId } from '../workspace/workspace';
 import { CATEGORY_TEXT, BULK_TEXT, DIALOG_TEXT, NOTE_TEXT, PAUSE_TEXT, TERMS } from '../workspace/terms';
 import { offerTourOnce, requestTour } from '../workspace/tour';
@@ -378,14 +378,16 @@ export function CollectionDrawer(props: {
   // V297 (Recherche): Library nach Herkunfts-Notiz filtern – Sources einer Notiz liegen oft in anderen Portalen
   const from = useFromNote(ws, () => setScope('all'));
   const fromIds = from.ids;
-  const list = groups(ws, scope === 'panel' ? panelId : null, query)
-    .map((g) => (fromIds ? { ...g, items: g.items.filter((b) => fromIds.has(b.id)) } : g))
-    .filter((g) => !fromIds || g.items.length > 0);
+  const found = groups(ws, scope === 'panel' ? panelId : null, query).map((g) => (fromIds ? { ...g, items: g.items.filter((b) => fromIds.has(b.id)) } : g));
+  const origin = useOrigin(ws, found.flatMap((g) => g.items)); // A521 (F-185)
+  const list = found
+    .map((g) => (origin.on ? { ...g, items: g.items.filter(origin.keep) } : g))
+    .filter((g) => (!fromIds && !origin.on) || g.items.length > 0);
   const display = useDisplay();
   const [catSaid, setCatSaid] = useState('');
   const total = list.reduce((n, g) => n + g.items.length, 0);
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
-  const fold = useFold(!!query.trim() || !!fromIds); // A503: eine lange Kategorie schiebt die anderen nicht mehr aus dem Bild
+  const fold = useFold(!!query.trim() || !!fromIds || origin.on); // A503: eine lange Kategorie schiebt die anderen nicht mehr aus dem Bild
   const togglePick = (id: string) => setPicked((old) => togglePicked(old, id));
   // V97 (L1–L4): Library-Rad „Sources · Notizen“ – Wahl je Portal gemerkt
   const [libMode, setLibModeRaw] = useLibMode(panelId);
@@ -477,6 +479,7 @@ export function CollectionDrawer(props: {
           ]}
         />
         <input className="bm-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={LIB_TEXT.search} aria-label={LIB_TEXT.searchLabel} />
+        {origin.field}
         {from.chip}
         {props.onSaveCurrent && (
           <button type="button" className="bm-save-current" onClick={props.onSaveCurrent}>
@@ -492,7 +495,7 @@ export function CollectionDrawer(props: {
       {total > 0 && <PickBar ws={ws} shownIds={shownIds} picked={picked} setPicked={setPicked} dispatch={props.dispatch} />}
       {total === 0 && list.length === 0 && (
         <p className="bm-hint">
-          {fromIds ? LIB_TEXT.fromNone : query ? LIB_TEXT.none : scope === 'panel' ? LIB_TEXT.emptyPortal : LIB_TEXT.emptyLibrary}
+          {fromIds ? LIB_TEXT.fromNone : query || origin.on ? LIB_TEXT.none : scope === 'panel' ? LIB_TEXT.emptyPortal : LIB_TEXT.emptyLibrary}
         </p>
       )}
       {/* F-36: eine leere Library lässt sich mit den eigenen Lesezeichen füllen */}
@@ -1168,6 +1171,26 @@ export function useFromNote(ws: Workspace, onSet?: () => void) {
       </span>
     ) : null;
   return { ids, filter, chip };
+}
+
+/**
+ * A521 (F-185): Library nach Herkunft filtern, gleich in Portal-Library und Cockpit. `items` = was ohne diesen Filter in Frage kommt.
+ * Das Feld steht nur da, wenn es mehr als eine Herkunft gibt. Ist die gewählte aus der Library verschwunden, gilt wieder „Alle“.
+ */
+export function useOrigin(ws: Workspace, items: readonly Bookmark[]) {
+  const [want, setWant] = useState('');
+  const all = originGroups(ws.bookmarks); const now = all.find((g) => g.key === want); const here = originGroups(items);
+  const opts = now && !here.some((g) => g.key === want) ? [{ ...now, count: 0 }, ...here] : here;
+  const field = all.length > 1 ? (
+    <label className="libnotes__src bm-originpick" title={LIB_TEXT.originHint}>
+      {LIB_TEXT.originPick}
+      <select value={now ? want : ''} onChange={(e) => setWant(e.target.value)}>
+        <option value="">{LIB_TEXT.originAll}</option>
+        {opts.map((g) => <option key={g.key} value={g.key}>{LIB_TEXT.srcOpt(g.name, g.count)}</option>)}
+      </select>
+    </label>
+  ) : null;
+  return { on: !!now, field, keep: (b: Bookmark) => !now || originKey(b.origin) === want };
 }
 
 /** V298: Notizen einer Source über ihre Id (gleiche Regel wie überall: `notesOfSource`). */

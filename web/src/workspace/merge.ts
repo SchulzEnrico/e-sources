@@ -16,10 +16,11 @@
  * - A487: Auch Spaces, Cases, eigene Vorlagen und Timer-Regeln laufen je Eintrag; Farben, Regeln, Schalter, freie Tage,
  *   Räder und Einstellungen je Schlüssel (`mergeParts.ts`). Benannte Layouts gehen nicht mehr verloren.
  * - A488: Desks mit ihren Portalen je Desk, die unterlegene Fassung bleibt als Layout (`mergeDesks.ts`).
+ * - A521: Beim ersten Verbinden eines Geräts (`first`) gilt für Desks, Layouts, Einstellungen und Profil der Stand aus dem Abgleich.
  * - Alles andere kommt von der neueren Seite; Geräte-Einstellungen bleiben je Gerät
  *   (keepDeviceFields beim Aufrufer).
  */
-import { PART_IDS, mendRefs, mergeParts, stampParts } from './mergeParts';
+import { PART_IDS, claimParts, mendRefs, mergeParts, stampParts } from './mergeParts';
 import { PROFILE_DEFAULT, type Profile } from './profile';
 import { unionTrail } from './staleMerge';
 import type { NoteEvent, SyncStamps, Workspace } from './types';
@@ -105,6 +106,12 @@ export function stampChanges(prev: Workspace, next: Workspace, now: number): Wor
   return stampProfile(prev, stampParts(prev, listed, now), now);
 }
 
+/**
+ * A521: Holt jemand bewusst einen früheren Stand zurück („Frühere Fassungen“, „Rückgängig“), ist das die neueste Entscheidung. Mit seinen
+ * alten Zeiten verlöre er beim nächsten Zusammenführen gegen das Gerät, dessen Änderung er gerade ersetzt hat (Vorfall 25.12.2026).
+ */
+export const claimState = (prev: Workspace, next: Workspace, now: number): Workspace => claimParts(stampChanges(prev, next, now), now);
+
 // ---------------------------------------------------------------- A483: Profil
 /**
  * Felder des Profils mit eigener Änderungszeit in `sync.t.profile.ich`. Kennfarbe und eigene Farbe sind eine Wahl.
@@ -131,7 +138,7 @@ function stampProfile(prev: Workspace, next: Workspace, now: number): Workspace 
  * Profil zweier Stände: je Feld gilt die spätere Änderung. Ohne Zeiten (Stand von vor A483) gewinnt ein gesetzter Wert
  * gegen die Voreinstellung, sonst die neuere Seite. Die Zeiten verfallen nicht, sonst käme ein entferntes Bild wieder.
  */
-export function mergeProfile(here: Workspace, there: Workspace, hereNewer: boolean): { profile?: Profile; times: Record<string, number>; took: number } {
+export function mergeProfile(here: Workspace, there: Workspace, hereNewer: boolean, first = false): { profile?: Profile; times: Record<string, number>; took: number } {
   const ht = profileTimes(here);
   const tt = profileTimes(there);
   const out: Rec = {};
@@ -143,13 +150,15 @@ export function mergeProfile(here: Workspace, there: Workspace, hereNewer: boole
     const at = ht[k] ?? 0;
     const bt = tt[k] ?? 0;
     const plain = profilePart(undefined, k);
-    const useThere = at !== bt ? bt > at : same(a, plain) !== same(b, plain) ? same(a, plain) : !hereNewer;
+    // Erstes Verbinden: Was im Abgleich gesetzt ist, gilt; nur eine Lücke dort füllt das neue Gerät
+    const useThere = first ? !!bt || !same(b, plain) : at !== bt ? bt > at : same(a, plain) !== same(b, plain) ? same(a, plain) : !hereNewer;
     const v = useThere ? b : a;
     if (useThere && !same(a, b)) took++;
     PROFILE_GROUPS[k].forEach((f, i) => {
       if (v[i] !== null) out[f] = v[i];
     });
-    if (at || bt) times[k] = Math.max(at, bt);
+    const when = first && useThere ? bt : Math.max(at, bt);
+    if (when) times[k] = when;
   }
   const plain = PROFILE_KEYS.every((k) => same(profilePart(out as unknown as Profile, k), profilePart(undefined, k)));
   return { ...(plain ? {} : { profile: out as unknown as Profile }), times, took };
@@ -263,10 +272,11 @@ function mergeEntry(
 /**
  * Bauplan 2: zwei Stände zusammenführen. `hereNewer` = dieser Stand ist insgesamt der neuere (er liefert alles
  * außerhalb der Listen und die Reihenfolge); `syncedAt` = Zeit des letzten Abgleichs auf diesem Gerät;
- * `device` = Name des anderen Geräts (für „andere Fassung“).
+ * `device` = Name des anderen Geräts (für „andere Fassung“); `first` = dieses Gerät verbindet sich zum ersten Mal, `there` gilt.
  */
-export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereNewer: boolean; syncedAt: number; device?: string; own?: string; now?: number }): MergeResult {
-  const { hereNewer, syncedAt } = opts;
+export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereNewer: boolean; syncedAt: number; device?: string; own?: string; now?: number; first?: boolean }): MergeResult {
+  const { syncedAt, first = false } = opts;
+  const hereNewer = !first && opts.hereNewer;
   const now = opts.now ?? Date.now();
   const device = opts.device ?? '';
   const out: Rec = { ...((hereNewer ? here : there) as unknown as Rec) };
@@ -331,10 +341,10 @@ export function mergeWorkspaces(here: Workspace, there: Workspace, opts: { hereN
   }
   // A481 (F-43): Was ein Gerät über gesperrte Seiten weiß, wissen danach beide; bei Widerspruch gilt die neuere Seite.
   out.embed = hereNewer ? { ...there.embed, ...here.embed } : { ...here.embed, ...there.embed };
-  const parts = mergeParts(out, here, there, hereNewer, now - KEEP_MS, t, gone, (side) => (side === here ? (opts.own ?? '') : device));
+  const parts = mergeParts(out, here, there, hereNewer, now - KEEP_MS, t, gone, (side) => (side === here ? (opts.own ?? '') : device), first);
   fromThere += parts.took;
   mendRefs(out, here, there, gone);
-  const prof = mergeProfile(here, there, hereNewer);
+  const prof = mergeProfile(here, there, hereNewer, first);
   if (prof.profile) out.profile = prof.profile;
   else delete out.profile;
   if (Object.keys(prof.times).length) t.profile = { [PROFILE_ID]: prof.times };

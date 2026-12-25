@@ -426,6 +426,28 @@ export function originText(o: BookmarkOrigin | undefined): string {
   return how ? `${head} · ${how}` : head;
 }
 
+/** A521 (F-185): Herkunft als Filter. Importe zählen je Datei und Tag einzeln („alles aus dem Import vom …“), der Rest je Weg */
+export const originKey = (o: BookmarkOrigin | undefined): string => (!o ? 'none' : o.via === 'import' || o.via === 'workspace' ? `${o.via}|${originWhen(o).slice(0, 10)}|${o.from ?? ''}` : o.via);
+export interface OriginGroup { key: string; name: string; count: number }
+const ORIGIN_ORDER = ['hand', 'launcher', 'note', 'sample', 'none'];
+/** Vorkommende Herkünfte: Importe zuerst (neueste oben), dann die übrigen Wege in fester Reihenfolge */
+export function originGroups(list: readonly Bookmark[]): OriginGroup[] {
+  const by = new Map<string, { o?: BookmarkOrigin; count: number; at: string }>();
+  for (const b of list) {
+    const k = originKey(b.origin); const g = by.get(k); const at = b.origin?.at ?? '';
+    by.set(k, { o: g?.o ?? b.origin, count: (g?.count ?? 0) + 1, at: g && g.at > at ? g.at : at });
+  }
+  const rank = (k: string) => ORIGIN_ORDER.indexOf(k);
+  return [...by].sort(([a, x], [b, y]) => rank(a) - rank(b) || y.at.localeCompare(x.at)).map(([key, g]) => ({ key, name: originName(g.o), count: g.count }));
+}
+function originName(o: BookmarkOrigin | undefined): string {
+  if (!o) return ORIGIN_TEXT.none;
+  const how = (ORIGIN_TEXT as Record<string, unknown>)[o.via]; const s = typeof how === 'string' ? how : ORIGIN_TEXT.none;
+  // Datum vorn: Lange Dateinamen schneidet das Feld ab, und dieselbe Datei kann an zwei Tagen importiert sein
+  const day = o.via === 'import' || o.via === 'workspace' ? originWhen(o).slice(0, 10) : '';
+  return day ? `${day}, ${s}${o.from ? ` „${o.from}“` : ''}` : s.charAt(0).toLocaleUpperCase() + s.slice(1);
+}
+
 /** F-204: Was die Mehrfachauswahl gemeinsam an Sources einstellen kann. */
 export type BulkChange =
   | { kind: 'category'; category: string }

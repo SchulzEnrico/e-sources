@@ -1048,6 +1048,7 @@ export const ORIGIN_TEXT = {
   workspace: 'aus Import der Arbeitsfläche',
   note: 'aus einer Notiz verknüpft',
   unknown: 'Herkunft unbekannt (angelegt vor dieser Angabe)',
+  none: 'Herkunft unbekannt', // A521: Filter
   // V235 (NF-04): Kopf und Ordner der Herkunftszeile (bookmarks.ts originText)
   head: (by?: string, when?: string) => `Angelegt${by ? ` von ${by}` : ''}${when ? ` am ${when}` : ''}`,
   folder: (name: string) => `, Ordner ${name}`,
@@ -1644,7 +1645,7 @@ export const FULL_BACKUP_TEXT = {
   loadFailed: (why: string) => `Laden hat nicht geklappt: ${why}`,
   // A520 (F-80): Downloadseite web/public/windows/
   windowsApp: 'Desktop-App für Windows …',
-  windowsHint: 'Download mit Anleitung, öffnet in einem neuen Tab',
+  windowsHint: 'Öffnet die Seite mit Download und Anleitung',
   daily: 'Tägliche Sicherung',
   dailyLast: (when: string, size: string) => `Zuletzt ${when}, ${size}. Klick öffnet den Ordner`,
   dailyLooking: 'Sieht nach, wann zuletzt gesichert wurde …',
@@ -1810,7 +1811,8 @@ export const SYNC_TEXT = {
   what: 'Abgeglichen werden alle Desks mit Portalen, Tabs und Layouts, die Library sowie Profil und Begrüßung. Das Standard-Layout je Gerät bleibt auf jedem Gerät eigen.',
   step1: 'GitHub-Konto anlegen oder bei GitHub anmelden.',
   step1Link: 'Bei GitHub registrieren',
-  step2: 'Einen Schlüssel anlegen: Die Seite ist schon ausgefüllt (Name „E-Sources Abgleich“, nur das Recht „gist“). Bei „Expiration“ die Laufzeit wählen, unten auf „Generate token“ klicken und den Schlüssel kopieren (beginnt mit ghp_). GitHub zeigt ihn nur einmal.',
+  step2: (name: string) => `Einen Schlüssel anlegen: Die Seite ist schon ausgefüllt (Name „${name}“, nur das Recht „gist“). Bei „Expiration“ die Laufzeit wählen, unten auf „Generate token“ klicken und den Schlüssel kopieren (beginnt mit ghp_). GitHub zeigt ihn nur einmal.`,
+  nameTaken: 'Meldet GitHub „Note has already been taken“, gibt es schon einen Schlüssel mit diesem Namen. Häng dann bei „Note“ etwas an, z. B. das Datum.',
   expiry:
     'Laufzeit: Am bequemsten ist „No expiration“ (kein Ablauf) – sonst endet der Abgleich zum gewählten Datum und du richtest einen neuen Schlüssel ein. Das ist vertretbar, weil der Schlüssel nur Gists lesen und ändern darf, nicht deine Repositories, dein Passwort oder deine Einstellungen. Bedenke: Gerät er in falsche Hände (z. B. ein verlorenes, ungesperrtes Gerät), bleibt er gültig, bis du ihn sperrst, und man könnte deine Gists lesen – also auch deine Library. Darum Bildschirmsperre auf deinen Geräten nutzen. Sperren kannst du ihn jederzeit unter GitHub › Settings › Developer settings › Personal access tokens; ein Jahr lang unbenutzte Schlüssel löscht GitHub selbst. Den gelben Warnhinweis von GitHub bei „No expiration“ kannst du darum hinnehmen.',
   step2Link: 'GitHub-Seite für den Schlüssel öffnen',
@@ -1824,7 +1826,7 @@ export const SYNC_TEXT = {
   noGithub: 'Ohne GitHub geht es von Hand: „Auf anderes Gerät …“ schickt alles als Datei, auf dem anderen Gerät lädst du sie mit „Aus Datei laden …“.',
   sendInstead: 'Auf anderes Gerät …',
   connected: (login: string) => `Verbunden mit GitHub${login ? ` als ${login}` : ''}.`,
-  how: 'E-Sources holt den Stand beim Start und beim Zurückkehren in die App und sendet Änderungen nach 5 Sekunden Ruhe. Haben zwei Geräte zugleich geändert, gilt der neuere Stand; „Rückgängig“ im Hinweis holt den Stand dieses Geräts zurück, und auf GitHub bleiben alle Fassungen im Verlauf des Gists.',
+  how: 'E-Sources holt den Stand beim Start und beim Zurückkehren in die App und sendet Änderungen nach 5 Sekunden Ruhe. Verbindet sich ein Gerät zum ersten Mal, gelten Desks, Layouts und Einstellungen aus dem Abgleich; was nur auf dem neuen Gerät lag, bleibt als Layout. Haben zwei Geräte zugleich geändert, gilt der neuere Stand; „Rückgängig“ im Hinweis holt den Stand dieses Geräts zurück, und auf GitHub bleiben alle Fassungen im Verlauf des Gists.',
   never: 'Noch nicht abgeglichen.',
   at: (when: string) => `Zuletzt abgeglichen: ${when}.`,
   busy: 'Gleiche gerade ab …',
@@ -5238,6 +5240,10 @@ export const LIB_TEXT = {
   // V297: Filter „aus Notiz“
   fromChip: (t: string, n: number) => `Aus „${t}“: ${n === 1 ? '1 Source' : `${n} Sources`}`,
   fromClear: (t: string) => `Filter „aus ${t}“ aufheben`,
+  // A521 (F-185): Library nach Herkunft filtern
+  originPick: 'Herkunft',
+  originAll: 'Alle',
+  originHint: 'Nur Sources zeigen, die auf diesem Weg in die Library kamen, z. B. alles aus einem Import',
   // V298: Notiz-Bibliothek nach Source filtern (Gegenstück zu „Aus …“)
   srcPick: 'Source',
   srcAll: 'Alle Sources',

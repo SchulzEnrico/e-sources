@@ -1558,7 +1558,7 @@ export function PanelFrame(p: Props) {
                     </Item>
                   )}
                   <Item icon="newTab" onClick={run(addTab)}>{H.newTab}</Item>
-                  <Item icon="stackOn" onClick={run(p.onAddHere)}>Neues Portal auf „{p.panel.name}“ legen</Item>
+                  <Item icon="stackOn" onClick={run(p.onAddHere)}>{H.stackLabel(p.panel.name)}</Item>
                   {p.onLink && <Item icon="send" hint={LINK_TO_TEXT.menuHint} onClick={() => go('link')}>{LINK_TO_TEXT.menu(linksIn?.name)}</Item>}
                   {/* F-27, F-28: Panel oder ganze Area auf eine andere Area, auch in ein anderes Fenster */}
                   <li className="menu__sep" role="separator" />

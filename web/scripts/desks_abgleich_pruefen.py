@@ -37,7 +37,7 @@ def api(name):
         return J({'id':'abc','files':{N:{'content':json.dumps(gist['f'])}}})
     return f
 with sync_playwright() as pw:
-    br=pw.chromium.launch(args=['--lang=de-DE'])
+    br=pw.chromium.launch(args=['--lang=de-DE'],**({'channel':'chrome'} if os.environ.get('CHROME') else {}))
     err=[]
     def geraet(name):
         c=br.new_context(locale='de-DE',viewport={'width':1440,'height':900}); c.route('https://api.github.com/**',api(name)); c.on('weberror',lambda e: err.append(str(e.error)))

@@ -9540,6 +9540,10 @@ b.pc__week.is-warn { color: #e0a040; }
 .libnotes__src { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-size: 0.92em; flex: 0 1 auto; min-width: 0; }
 .libnotes__src select { font: inherit; color: var(--text); background: linear-gradient(145deg, var(--well-a), var(--well-b)); border: 1px solid rgba(var(--tint), 0.06); border-radius: 8px; padding: 3px 6px; box-shadow: inset 2px 2px 5px rgba(var(--lo), 0.7); max-width: 14em; min-width: 0; }
 .libnotes__src select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* A521 (F-185): Herkunft in der Library, so breit wie das Suchfeld */
+.bm-originpick { display: flex; width: min(420px, 100%); align-self: flex-start; } .bm-tools .bm-originpick { width: 100%; }
+.bm-originpick select { flex: 1 1 auto; max-width: none; min-height: 28px; text-overflow: ellipsis; }
+@media (hover: none), (pointer: coarse) { .bm-originpick select { min-height: 44px; font-size: 16px; } }
 .libnotes__new { display: inline-flex; align-items: center; gap: 4px; }
 .libnotes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .libnotes__open {

@@ -9,6 +9,8 @@
  * - Jedes Portal und jedes Pad gibt es danach genau einmal, und zwar am später gewählten Platz (`deskOf`).
  * - Ein geschlossener Desk bleibt, wenn das andere Gerät ihn danach geändert hat (D4).
  * - Fehlen in der geltenden Fassung Portale der anderen, kommt diese als Layout in den Desk (D2, `keepLoser`).
+ * - A521: Verbindet sich ein Gerät zum ersten Mal (`first`), gilt für jeden gemeinsamen Desk der Stand aus dem Abgleich, egal wie
+ *   spät hier etwas geändert wurde. Sonst verdrängt der fast leere Desk eines neuen Rechners den eingerichteten (Vorfall 25.12.2026).
  */
 import { moveLinkTo } from './linkTo';
 import { freeName as numberName } from './names';
@@ -31,7 +33,7 @@ const goneAt = (ws: Workspace, part: PartId, k: string): number => ws.sync?.gone
 const ownerOf = (key: string): string => (key.includes('/') ? key.slice(0, key.indexOf('/')) : '');
 const winOf = (p: PanelMeta): string => p.win ?? '';
 /** Trägt das Portal etwas, das fehlen würde? Leere Portale zählen nicht. */
-const filled = (p: PanelMeta): boolean => p.tabs.some((t) => !!(t.url || t.note || t.view || t.project || t.doc || t.folder || t.inspect));
+export const filled = (p: PanelMeta): boolean => p.tabs.some((t) => !!(t.url || t.note || t.view || t.project || t.doc || t.folder || t.inspect));
 
 // ---------------------------------------------------------------- Zeiten
 
@@ -39,7 +41,8 @@ const deskIds = (ws: Workspace): string[] => ['', ...ws.windows.map((w) => w.id)
 
 /**
  * Was an einem Desk als Änderung zählt (D3). Was E-Sources beim Anzeigen selbst anlegt, zählt nicht, sonst gälte das zuletzt
- * gestartete Gerät: Standardnamen von Slots („Slot 1“), leerer Notizblock, Bäume der Pads (eigene Zeit in `noteLayouts`).
+ * gestartete Gerät: Standardnamen von Slots („Slot 1“), leerer Notizblock, Bäume der Pads (eigene Zeit in `noteLayouts`), die Verknüpfung
+ * zum benannten Portal (`set`, A521: Sie entstand bei der ersten Bedienung an allen Desks zugleich und machte alle „geändert“).
  */
 function deskValue(ws: Workspace, win: string): unknown {
   const panels = ws.panels.filter((p) => winOf(p) === win);
@@ -49,7 +52,7 @@ function deskValue(ws: Workspace, win: string): unknown {
   const shown = (b: DeskNotes['board']) => b?.active ?? 'first';
   return {
     name: ws.windows.find((w) => w.id === win)?.name,
-    panels: byId(panels).map(({ activeTab: _a, win: _w, areaName, ...p }) => ({ ...p, slot: own.has(areaName ?? '') ? areaName : undefined })),
+    panels: byId(panels).map(({ activeTab: _a, win: _w, set: _s, areaName, ...p }) => ({ ...p, slot: own.has(areaName ?? '') ? areaName : undefined })),
     names: byId([...own.values()].filter((a) => names.has(a.id))),
     groups: ws.deskGroups?.[win],
     project: ws.deskProjects?.[win],
@@ -109,6 +112,9 @@ export function stampDesks(prev: Workspace, next: Workspace, now: number): Works
   return sync ? { ...next, sync } : next;
 }
 
+/** A521: alle Desks, Anordnungen und Plätze gelten als gerade entschieden (`claimState`). */
+export const deskKeys = (ws: Workspace): [string, string[]][] => DESK_PART_IDS.map((id) => [id, [...VALUES[id](ws).keys()]]);
+
 // ---------------------------------------------------------------- Zusammenführen
 
 export interface DeskMerge {
@@ -124,11 +130,11 @@ const put = (ws: Workspace, k: keyof Workspace, v: Record<string, unknown> | unk
 };
 
 /** Führt die Desks zusammen und schreibt in `ws` (Stand der neueren Seite, schon eine Kopie) und in die Zeiten. */
-export function mergeDesks(ws: Workspace, here: Workspace, there: Workspace, hereNewer: boolean, since: number, t: NonNullable<SyncStamps['t']>, gone: NonNullable<SyncStamps['gone']>): DeskMerge {
+export function mergeDesks(ws: Workspace, here: Workspace, there: Workspace, hereNewer: boolean, since: number, t: NonNullable<SyncStamps['t']>, gone: NonNullable<SyncStamps['gone']>, first = false): DeskMerge {
   const N: Side = { ws: hereNewer ? here : there, other: hereNewer ? there : here, newer: true };
   const newer = N.ws;
   const older = N.other;
-  const later = (part: PartId, k: string): Workspace => (timeOf(older, part, k) > timeOf(newer, part, k) ? older : newer);
+  const later = (part: PartId, k: string): Workspace => (!first && timeOf(older, part, k) > timeOf(newer, part, k) ? older : newer);
 
   // 1. Welche Desks gibt es, und wessen Fassung gilt?
   const sides: DeskMerge['sides'] = new Map();
@@ -143,7 +149,7 @@ export function mergeDesks(ws: Workspace, here: Workspace, there: Workspace, her
     const has = nIds.has(w) ? newer : older;
     const not = has === newer ? older : newer;
     const closed = goneAt(not, 'desks', w);
-    if (closed && closed >= timeOf(has, 'desks', w)) continue; // dort geschlossen, hier seitdem nicht geändert
+    if (!(first && not === here) && closed && closed >= timeOf(has, 'desks', w)) continue; // dort geschlossen, hier seitdem nicht geändert
     sides.set(w, { win: has, lose: null });
   }
 
@@ -180,7 +186,7 @@ export function mergeDesks(ws: Workspace, here: Workspace, there: Workspace, her
   ws.panels = settle<PanelMeta>((x) => x.panels, winOf, (id) => id, ({ win: _w, ...p }, w) => (w ? { ...p, win: w } : p));
   let pads = settle<Pad>((x) => x.pads ?? [], (p) => p.desk, (id) => PAD + id, (p, w) => (p.desk === w ? p : { ...p, desk: w }));
   // Ein Sheet liegt höchstens in einem Pad: Es bleibt im Pad des später geänderten Desks
-  const when = (w: string) => timeOf(sides.get(w)!.win, 'desks', w);
+  const when = (w: string) => (first && sides.get(w)!.win === here ? -1 : timeOf(sides.get(w)!.win, 'desks', w));
   const owner = new Map<string, string>();
   for (const p of [...pads].sort((a, b) => when(b.desk) - when(a.desk))) for (const s of p.sheets) if (!owner.has(s)) owner.set(s, p.id);
   pads = pads.flatMap((p) => {
@@ -229,8 +235,8 @@ export function mergeDesks(ws: Workspace, here: Workspace, there: Workspace, her
       if (!s) continue;
       const a = timeOf(newer, 'deskArr', pre + k);
       const b = timeOf(older, 'deskArr', pre + k);
-      const from = a === b ? s.win : a > b ? newer : older;
-      const v = from[field][k] ?? (from === newer ? older : newer)[field][k];
+      const from = first || a === b ? s.win : a > b ? newer : older;
+      const v = from[field][k] ?? (first ? undefined : (from === newer ? older : newer)[field][k]);
       if (v) out[k] = v;
     }
     ws[field] = out;
@@ -259,9 +265,11 @@ export function mergeDesks(ws: Workspace, here: Workspace, there: Workspace, her
     const lt: Record<string, Record<string, number>> = {};
     const lg: Record<string, number> = {};
     const now = VALUES[id](ws);
+    // Erstes Verbinden: Was aus dem Abgleich kommt, behält seine Zeit, sonst verlöre dort eine noch nicht gesendete Änderung
+    const known = first ? VALUES[id](there) : null;
     for (const x of [here, there]) {
-      for (const [k, v] of Object.entries(x.sync?.t?.[id] ?? {})) if (now.has(k) && v._ > since) lt[k] = { _: Math.max(lt[k]?._ ?? 0, v._) };
-      for (const [k, at] of Object.entries(x.sync?.gone?.[id] ?? {})) if (!now.has(k) && at > since) lg[k] = Math.max(lg[k] ?? 0, at);
+      for (const [k, v] of Object.entries(x.sync?.t?.[id] ?? {})) if (now.has(k) && !(x === here && known?.has(k)) && v._ > since) lt[k] = { _: Math.max(lt[k]?._ ?? 0, v._) };
+      for (const [k, at] of Object.entries(x.sync?.gone?.[id] ?? {})) if (!(first && x === here) && !now.has(k) && at > since) lg[k] = Math.max(lg[k] ?? 0, at);
     }
     if (Object.keys(lt).length) t[id] = lt;
     if (Object.keys(lg).length) gone[id] = lg;

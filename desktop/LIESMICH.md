@@ -4,7 +4,7 @@
 
 **Download (A520):** Bei jedem Push baut GitHub die Windows-App selbst, wenn es zur Fassung in `e-sources/package.json` noch kein Release `windows-<Fassung>` gibt (`windows-bauen` mit Leserecht, `windows-freigeben` als einziger mit Schreibrecht). Ein Release wird nie überschrieben: Nach jeder Änderung an der Hülle die Fassung erhöhen. Seite mit Anleitung: `web/public/windows/index.html`.
 
-**Windows (A509):** `npm ci && node windows_bauen.mjs` in diesem Ordner, auf dem Mac oder unter Linux, rund eine halbe Minute. Ergebnis `build/E-Sources-Windows-<Fassung>.zip`: entpacken, `E-Sources.exe` starten. Daten unter `%APPDATA%\E-Sources`. Ohne Zertifikat warnt Windows beim ersten Start. Was es nur am Mac gibt, hängt an `MAC` in `main.js` und `NUR_MAC` in `preload.js`; `pruefen/windows.mjs` prüft diesen Weg unter Linux, Windows selbst nicht.
+**Windows (A509):** `npm ci && node windows_bauen.mjs` in diesem Ordner, auf dem Mac oder unter Linux, rund eine halbe Minute. Ergebnis `build/E-Sources-Windows-<Fassung>.zip`: entpacken, `E-Sources.exe` starten. Daten unter `%APPDATA%\E-Sources`. Ohne Zertifikat warnt Windows beim ersten Start. Was es nur am Mac gibt, hängt an `MAC` in `main.js` und `NUR_MAC` in `preload.js`; `pruefen/windows.mjs` prüft diesen Weg unter Linux. Am echten Windows-Rechner geprüft am 25.12.2026 (A521, Fassung 1.6.5): Download, Entpacken, erster Start, fremde Seite im Portal, Ordner nach `%USERPROFILE%\E-Sources` verschoben, Taskleiste, Abgleich. Offen: Anmeldung bei Claude im Portal, mehrere Monitore, „Meine Angaben“, Sicherung.
 
 **Speicher der App:** `~/Library/Application Support/E-Sources`. Er ist vom Browser getrennt und bleibt beim Neubau erhalten. Sicherungen liegen in „Dokumente/E-Sources Sicherungen“.
 

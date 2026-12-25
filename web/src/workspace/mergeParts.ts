@@ -9,7 +9,7 @@
  * A488: Desks mit ihren Portalen laufen je Desk (`mergeDesks.ts`, ersetzt Z2). Benannte Layouts, die nur die unterlegene
  * Fassung eines Desks hat, gehen dabei nicht verloren (`rescueLayouts`).
  */
-import { DESK_PART_IDS, keepLosers, mergeDesks, stampDesks, type DeskMerge } from './mergeDesks';
+import { DESK_PART_IDS, deskKeys, filled, keepLosers, mergeDesks, stampDesks, type DeskMerge } from './mergeDesks';
 import { freeName } from './names';
 import { layoutsOf, takeOut, type DeskLayout, type LayoutContent } from './deskLayouts';
 import { notesLayoutsOf, realmWs, takeOutPads, type LayoutRealm, type NotesLayout, type NotesLayouts } from './notesLayouts';
@@ -197,8 +197,23 @@ export function stampParts(prev: Workspace, next: Workspace, now: number): Works
   return stampDesks(prev, sync ? { ...next, sync } : next, now);
 }
 
-/** Führt alle Teile zusammen; schreibt in `out` (Stand der neueren Seite) und in die Zeiten. */
-export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewer: boolean, since: number, t: NonNullable<SyncStamps['t']>, gone: NonNullable<SyncStamps['gone']>, nameOf: (side: Workspace) => string): { took: number; desks: string[] } {
+/** A521: Zeit für jeden Teil und jeden Desk neu setzen, auch wo sich nichts unterscheidet (`claimState` in merge.ts). */
+export function claimParts(ws: Workspace, now: number): Workspace {
+  const t = { ...ws.sync?.t };
+  for (const [id, keys] of [...PARTS.map((p) => [p.id, [...p.get(ws).keys()]] as [string, string[]]), ...deskKeys(ws)]) if (keys.length) t[id] = Object.fromEntries(keys.map((k) => [k, { _: now }]));
+  return { ...ws, sync: { ...ws.sync, t } };
+}
+
+/**
+ * A521: Einstellungen, für die beim ersten Verbinden allein der Stand aus dem Abgleich gilt, auch wenn dort nichts steht (= Voreinstellung).
+ * Eigene Inhalte des neuen Geräts (Regeln, Knöpfe, Tag-Farben, freie Tage) bleiben.
+ */
+const isSetting = (part: string, k: string, there: Workspace): boolean =>
+  ['settings', 'rulesOff', 'rulesOn', 'wheels'].includes(part) || (part === 'ruleSet' && k.startsWith('sw' + SEP)) || (part === 'calendar' && k === 'region') ||
+  (['deskLooks', 'deskSpaces'].includes(part) && (k === '' || there.windows.some((w) => w.id === k)));
+
+/** Führt alle Teile zusammen; schreibt in `out` (Stand der neueren Seite) und in die Zeiten. `first` = dieses Gerät verbindet sich zum ersten Mal. */
+export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewer: boolean, since: number, t: NonNullable<SyncStamps['t']>, gone: NonNullable<SyncStamps['gone']>, nameOf: (side: Workspace) => string, first = false): { took: number; desks: string[] } {
   let took = 0;
   for (const p of PARTS) {
     const H = p.get(here);
@@ -212,12 +227,12 @@ export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewe
       const a = ht[k]?._ ?? 0;
       const b = tt[k]?._ ?? 0;
       if (H.has(k) && T.has(k)) {
-        const useThere = b > a || (b === a && !hereNewer);
+        const useThere = first || b > a || (b === a && !hereNewer);
         v.set(k, useThere ? T.get(k) : H.get(k));
         if (p.put && useThere && !same(H.get(k), T.get(k))) took++;
       } else if (H.has(k)) {
-        if (!(tg[k] && tg[k] >= a)) v.set(k, H.get(k));
-      } else if (!(hg[k] && hg[k] >= b)) {
+        if (!(tg[k] && tg[k] >= a) && !(first && isSetting(p.id, k, there))) v.set(k, H.get(k));
+      } else if (first || !(hg[k] && hg[k] >= b)) {
         v.set(k, T.get(k));
         if (p.put) took++;
       }
@@ -225,17 +240,17 @@ export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewe
     p.put?.(out, v, here, there, hereNewer);
     const lt: Times = {};
     for (const k of v.keys()) {
-      const at = Math.max(ht[k]?._ ?? 0, tt[k]?._ ?? 0);
+      const at = first && T.has(k) ? (tt[k]?._ ?? 0) : Math.max(ht[k]?._ ?? 0, tt[k]?._ ?? 0);
       if (at > since) lt[k] = { _: at };
     }
     const lg: Gone = {};
-    for (const [k, at] of [...Object.entries(hg), ...Object.entries(tg)]) if (!v.has(k) && at > since) lg[k] = Math.max(lg[k] ?? 0, at);
+    for (const [k, at] of [...(first ? [] : Object.entries(hg)), ...Object.entries(tg)]) if (!v.has(k) && at > since) lg[k] = Math.max(lg[k] ?? 0, at);
     if (Object.keys(lt).length) t[p.id] = lt;
     if (Object.keys(lg).length) gone[p.id] = lg;
   }
   const ws = out as unknown as Workspace;
-  const m = mergeDesks(ws, here, there, hereNewer, since, t, gone);
-  took += m.took + rescueLayouts(ws, m, here);
+  const m = mergeDesks(ws, here, there, hereNewer, since, t, gone, first);
+  took += m.took + rescueLayouts(ws, m, here, first);
   const desks = keepLosers(ws, m, nameOf);
   // Zeiten und Löschvermerke der Layouts passend zu dem, was jetzt da ist
   for (const p of PARTS) {
@@ -256,15 +271,15 @@ export function mergeParts(out: Rec, here: Workspace, there: Workspace, hereNewe
  * Portale schon da, ist es dasselbe Layout unter anderer Kennung. Beide haben es im Vorrat: Es gilt die spätere Fassung.
  * `ws` ist der entstehende Stand und wird hier geändert. Rückgabe: wie viele von dort kamen.
  */
-function rescueLayouts(ws: Workspace, m: DeskMerge, here: Workspace): number {
+function rescueLayouts(ws: Workspace, m: DeskMerge, here: Workspace, first: boolean): number {
   let n = 0;
-  for (const [win, s] of m.sides) if (s.lose) n += rescueDesk(ws, win, s.win, s.lose, s.win === here);
+  for (const [win, s] of m.sides) if (s.lose) n += rescueDesk(ws, win, s.win, s.lose, s.win === here, first);
   return n;
 }
 
-function rescueDesk(ws: Workspace, win: string, newer: Workspace, older: Workspace, hereNewer: boolean): number {
+function rescueDesk(ws: Workspace, win: string, newer: Workspace, older: Workspace, hereNewer: boolean, first: boolean): number {
   let n = 0;
-  const later = (part: string, k: string) => (timesOf(older, part)[k]?._ ?? 0) > (timesOf(newer, part)[k]?._ ?? 0);
+  const later = (part: string, k: string) => !first && (timesOf(older, part)[k]?._ ?? 0) > (timesOf(newer, part)[k]?._ ?? 0);
   const deleted = (part: string, k: string) => {
     const at = goneOf(newer, part)[k];
     return !!at && at >= (timesOf(older, part)[k]?._ ?? 0);
@@ -272,12 +287,12 @@ function rescueDesk(ws: Workspace, win: string, newer: Workspace, older: Workspa
   /** Dort gelöscht und hier seitdem nicht geändert: fällt weg, außer es ist das gerade gezeigte. */
   const goneThere = (part: string, k: string) => {
     const at = goneOf(older, part)[k];
-    return !!at && at >= (timesOf(newer, part)[k]?._ ?? 0);
+    return !first && !!at && at >= (timesOf(newer, part)[k]?._ ?? 0);
   };
   {
     const old = older.deskLayouts?.[win];
     // A497: Die geltende Seite kennt keine Layouts, die andere genau eins: Es ist dasselbe, Kennung und Name bleiben
-    const sole = !newer.deskLayouts?.[win] && old?.list.length === 1 && old.list[0].id !== layoutsOf(ws, win).active && !deleted('deskLayouts', win + SEP + old.list[0].id) ? old : null;
+    const sole = !first && !newer.deskLayouts?.[win] && old?.list.length === 1 && old.list[0].id !== layoutsOf(ws, win).active && !deleted('deskLayouts', win + SEP + old.list[0].id) ? old : null;
     const d = sole ?? layoutsOf(ws, win);
     if (sole) ws.deskLayouts = { ...ws.deskLayouts, [win]: sole };
     const list: DeskLayout[] = d.list.filter((l) => !l.saved || !goneThere('deskLayouts', win + SEP + l.id));
@@ -302,7 +317,7 @@ function rescueDesk(ws: Workspace, win: string, newer: Workspace, older: Workspa
         if (deleted('deskLayouts', k)) continue;
         const known = portals();
         const panels = saved.panels.filter((p) => !known.has(p.id));
-        if (!panels.length) continue;
+        if (!panels.length || (first && !l.saved && !panels.some(filled))) continue;
         list.push({ id: l.id, name: freeName(l.name, list), saved: panels.length === saved.panels.length ? saved : without(saved, new Set(panels.map((p) => p.id))) });
       }
       if (!hereNewer) continue;

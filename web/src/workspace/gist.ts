@@ -10,21 +10,28 @@
  * der ersetzte Stand dieses Geräts bleibt für „Rückgängig“ erhalten, auf GitHub hat das Gist ohnehin
  * einen Verlauf aller Fassungen.
  */
-import { FILE_NAME, readTransferFile, toTransferFile, type TransferFile } from './transfer';
+import { FILE_NAME, deviceLabel, readTransferFile, toTransferFile, type TransferFile } from './transfer';
 import { PROBE } from './probe';
 import { DEMO } from './demoMode';
 import type { Workspace } from './types';
 import { loadFailed } from './loadGuard';
 
 export const GIST_DESC = 'E-Sources Abgleich';
+/** A521: Name des Schlüssels mit Gerät, z. B. „E-Sources Abgleich Windows“. GitHub lehnt einen schon vergebenen Namen ab („Note has already been taken“). */
+export function tokenName(ua: string, touch: boolean): string {
+  const d = deviceLabel(ua, touch);
+  return `E-Sources Abgleich ${d === 'Desktop-App' && /Windows/.test(ua) ? 'Windows Desktop-App' : d.replace(/-PC$/, '').replace(/[()]/g, '')}`;
+}
 /** Vorausgefüllte GitHub-Seite für einen neuen Schlüssel mit nur dem Recht „gist“. */
-export const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=gist&description=E-Sources%20Abgleich';
+export const tokenUrl = (name: string): string => `https://github.com/settings/tokens/new?scopes=gist&description=${encodeURIComponent(name)}`;
 /** V65: Text, wenn im Gist ein Stand einer neueren App-Version liegt. */
 export const GIST_NEWER =
   'Ein anderes Gerät nutzt schon eine neuere E-Sources-Version. Bitte diese Seite neu laden – bis dahin sendet dieses Gerät nichts, damit dort nichts verloren geht.';
 export const SIGNUP_URL = 'https://github.com/signup';
 const API = 'https://api.github.com';
 const KEY = 'esource.gist.v1';
+/** A521: letzter Abgleich nach „Trennen“, ohne Schlüssel – neu verbunden mit demselben Gist ist das Gerät nicht „neu“ */
+const LAST = 'esource.gist.last';
 
 export interface GistConfig {
   token: string;
@@ -69,11 +76,27 @@ export function saveGist(c: GistConfig): void {
 
 export function clearGist(): void {
   try {
+    const c = loadGist();
+    if (c?.gistId && c.seen) localStorage.setItem(LAST, JSON.stringify({ gistId: c.gistId, seen: c.seen, syncedAt: c.syncedAt }));
     localStorage.removeItem(KEY);
   } catch {
     // nichts zu tun
   }
 }
+
+/** Letzter Abgleich mit genau diesem Gist, sonst leer. */
+function lastSync(gistId: string): Pick<GistConfig, 'seen' | 'syncedAt'> {
+  try {
+    const l = JSON.parse(localStorage.getItem(LAST) ?? 'null') as Partial<GistConfig> | null;
+    if (gistId && l?.gistId === gistId && typeof l.seen === 'string') return { seen: l.seen, syncedAt: Number(l.syncedAt) || 0 };
+  } catch {
+    // dann wie ein neues Gerät
+  }
+  return { seen: '', syncedAt: 0 };
+}
+
+/** A521: Dieses Gerät hat mit diesem Gist noch nie abgeglichen. `syncedAt` 0 allein genügt nicht, das setzt auch „Rückgängig“. */
+export const firstSync = (c: Pick<GistConfig, 'seen' | 'syncedAt'>): boolean => !c.syncedAt && !c.seen;
 
 export const gistAvailable = !OFF;
 
@@ -152,7 +175,7 @@ export async function connectGist(token: string): Promise<GistConfig> {
   if (!list.ok) throw new GistError(`GitHub antwortet mit Fehler ${list.status}.`);
   const gists = (await list.json()) as { id: string; description: string | null; files: Record<string, unknown> }[];
   const found = gists.find((g) => g.description === GIST_DESC && g.files && FILE_NAME in g.files);
-  return { token, login, gistId: found?.id ?? '', seen: '', syncedAt: 0 };
+  return { token, login, gistId: found?.id ?? '', ...lastSync(found?.id ?? '') };
 }
 
 /** Holt den Stand aus dem Gist; null, wenn es (noch) keinen gibt. */

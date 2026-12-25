@@ -5,8 +5,8 @@
  */
 import { loadFailed } from './loadGuard';
 import { useEffect, useRef, useSyncExternalStore, type Dispatch } from 'react';
-import { GistError, conflictShrinks, onlyHere, fetchRemote, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
-import { keepProfile, mergeWorkspaces } from './merge';
+import { GistError, conflictShrinks, onlyHere, fetchRemote, firstSync, fetchVersion, loadGist, newerWins, planSync, pushRemote, saveGist } from './gist';
+import { claimState, keepProfile, mergeWorkspaces } from './merge';
 import { WORKSPACE_KEY, keepDeviceFields, loadSyncMeta, parseWorkspace, reseedPruefliste, storeImported } from './storage';
 import { deviceLabel } from './transfer';
 import { asGuest } from './guestMode';
@@ -84,8 +84,9 @@ const BACKUP = 'esource.gist.backup';
 /** „Rückgängig“ nach dem Holen: Stand dieses Geräts von vorher zurück; er wird danach gesendet. */
 export function restoreBackup(dispatch: Dispatch<Action>): boolean {
   try {
-    const ws = parseWorkspace(JSON.parse(localStorage.getItem(BACKUP) ?? 'null'));
-    if (!ws) return false;
+    const old = parseWorkspace(JSON.parse(localStorage.getItem(BACKUP) ?? 'null'));
+    if (!old) return false;
+    const ws = restoreWs ? claimState(restoreWs, old, Date.now()) : old;
     storeImported(ws);
     const c = loadGist();
     if (c) saveGist({ ...c, syncedAt: 0 }); // als lokale Änderung zählen, damit er gesendet wird
@@ -132,7 +133,7 @@ export async function restoreVersion(version: string): Promise<{ notes: number }
   } catch {
     // ohne Platz kein Rückgängig
   }
-  const next = keepDeviceFields(file.workspace, restoreWs);
+  const next = claimState(restoreWs, keepDeviceFields(file.workspace, restoreWs), Date.now());
   storeImported(next);
   restoreDispatch({ type: 'replace', ws: next });
   const r = await pushRemote(c, next, device());
@@ -162,12 +163,13 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         const changedAt = loadSyncMeta().changedAt;
         let plan = force === 'local' ? 'push' : force === 'remote' && remote ? 'pull' : planSync(changedAt, c, remote?.savedAt ?? null);
         const both = plan === 'conflict';
+        const first = firstSync(c); // A521: neues Gerät – für Desks, Layouts und Einstellungen gilt der Stand aus dem Abgleich
         if (remote) noteDevice(remote.device, Date.parse(remote.savedAt));
         // F-278 (V333, Bauplan 3): Änderungen auf beiden Seiten – zusammenführen und senden, statt einen Stand zu ersetzen
         if (both && !force) {
           let merged: ReturnType<typeof mergeWorkspaces> | null = null;
           try {
-            merged = mergeWorkspaces(wsRef.current, remote!.workspace, { hereNewer: newerWins(changedAt, remote!.savedAt) === 'push', syncedAt: c.syncedAt, device: remote!.device, own: device() });
+            merged = mergeWorkspaces(wsRef.current, remote!.workspace, { hereNewer: newerWins(changedAt, remote!.savedAt) === 'push', syncedAt: c.syncedAt, device: remote!.device, own: device(), first });
           } catch {
             merged = null; // Z9: geht Zusammenführen nicht, gelten die Rückfragen unten
           }
@@ -188,7 +190,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
             return set({ status: 'idle', at: Date.now(), last: 'merged', undo: true, merged: { n: merged.fromThere, from: remote!.device, alts: merged.alts, desks: merged.desks } });
           }
         }
-        if (both) plan = newerWins(changedAt, remote!.savedAt);
+        if (both) plan = first ? 'pull' : newerWins(changedAt, remote!.savedAt);
         // V329: bei Änderungen auf beiden Seiten nie den kleineren Stand still hochladen
         if (both && plan === 'push' && force !== 'local' && conflictShrinks(wsRef.current, remote!.workspace)) {
           return set({ status: 'error', at: state.at, error: CONFLICT_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });
@@ -225,7 +227,13 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         }
         if (plan === 'push') {
           const t0 = Date.now(); // Änderungen während des Sendens zählen danach als neu
-          const r = await pushRemote(c, wsRef.current, device());
+          // A521: „Von hier senden“ ist eine bewusste Entscheidung und gilt danach auch auf den anderen Geräten
+          const mine = force === 'local' ? claimState(wsRef.current, wsRef.current, t0) : wsRef.current;
+          if (mine !== wsRef.current) {
+            storeImported(mine);
+            dispatch({ type: 'replace', ws: mine });
+          }
+          const r = await pushRemote(c, mine, device());
           saveGist({ ...(loadGist() ?? c), gistId: r.gistId, seen: r.savedAt, syncedAt: t0 });
           noteDevice(device(), t0);
           return set({ status: 'idle', at: Date.now(), last: 'pushed' });

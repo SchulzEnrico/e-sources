@@ -6,7 +6,7 @@ import { openMap, sourcesSummary, whereOpen } from '../workspace/sourceMap';
 import { LibraryWheel, NoteLibrary, allNotes, useLibMode } from './LibraryNotes';
 import { Icon } from './Icon';
 import { SiteIcon, useDisplay } from './SiteIcon';
-import { CatPick, KeepToggle, PickBar, togglePicked, useFromNote } from './Bookmarks';
+import { CatPick, KeepToggle, PickBar, togglePicked, useFromNote, useOrigin } from './Bookmarks';
 import { categoryIcon } from '../workspace/icons';
 import { groups } from '../workspace/bookmarks';
 import { hostOf } from '../workspace/workspace';
@@ -51,11 +51,12 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const display = useDisplay();
   const from = useFromNote(p.ws); // V297: wie in der Portal-Library
-  const list = groups(p.ws, null, query)
+  const found = groups(p.ws, null, query)
     .map((g) => (onlyOpen ? { ...g, items: g.items.filter((b) => whereOpen(map, b.url).length > 0) } : g))
-    .map((g) => (from.ids ? { ...g, items: g.items.filter((b) => from.ids!.has(b.id)) } : g))
-    .filter((g) => g.items.length > 0);
-  const fold = useFold(!!query.trim() || onlyOpen || !!from.ids);
+    .map((g) => (from.ids ? { ...g, items: g.items.filter((b) => from.ids!.has(b.id)) } : g));
+  const origin = useOrigin(p.ws, found.flatMap((g) => g.items)); // A521 (F-185): wie in der Portal-Library
+  const list = found.map((g) => (origin.on ? { ...g, items: g.items.filter(origin.keep) } : g)).filter((g) => g.items.length > 0);
+  const fold = useFold(!!query.trim() || onlyOpen || !!from.ids || origin.on);
   /** Aufgeklappt über die ganze Breite und ans Ende, damit alle anderen Kategorien darüber sichtbar bleiben */
   const wide = (g: (typeof list)[number]) => Number(isLong(g.items.length) && fold.isOpen(g.category?.id ?? 'none'));
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
@@ -81,6 +82,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
         }}
       />
       </label>
+      {origin.field}
       {from.chip}
       <PickBar ws={p.ws} shownIds={shownIds} picked={picked} setPicked={setPicked} dispatch={p.dispatch} />
       <nav className="srcc__index" aria-label={SOURCE_MAP_TEXT.index}>

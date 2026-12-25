@@ -1721,6 +1721,27 @@ export const SLOT_FILE_TEXT = {
     `Auf dem Bildschirm ist kein Slot mehr frei (${n} belegt). Schließe einen Slot oder lade den Slot auf einem anderen Desk.`,
 };
 
+/** A514 (F-206, N9): Pad als Datei, wie „Slot als Datei“. */
+export const PAD_FILE_TEXT = {
+  group: 'Pad als Datei',
+  save: 'Speichern',
+  saveOf: (t: string) => `Pad „${t}“ als Datei speichern`,
+  saveTitle: (t: string) => `Speichert „${t}“ mit allen Sheets und ihren Notizen als Datei, zum Weitergeben oder für ein anderes Gerät. Ohne Personen, Kommentare, Zeiten, Projekte, Sources und Anhänge.`,
+  saved: (t: string, file: string, rest: number) => `Pad „${t}“ als ${file} gespeichert${rest ? ', ohne Dokumente' : ''}.`,
+  noSheets: 'In diesem Pad liegt kein Sheet, es gibt nichts zu speichern.',
+  load: 'Pad laden …',
+  loadTitle: 'Lädt ein gespeichertes Pad als neues Pad auf diesen Desk. Was schon da ist, bleibt, wie es ist.',
+  loaded: (t: string) => `Pad „${t}“ geladen.`,
+  undo: 'Rückgängig',
+  undone: 'Das geladene Pad ist wieder weg.',
+  fileError: {
+    json: 'Die Datei ist kein gültiges JSON.',
+    format: 'Das ist kein Pad von E-Sources.',
+    newer: 'Die Datei stammt aus einer neueren Version von E-Sources. Bitte diese Seite neu laden.',
+    empty: 'In der Datei stehen keine Sheets.',
+  } as Record<'json' | 'format' | 'newer' | 'empty', string>,
+};
+
 /** F-169 Stufe 2: Abgleich zwischen Geräten über ein geheimes GitHub Gist. */
 export const SYNC_TEXT = {
   closeTitle: 'Schließen (Esc)',

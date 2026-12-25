@@ -87,7 +87,7 @@ import { contrastWarning, hasOwnLook, lookOf, pickLook, THEMES, resolveTheme, ac
 import { MAIN_NAME, collectedDesks, deskGone, deskRing, deskSaid, nextWindowName, stepDesk, windowList, windowName, windowUrl, winFromSearch } from './workspace/windows';
 import { deskHit, dockAt, dropOnDesk } from './workspace/deskDrag';
 import { type PadDrop, type PadDropUndo, type PadSpotAt, dropPad, padSpot, placePad } from './workspace/padDrag';
-import type { PadAim } from './components/NotesCockpit';
+import type { PadAim, PadLoaded } from './components/NotesCockpit';
 import { type TabAt, blankPanel, blankTab, dropTab, tabIndex, tabRoom } from './workspace/tabDrag';
 import { type MovePlace } from './components/DeskMoves';
 import { linkSpot } from './workspace/linkSpot';
@@ -136,6 +136,7 @@ import { WIDTH_TEXT } from './workspace/terms';
 import { type HelpEntry, browserExportLine } from './workspace/help';
 import type { ScreenSetup } from './workspace/screen';
 import { ColorPicker } from './components/ColorPicker';
+import { type PadLoadAt, isPadFile, loadPad, readPadFile } from './workspace/padFile';
 import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf, dayOf as dayOfLocal } from './workspace/notes';
 import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
@@ -143,7 +144,7 @@ import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './work
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
-import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
+import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_FILE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
 import { browserOf, currentUa, modKey } from './workspace/browser';
@@ -3337,6 +3338,18 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'padToDesk', id, desk, place: desk === win ? padHome() : undefined });
     if (desk === win) setPadsHidden(false);
   };
+  /** A514 (F-206, N9): Pad-Datei als neues Pad oben auf diesen Desk; `error` = was mit der Datei nicht stimmt. */
+  const loadPadText = (text: string): PadLoaded => {
+    const r = readPadFile(text);
+    if (!r.ok) return { error: PAD_FILE_TEXT.fileError[r.error] };
+    const id = newId();
+    const at: PadLoadAt = { desk: win, id, area: padAreaNow, place: padHome() };
+    dispatch({ type: 'padLoad', file: r.file, at });
+    setPadsHidden(false);
+    // Name wie danach zu sehen („Einkauf 2“, wenn es „Einkauf“ schon gibt)
+    const next = loadPad(ws, r.file, at);
+    return { id, name: padTitle(next, next.pads!.find((x) => x.id === id)!) };
+  };
   /** A513 (F-206, Option C2): Pad im Lageplan des Cockpits abgelegt. Der Platz gilt wie bei „Platz wählen …“. */
   const padSpotAt = (id: string, desk: string, aim: PadAim): PadDropUndo | null => {
     const own = desk === win;
@@ -5971,6 +5984,12 @@ function DeskApp(props: DeskProps) {
     const raw = await chosen.text();
     // F-158: Slot-Datei hier gewählt → als neuen Slot laden statt Fehlermeldung
     if (isSlotFile(raw)) return loadSlotText(raw);
+    // A514: Pad-Datei ebenso – als neues Pad auf diesem Desk
+    if (isPadFile(raw) && !notesOff) {
+      const r = loadPadText(raw);
+      if ('error' in r) return setNotice(r.error);
+      return notify(PAD_FILE_TEXT.loaded(r.name), undefined, false, { label: PAD_FILE_TEXT.undo, run: () => dispatch({ type: 'padUnload', id: r.id }) }, gearBtn());
+    }
     const result = readTransferFile(raw);
     if (!result.ok) {
       setNotice(result.error);
@@ -7578,6 +7597,7 @@ function DeskApp(props: DeskProps) {
           onShowPad={notesOff ? undefined : showPad}
           onPadToDesk={notesOff ? undefined : padToDesk}
           onPadSpot={notesOff ? undefined : padSpotAt}
+          onLoadPad={notesOff ? undefined : loadPadText}
           opacity={{ pads: display.padOpacity, dock: display.dockOpacity, setPads: setPadOpacity, setDock: setDockOpacity }}
         />
       )}

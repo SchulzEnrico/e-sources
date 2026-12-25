@@ -159,6 +159,8 @@ export interface OverviewProps {
   onPadToDesk?: (id: string, desk: string) => void;
   /** A513: Pad im Lageplan an eine Stelle ziehen. */
   onPadSpot?: NotesCockpitProps['onSpot'];
+  /** A514: Pad aus einer Datei laden. */
+  onLoadPad?: NotesCockpitProps['onLoad'];
   startNotes?: boolean;
   /** V189 (F-248, W17): Ansicht „Aufgaben“ – dieselbe Ansicht wie der Task Desk; `startTasks` = gleich so öffnen. */
   tasks?: { onOpen: (v: NoteView) => void; onOpenTask: (t: DueTask) => void; onNew: (kind: NoteViewKind) => void };
@@ -1146,6 +1148,7 @@ export function Overview(p: OverviewProps) {
             }}
             onToDesk={p.onPadToDesk!}
             onSpot={p.onPadSpot ?? (() => null)}
+            onLoad={p.onLoadPad}
             filterRef={filterRef}
             firstRef={notesFirst}
             opacity={p.opacity}

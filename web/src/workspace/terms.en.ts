@@ -776,6 +776,26 @@ export const EN: EnglishTerms = {
     loadTitle: 'Loads a saved slot as a new slot on the right of this desk. Whatever is already there stays as it is.',
   },
 
+  PAD_FILE_TEXT: {
+    group: 'Pad as file',
+    save: 'Save',
+    saveOf: (t: string) => `Save pad “${t}” as file`,
+    saveTitle: (t: string) => `Saves “${t}” with all its sheets and their notes as a file, to pass on or for another device. Without people, comments, times, projects, sources and attachments.`,
+    saved: (t: string, file: string, rest: number) => `Pad “${t}” saved as ${file}${rest ? ', without documents' : ''}.`,
+    noSheets: 'There is no sheet in this pad, so there is nothing to save.',
+    load: 'Load pad …',
+    loadTitle: 'Loads a saved pad as a new pad on this desk. Whatever is already there stays as it is.',
+    loaded: (t: string) => `Pad “${t}” loaded.`,
+    undo: 'Undo',
+    undone: 'The loaded pad is gone again.',
+    fileError: {
+      json: 'The file is not valid JSON.',
+      format: 'This is not an E-Sources pad.',
+      newer: 'The file comes from a newer version of E-Sources. Please reload this page.',
+      empty: 'There are no sheets in the file.',
+    },
+  },
+
   CLOCK_TEXT: {
     word: 'Clock',
     label: (time: string, day: string, run?: string) => `Clock, ${time}, ${day}${run ? ` – running: ${run}` : ''} – open timer, time clock and calendar`,

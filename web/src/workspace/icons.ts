@@ -294,7 +294,7 @@ export const HELP_ICON: Record<string, IconName> = {
   design: 'design', contentWidth: 'ruler', colorRules: 'category', rules: 'rules', colors: 'colors',
   adjust: 'adjust', focusRule: 'sliders', restore: 'restore', closed: 'closed', layouts: 'layouts', portalSets: 'portal', cases: 'layouts', limits: 'maximize',
   nextTab: 'next', nextPortal: 'next', distribute: 'distribute', swap: 'swap', rename: 'rename', stackDelete: 'remove', ruler: 'ruler', colorPicker: 'pipette', pause: 'pause', zoom: 'zoom', autoReload: 'reload', linkTo: 'send', pagePicture: 'image', sourceMap: 'source', stackEq: 'stack', webSearch: 'search', sendTo: 'send',
-  guestMode: 'catLock', passwords: 'key', importBookmarks: 'import', sortHelp: 'sort', exportBookmarks: 'export', profile: 'profile', reload: 'reload', exportDesks: 'send', loadDesks: 'import', syncDesks: 'sync', saveSlot: 'transfer', loadSlot: 'import',
+  guestMode: 'catLock', passwords: 'key', importBookmarks: 'import', sortHelp: 'sort', exportBookmarks: 'export', profile: 'profile', reload: 'reload', exportDesks: 'send', loadDesks: 'import', syncDesks: 'sync', saveSlot: 'transfer', loadSlot: 'import', padFile: 'transfer',
 };
 
 /** F-183 Stufe 2: Zeichen zur Wahl für Kategorien, in dieser Reihenfolge im Dialog „Farben“. */

@@ -1064,6 +1064,13 @@ export function notesForPanels(ws: Workspace, panels: readonly PanelMeta[]): { n
   return { notes: notesOf(ws).filter((n) => ids.has(n.id)), views };
 }
 
+/** A514: Verweise `[[Titel|Id]]` im Text umschreiben; `to` = neue Id, null = nur der Titel bleibt, undefined = unverändert. */
+export const mapRefs = (text: string, to: (id: string) => string | null | undefined): string =>
+  text.replace(/\[\[([^[\]|\n]+)\|([^[\]|\n\s]+)\]\]/g, (all, title: string, id: string) => {
+    const next = to(id);
+    return next === undefined ? all : next === null ? title : `[[${title}|${next}]]`;
+  });
+
 /**
  * Notizen und Ansichten aus einer Datei mit neuen Ids übernehmen. Bezüge nach draußen
  * (Eltern, Vorgänger, Anhänge auf Notizen, Boards) fallen weg, wenn das Ziel nicht mitkam.
@@ -1080,7 +1087,8 @@ export function importNotes(
   const viewIds = new Map(views.map((v) => [v.id, makeId()]));
   const mapIds = (ids: string[]) => ids.map((x) => noteIds.get(x)).filter((x): x is string => !!x);
   const outNotes: Note[] = notes.map((n) => {
-    const out: Note = { ...n, id: noteIds.get(n.id)! };
+    // A514: Verweise auf mitgebrachte Notizen zeigen auf die neuen, vorher auf die alten Ids
+    const out: Note = { ...n, id: noteIds.get(n.id)!, text: mapRefs(n.text, (id) => noteIds.get(id)) };
     if (n.parent) {
       const p = noteIds.get(n.parent);
       if (p) out.parent = p;

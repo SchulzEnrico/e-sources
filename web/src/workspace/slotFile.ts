@@ -55,6 +55,41 @@ function portable(p: PanelMeta): PanelMeta {
   return rest;
 }
 
+/** Kategorien für eine Datei: nur die benutzten, mit Name, Farben und Zeichen (auch für Pads, A514). */
+export function categoriesFor(ws: Workspace, ids: readonly (string | undefined)[]): SlotCategory[] {
+  const used = new Set(ids);
+  return ws.categories
+    .filter((c) => used.has(c.id))
+    .map((c) => ({ id: c.id, name: c.name, ...(c.tint ? { tint: c.tint } : {}), ...(c.icon ? { icon: c.icon } : {}) }));
+}
+/** Kategorien einer Datei prüfen. */
+export function parseSlotCategories(v: unknown): SlotCategory[] {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((c): SlotCategory[] => {
+    if (!c || typeof c !== 'object') return [];
+    const x = c as Record<string, unknown>;
+    if (typeof x.id !== 'string' || typeof x.name !== 'string' || !x.name.trim()) return [];
+    const tint = parseTint(x.tint);
+    const icon = typeof x.icon === 'string' && (CATEGORY_ICONS as readonly string[]).includes(x.icon) ? x.icon : undefined;
+    return [{ id: x.id, name: x.name.trim(), ...(tint ? { tint } : {}), ...(icon ? { icon } : {}) }];
+  });
+}
+/** Kategorien einer Datei über den Namen zuordnen, fehlende anlegen. */
+export function mapCategories(ws: Workspace, list: readonly SlotCategory[], makeId: () => string): { categories: Category[]; map: Map<string, string> } {
+  let categories = ws.categories;
+  const map = new Map<string, string>();
+  for (const c of list) {
+    const hit = categories.find((x) => x.name.toLowerCase() === c.name.toLowerCase());
+    if (hit) map.set(c.id, hit.id);
+    else {
+      const made: Category = { id: makeId(), name: c.name, ...(c.tint ? { tint: c.tint } : {}), ...(c.icon ? { icon: c.icon } : {}) };
+      categories = [...categories, made];
+      map.set(c.id, made.id);
+    }
+  }
+  return { categories, map };
+}
+
 /** Datei-Inhalt für die Portale `ids` (Reihenfolge des Stacks), vorn `front`. */
 export function slotToFile(ws: Workspace, ids: string[], front: string, device: string, now = new Date()): SlotFile | null {
   const byId = new Map(ws.panels.map((p) => [p.id, p]));
@@ -66,9 +101,7 @@ export function slotToFile(ws: Workspace, ids: string[], front: string, device: 
   const used = new Set(
     [...panels.map((p) => p.category), ...notes.map((n) => n.category), ...views.map((v) => v.category)].filter((c): c is string => !!c),
   );
-  const categories: SlotCategory[] = ws.categories
-    .filter((c) => used.has(c.id))
-    .map((c) => ({ id: c.id, name: c.name, ...(c.tint ? { tint: c.tint } : {}), ...(c.icon ? { icon: c.icon } : {}) }));
+  const categories = categoriesFor(ws, [...used]);
   return {
     format: SLOT_FORMAT,
     version: SLOT_VERSION,
@@ -131,16 +164,7 @@ export function readSlotFile(text: string): SlotRead {
     const tabs = p.tabs.slice(0, TAB_MAX);
     return portable({ ...p, tabs, activeTab: tabs.some((t) => t.id === p.activeTab) ? p.activeTab : tabs[0].id });
   });
-  const categories: SlotCategory[] = Array.isArray(d.categories)
-    ? d.categories.flatMap((c): SlotCategory[] => {
-        if (!c || typeof c !== 'object') return [];
-        const x = c as Record<string, unknown>;
-        if (typeof x.id !== 'string' || typeof x.name !== 'string' || !x.name.trim()) return [];
-        const tint = parseTint(x.tint);
-        const icon = typeof x.icon === 'string' && (CATEGORY_ICONS as readonly string[]).includes(x.icon) ? x.icon : undefined;
-        return [{ id: x.id, name: x.name.trim(), ...(tint ? { tint } : {}), ...(icon ? { icon } : {}) }];
-      })
-    : [];
+  const categories = parseSlotCategories(d.categories);
   const front = typeof d.front === 'number' && d.front >= 0 && d.front < panels.length ? Math.floor(d.front) : 0;
   const tint = parseTint(d.tint);
   const fileCats = new Set(categories.map((c) => c.id));
@@ -174,17 +198,7 @@ export type SlotImport = { ok: true; ws: Workspace; front: string; name: string 
 export function importSlot(ws: Workspace, setup: ScreenSetup, file: SlotFile, makeId: () => string = newId): SlotImport {
   if (!canAddArea(ws, setup)) return { ok: false, reason: 'full' };
   // Kategorien über den Namen zuordnen, fehlende anlegen
-  let categories = ws.categories;
-  const catMap = new Map<string, string>();
-  for (const c of file.categories) {
-    const hit = categories.find((x) => x.name.toLowerCase() === c.name.toLowerCase());
-    if (hit) catMap.set(c.id, hit.id);
-    else {
-      const made: Category = { id: makeId(), name: c.name, ...(c.tint ? { tint: c.tint } : {}), ...(c.icon ? { icon: c.icon } : {}) };
-      categories = [...categories, made];
-      catMap.set(c.id, made.id);
-    }
-  }
+  const { categories, map: catMap } = mapCategories(ws, file.categories, makeId);
   // F-206: Notizen und Ansichten mit neuen Ids; Tabs zeigen danach auf die neuen
   const moved = importNotes({ ...ws, categories }, file.notes ?? [], file.noteViews ?? [], catMap, makeId);
   const panels: PanelMeta[] = file.panels.map((p) => {

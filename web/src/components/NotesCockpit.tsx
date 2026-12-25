@@ -12,8 +12,10 @@ import type { PadPlace } from '../workspace/types';
 import { idsIn, viewById } from '../workspace/notes';
 import { windowName } from '../workspace/windows';
 import { noticeLater } from '../workspace/flash';
-import { INBOX_TEXT, DIALOG_TEXT, NOTES_COCKPIT_TEXT as NC, NOTES_TREE_TEXT, PAD_TEXT, RADAR_TEXT } from '../workspace/terms';
+import { PAD_FILE_TEXT as PF, INBOX_TEXT, DIALOG_TEXT, NOTES_COCKPIT_TEXT as NC, NOTES_TREE_TEXT, PAD_TEXT, RADAR_TEXT } from '../workspace/terms';
 import * as In from '../workspace/inbox';
+import { padFileName, padToFile } from '../workspace/padFile';
+import { download } from './docSave';
 import type { Action } from '../workspace/useWorkspace';
 import { StarMark } from './StarMark';
 import { Icon } from './Icon';
@@ -55,6 +57,8 @@ export interface NotesCockpitProps {
   onToDesk: (id: string, desk: string) => void;
   /** A513: Pad an eine Stelle im Lageplan; null = geht nicht oder liegt schon dort. */
   onSpot: (id: string, desk: string, at: PadAim) => PadDropUndo | null;
+  /** A514 (N9): Pad-Datei auf diesen Desk laden. */
+  onLoad?: (text: string) => PadLoaded;
   /** Filterfeld im Kopf (Pfeil hoch aus der ersten Zeile). */
   filterRef: MutableRefObject<HTMLInputElement | null>;
   /** Pfeil runter im Filterfeld → erste Zeile. */
@@ -63,6 +67,8 @@ export interface NotesCockpitProps {
   opacity?: { pads: number; dock: number; setPads: (v: number) => void; setDock: (v: number) => void };
 }
 
+/** Ergebnis von „Pad laden …“. */
+export type PadLoaded = { id: string; name: string } | { error: string };
 /** Ziel im Lageplan: das Dock oder eine Stelle (`rect` = Anteile des Desks; `tile` ist im Notes & Docs Desk ein Pad). */
 export type PadAim = 'dock' | { pick: Plan.PlanPick; rect: PadPlace };
 type Aim = { desk: string; at: PadAim; label: string };
@@ -132,6 +138,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
   const [undo, setUndo] = useState<{ text: string; run?: () => void } | null>(null);
   const [drag, setDrag] = useState<{ id: string; name: string; x: number; y: number; aim: Aim | null } | null>(null);
   const dragged = useRef(false);
+  const fileIn = useRef<HTMLInputElement>(null);
   const rowBtns = useRef(new Map<string, HTMLButtonElement>());
   const tileBtns = useRef(new Map<string, HTMLButtonElement>());
   const later = (f: () => void) => requestAnimationFrame(f);
@@ -217,6 +224,72 @@ export function NotesCockpit(p: NotesCockpitProps) {
     setSel(pad.id);
     toRow(`p:${pad.id}`);
   };
+  // ---------------------------------------------------------------- A514 (N9): Pad als Datei, wie „Slot als Datei“
+  const savePad = (pad: Pad) => {
+    const f = padToFile(ws, pad.id);
+    const title = padTitle(ws, pad);
+    const rest = pad.sheets.length - (f?.sheets.length ?? 0);
+    const text = !f ? PF.noSheets : PF.saved(title, padFileName(title), rest);
+    if (f) download(new Blob([JSON.stringify(f, null, 2)], { type: 'application/json' }), padFileName(title));
+    p.say(text);
+    setUndo({ text });
+  };
+  const loadPad = async (f: File) => {
+    const r = p.onLoad!(await f.text());
+    if ('error' in r) return p.say(r.error), setUndo({ text: r.error });
+    const text = PF.loaded(r.name);
+    p.say(text);
+    setUndo({ text, run: () => (p.dispatch({ type: 'padUnload', id: r.id }), p.say(PF.undone), toTile(tiles[0]?.id)) });
+    setSel(r.id);
+    toRow(`p:${r.id}`);
+  };
+  /** Unter der Liste: gewähltes Pad speichern, Pad-Datei laden – dieselbe Stelle wie bei „Portale“. */
+  const fileBar = (pad?: Pad) => (
+    <div className="radar__slotfile" role="group" aria-label={PF.group}>
+      <span className="muted" aria-hidden="true">{PF.group}:</span>
+      {pad && (
+        <button type="button" title={PF.saveTitle(padTitle(ws, pad))} aria-label={PF.saveOf(padTitle(ws, pad))} onClick={() => savePad(pad)}>
+          <Icon name="transfer" size={13} className="icon icon--inline" /> {PF.save}
+        </button>
+      )}
+      {p.onLoad && (
+        <button type="button" title={PF.loadTitle} onClick={() => fileIn.current?.click()}>
+          <Icon name="import" size={13} className="icon icon--inline" /> {PF.load}
+        </button>
+      )}
+      <input
+        ref={fileIn}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void loadPad(f);
+        }}
+      />
+    </div>
+  );
+  /** Meldung am Ort (F-214): 2 s, mit Rückgängig. */
+  const undoLine = undo && (
+    <p className="ncp__undo" role="status">
+      {undo.text}
+      {undo.run && (
+        <>
+          {' ·'}
+          <button
+            type="button"
+            onClick={() => {
+              undo.run!();
+              setUndo(null);
+            }}
+          >
+            {NC.undo}
+          </button>
+        </>
+      )}
+    </p>
+  );
   // ---------------------------------------------------------------- A513: Ziehen im Lageplan
   /** Kacheln eines Desks zum Ablegen: Slots, im Notes & Docs Desk die Pads. */
   const planOf = (desk: string): Plan.PlanTile[] =>
@@ -673,7 +746,11 @@ export function NotesCockpit(p: NotesCockpitProps) {
         <div className="radar__maps">
           <p className="overview__empty">{NC.empty}</p>
         </div>
-        <div className="radar__side">{showBar}</div>
+        <div className="radar__side">
+          {showBar}
+          {fileBar()}
+          {undoLine}
+        </div>
       </div>
     );
   return (
@@ -704,6 +781,9 @@ export function NotesCockpit(p: NotesCockpitProps) {
             />
           )}
           {rows.length === 0 ? <p className="overview__empty">{q ? NC.none : NC.emptyDesk}</p> : <ul className="overview__list">{rows.map(row)}</ul>}
+          {!q && fileBar(rows.find((r) => rowKey(r) === focusKey)?.pad)}
+          {/* Meldung direkt unter Liste und Datei-Zeile */}
+          {undoLine}
           {/* V141 (K14 I6): Eingang mit Zahl offener Einträge – Klick zeigt ihn (offen im Pad: dorthin, sonst im obersten Pad) */}
           {In.inboxOf(ws) && (
             <section className="ncp__matrices" aria-label={INBOX_TEXT.name}>
@@ -740,26 +820,6 @@ export function NotesCockpit(p: NotesCockpitProps) {
                 })}
               </ul>
             </section>
-          )}
-          {/* Meldung am Ort (F-214): direkt unter der Liste, 2 s, mit Rückgängig */}
-          {undo && (
-            <p className="ncp__undo" role="status">
-              {undo.text}
-              {undo.run && (
-                <>
-                  {' ·'}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      undo.run!();
-                      setUndo(null);
-                    }}
-                  >
-                    {NC.undo}
-                  </button>
-                </>
-              )}
-            </p>
           )}
           {p.opacity && (
             <ul className="ncp__opacity" role="group" aria-label={NC.opacity}>

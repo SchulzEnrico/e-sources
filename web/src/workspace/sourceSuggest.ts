@@ -17,6 +17,8 @@ export function weakTitle(title: string, url: string): boolean {
   if (t === u || t === normalizeUrl(u).toLowerCase()) return true;
   const host = hostOf(normalizeUrl(url));
   if (host && (t === host || t === `www.${host}`)) return true;
+  // A525: abgeschnittener Host wie „.com“ aus einem Import
+  if (host && t.startsWith('.') && host.endsWith(t)) return true;
   return /^(https?:\/\/|www\.)\S+$/.test(t);
 }
 

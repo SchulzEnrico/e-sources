@@ -5,6 +5,7 @@
  * sie kommt aus der Adresse oder von Hand und wird beim Öffnen wieder in die Adresse geschrieben.
  * Reine Funktionen.
  */
+import { memoText } from './memo';
 import { normalizeUrl } from './workspace';
 import { originOf, saveBookmark, sameUrlKey } from './bookmarks';
 import { addEvent, noteById, notesOf } from './notes';
@@ -68,7 +69,7 @@ export function spotFromUrl(url: string): SourceSpot | undefined {
 }
 
 /** Adresse ohne die Stelle (Schlüssel der Seite selbst). */
-export function urlWithoutSpot(url: string): string {
+export const urlWithoutSpot = memoText((url) => {
   try {
     const u = new URL(normalizeUrl(url));
     u.searchParams.delete('t');
@@ -78,7 +79,7 @@ export function urlWithoutSpot(url: string): string {
   } catch {
     return url;
   }
-}
+});
 
 /** Stelle in die Adresse schreiben, damit die Seite dort öffnet. */
 export function urlWithSpot(url: string, at: SourceSpot | undefined): string {

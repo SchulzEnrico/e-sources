@@ -16,7 +16,9 @@ import { WbLibraryGroup } from './WbFolder';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import type { Bookmark, Workspace } from '../workspace/types';
-import { type BulkChange, NO_CATEGORY, bulkSources, categoryByName, collectionSize, groups, originGroups, originKey, originOf, originText } from '../workspace/bookmarks';
+import { CategoryMenu, SourceActions, bulkWithUndo, openRow, rowKeys } from './SourceActions';
+import { SOURCE_ACT_TEXT } from '../workspace/terms';
+import { type BulkChange, NO_CATEGORY, categoryByName, collectionSize, groups, originGroups, originKey, originOf, originText } from '../workspace/bookmarks';
 import { hostOf, newId } from '../workspace/workspace';
 import { CATEGORY_TEXT, BULK_TEXT, DIALOG_TEXT, NOTE_TEXT, PAUSE_TEXT, TERMS } from '../workspace/terms';
 import { offerTourOnce, requestTour } from '../workspace/tour';
@@ -632,6 +634,8 @@ export function CollectionDrawer(props: {
                 return (
                   <li
                     key={b.id}
+                    data-src={b.id}
+                    onKeyDown={(e) => rowKeys(e, { ws, b, picked, onOpen: props.onOpen, onEdit: props.onEdit })}
                     className={['bm-item', drag === b.id && 'bm-dragging', over === b.id && 'bm-over'].filter(Boolean).join(' ')}
                     draggable
                     onDragStart={(e) => {
@@ -663,10 +667,7 @@ export function CollectionDrawer(props: {
                         <SiteIcon url={b.url} on={display.favicons} />
                         {b.title}
                       </span>
-                      <span className="bm-host">
-                        {hostOf(b.url)}
-                        {b.tags.length > 0 && ` · ${b.tags.map((t) => `#${t}`).join(' ')}`}
-                      </span>
+                      {b.tags.length > 0 && <span className="bm-host">{b.tags.map((t) => `#${t}`).join(' ')}</span>}
                     </button>
                     <SourceNotes ws={ws} id={b.id} url={b.url} title={b.title} origin={b.origin} onFrom={from.filter} onNotes={showSrcNotes} />
                     <button
@@ -679,9 +680,13 @@ export function CollectionDrawer(props: {
                     >
                       <Icon name={mine ? 'starOn' : 'star'} size={14} />
                     </button>
-                    <button type="button" className="bm-icon" onClick={() => props.onEdit(b)} title={LIB_TEXT.edit} aria-label={LIB_TEXT.edit}>
-                      ✎
-                    </button>
+                    {picked.has(b.id) ? (
+                      <SourceActions ws={ws} b={b} picked={picked} setPicked={setPicked} dispatch={props.dispatch} onEdit={props.onEdit} onOpen={props.onOpen} />
+                    ) : (
+                      <button type="button" className="bm-icon" onClick={() => props.onEdit(b)} title={LIB_TEXT.edit} aria-label={LIB_TEXT.edit}>
+                        ✎
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -781,7 +786,7 @@ export function KeepToggle(p: { ws: Workspace; id: string; title: string; keep: 
  * sobald etwas gewählt ist, erscheint die Leiste „n gewählt: Nie pausieren · Normal pausieren · Fertig“.
  * Nach dem Ausführen ist die Auswahl leer, unten kommt die Bestätigung mit „Rückgängig“.
  */
-export function PickBar(props: { ws: Workspace; shownIds: string[]; picked: Set<string>; setPicked: (s: Set<string>) => void; dispatch: (a: Action) => void }) {
+export function PickBar(props: { ws: Workspace; shownIds: string[]; picked: Set<string>; setPicked: (s: Set<string>) => void; dispatch: (a: Action) => void; }) {
   const { ws, shownIds, picked } = props;
   const allBox = useRef<HTMLInputElement>(null);
   const hintId = useId();
@@ -795,6 +800,9 @@ export function PickBar(props: { ws: Workspace; shownIds: string[]; picked: Set<
   const moreId = useId();
   // Nur, was noch existiert, zählt als gewählt (gelöschte Sources fallen heraus)
   const pickedIds = ws.bookmarks.filter((b) => picked.has(b.id)).map((b) => b.id);
+  // A525 (Enrico 25.12. 18:21): Die Leiste ist nur für mehrere da; bei einem Lesezeichen stehen die Optionen an der Zeile
+  const many = pickedIds.length > 1;
+  const one0 = ws.bookmarks.find((b) => b.id === pickedIds[0]);
   const shownPicked = shownIds.filter((id) => picked.has(id)).length;
   useEffect(() => {
     if (allBox.current) allBox.current.indeterminate = shownPicked > 0 && shownPicked < shownIds.length;
@@ -826,30 +834,14 @@ export function PickBar(props: { ws: Workspace; shownIds: string[]; picked: Set<
   };
   // F-204: gemeinsam einstellen, Bestätigung unten mit „Rückgängig“; Auswahl bleibt (außer beim Löschen)
   const bulk = (change: BulkChange, what: string, base: Workspace = ws) => {
-    const r = bulkSources(base, pickedIds, change);
-    if (r.changed.length === 0) return flash({ text: BULK_TEXT.nothing, ms: 4000 });
-    const before = ws.bookmarks.filter((b) => r.changed.includes(b.id));
-    const order = ws.bookmarks.map((b) => b.id);
-    props.dispatch({ type: 'bulkSources', ids: r.changed, change });
-    flash({
-      text: BULK_TEXT.done(what, r.changed.length),
-      ms: 8000,
-      action: {
-        label: PAUSE_TEXT.undo,
-        run: () => {
-          props.dispatch({ type: 'restoreSources', before, order });
-          flash({ text: PAUSE_TEXT.undone, ms: 3000 });
-        },
-      },
-    });
-    if (change.kind === 'delete') finish();
+    if (bulkWithUndo(ws, props.dispatch, pickedIds, change, what, base) && change.kind === 'delete') finish();
   };
   const catName = (id: string) => ws.categories.find((c) => c.id === id)?.name ?? BULK_TEXT.noCategory;
   const panelName = (id: string) => ws.panels.find((p) => p.id === id)?.name ?? '';
   const tagList = () => tags.split(',').map((t) => t.trim()).filter(Boolean);
   const tagWords = () => tagList().map((t) => `#${t.replace(/^#+/, '')}`).join(', ');
   return (
-    <div className={pickedIds.length ? 'bm-pickbar is-active' : 'bm-pickbar'} role="group" aria-label={PAUSE_TEXT.selectAll}>
+    <div className={many ? 'bm-pickbar is-active' : 'bm-pickbar'} role="group" aria-label={PAUSE_TEXT.selectAll}>
       <div className="bm-pickbar__head">
         <label className="bm-check bm-pickbar__all">
           <input ref={allBox} type="checkbox" checked={shownIds.length > 0 && shownPicked === shownIds.length} disabled={shownIds.length === 0} onChange={(e) => pickAll(e.target.checked)} />
@@ -862,12 +854,16 @@ export function PickBar(props: { ws: Workspace; shownIds: string[]; picked: Set<
       <span className="sr-only" role="status" aria-live="polite">
         {pickedIds.length > 0 ? PAUSE_TEXT.selected(pickedIds.length) : ''}
       </span>
-      {pickedIds.length > 0 && (
+      {many && (
         <div className="bm-pickbar__actions">
           <div className="bm-pickbar__row">
             <span className="bm-pickbar__count" aria-hidden="true">
               {PAUSE_TEXT.selected(pickedIds.length)}
             </span>
+            <button type="button" onClick={(e) => one0 && openRow({ ws, b: one0, picked }, e.ctrlKey || e.metaKey)}>
+              <Icon name="open" className="icon icon--inline" /> {SOURCE_ACT_TEXT.open}
+            </button>
+            {one0 && <CategoryMenu ws={ws} b={one0} picked={picked} setPicked={(s) => (props.setPicked(s), allBox.current?.focus({ preventScroll: true }))} dispatch={props.dispatch} wide />}
             <button type="button" onClick={() => keep(true)} aria-describedby={hintId}>
               <Icon name="keep" className="icon icon--inline bm-keep-icon" /> {PAUSE_TEXT.keepSelected}
             </button>

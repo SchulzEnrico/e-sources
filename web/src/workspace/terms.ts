@@ -242,7 +242,7 @@ export const DESK_LAYOUT_TEXT = {
   sourcesFilterLabel: 'Sources durchsuchen',
   sourcesEmpty: 'Die Library ist noch leer. Mit dem Stern in der Adresszeile eines Portals speicherst du eine Source.',
   sourcesNone: 'Keine Source passt.',
-  sourcesIntro: 'Alle Sources der Library. Das Pause-Zeichen je Zeile schaltet „nie pausieren“ (rot) um; mit Haken stellst du mehrere auf einmal ein.',
+  sourcesIntro: 'Alle Sources der Library. Klick auf eine Zeile zeigt rechts daneben Öffnen, Kategorie, Bearbeiten und weitere Optionen. Wählst du mehrere, gelten sie für alle.',
   modeOn: 'Layout-Einstellungen: Layouts dieses Desks ansehen, Slots ordnen, Standard festlegen. Esc oder „Portale“ führt zurück.',
   device: 'Dieses Gerät',
   recommended: (n: number) => `empfohlen ${n} Slots`,
@@ -3216,6 +3216,69 @@ export const SEARCH_ROW_TEXT = {
   /** Web-Treffer */
   webSay: 'Öffnet ein eigenes Fenster daneben.',
   ownWindow: ' ↗︎ eigenes Fenster',
+};
+
+/** A525 (NF-04): Fehler des Abgleichs, vorher fest auf Deutsch in gist.ts und useGistSync.ts. */
+export const SYNC_ERROR_TEXT = {
+  offline: 'Keine Verbindung zu GitHub. Bist du online?',
+  badKey: 'GitHub kennt diesen Schlüssel nicht (falsch kopiert, abgelaufen oder gelöscht).',
+  forbidden: 'GitHub lässt das gerade nicht zu (Recht „gist“ fehlt oder zu viele Anfragen). Später noch einmal versuchen.',
+  noGistRight: 'Dem Schlüssel fehlt das Recht „gist“. Bitte einen neuen Schlüssel über den Link anlegen – dort ist „gist“ schon angehakt.',
+  status: (n: number) => `GitHub antwortet mit Fehler ${n}.`,
+  unreadable: (why: string) => `Der Stand auf GitHub ist nicht lesbar: ${why}`,
+  versionUnreadable: (why: string) => `Diese Fassung ist nicht lesbar: ${why}`,
+  versionEmpty: 'In dieser Fassung fehlt der Stand.',
+  notSent: 'Nicht hochgeladen: Der gespeicherte Stand ließ sich nicht laden. Bitte Seite neu laden.',
+  stopped: 'Abgleich angehalten: Der gespeicherte Stand ließ sich nicht laden. Bitte Seite neu laden.',
+  notSetUp: 'Abgleich ist nicht eingerichtet.',
+  failed: 'Abgleich fehlgeschlagen.',
+  fewer: (here: number, there: number) => `Nicht hochgeladen: Hier stehen nur ${here} Notizen, im Abgleich ${there}. Bitte Seite neu laden oder im Abgleich eine Fassung laden.`,
+  conflict: (here: number, there: number) =>
+    `Nicht abgeglichen: Beide Seiten wurden geändert, hier stehen ${here} Notizen, im Abgleich ${there}. Damit nichts verloren geht, entscheide im Abgleich: „Trotzdem von dort holen“ (der Stand hier bleibt für „Rückgängig“) oder „Frühere Fassungen …“.`,
+  onlyHere: (o: { notes: number; sheets: number; names: string[] }) =>
+    `Nicht abgeglichen: Beide Seiten wurden geändert, und nur hier stehen ${[o.sheets ? `${o.sheets} ${o.sheets === 1 ? 'Sheet' : 'Sheets'}` : '', o.notes ? `${o.notes} ${o.notes === 1 ? 'Notiz' : 'Notizen'}` : ''].filter(Boolean).join(' und ')} (${o.names.map((x) => `„${x}“`).join(', ')}). Holen würde sie ersetzen. Entscheide im Abgleich: „Von hier senden“ (dein Stand gilt, Änderungen dort gehen verloren) oder „Trotzdem von dort holen“ (der Stand hier bleibt für „Rückgängig“).`,
+  shrink: (here: number, there: number) => `Nicht übernommen: Im Abgleich stehen nur ${there} Notizen, hier ${here}. Nur wenn das so gewollt ist: im Abgleich „Trotzdem von dort holen“.`,
+  newer: 'Ein anderes Gerät nutzt schon eine neuere E-Sources-Version. Bitte diese Seite neu laden – bis dahin sendet dieses Gerät nichts, damit dort nichts verloren geht.',
+  take: 'Trotzdem von dort holen',
+  send: 'Von hier senden',
+};
+
+/** A525 (F-291): Optionen direkt an der Zeile der Library. */
+export const SOURCE_ACT_TEXT = {
+  group: (t: string) => `Optionen für „${t}“`,
+  open: 'Öffnen',
+  openTitle: 'Öffnen (Enter am Haken). Mit Strg/⌘ bleibt das Cockpit offen',
+  openOf: (t: string) => `„${t}“ öffnen`,
+  openIn: 'Öffnen in …',
+  outside: 'Außerhalb von E-Sources öffnen',
+  full: 'Hier sind alle Tabs belegt',
+  editTitle: 'Bearbeiten (F2 am Haken)',
+  editOf: (t: string) => `„${t}“ bearbeiten`,
+  editMore: 'Bearbeiten …',
+  category: 'Kategorie …',
+  move: 'In andere Kategorie …',
+  moveOf: (t: string) => `Kategorie: „${t}“ verschieben`,
+  moveHead: (n: number) => (n === 1 ? 'Verschieben nach' : `${n} Sources verschieben nach`),
+  newCategory: 'Neue Kategorie …',
+  add: 'Anlegen',
+  added: (name: string) => `Kategorie „${name}“ angelegt.`,
+  exists: (name: string) => `Die Kategorie „${name}“ gibt es schon.`,
+  empty: 'Noch leer',
+  toSet: 'Zu Collection …',
+  copy: (n: number) => (n === 1 ? 'Adresse kopieren' : 'Adressen kopieren'),
+  copied: (n: number) => (n === 1 ? 'Adresse kopiert.' : `${n} Adressen kopiert.`),
+  copyFailed: 'Kopieren ging nicht.',
+  more: (t: string) => `Weitere Optionen für „${t}“`,
+  back: 'Zurück',
+  opened: (n: number, name: string, left: number) => `${n === 1 ? '1 Seite' : `${n} Seiten`} in „${name}“ geöffnet${left ? `, ${left} nicht: alle Tabs belegt oder nur außerhalb möglich` : ''}.`,
+};
+
+/** A525 (F-111): Rechnen im Suchfeld. */
+export const CALC_TEXT = {
+  say: (sum: string, result: string) => `${sum} = ${result}. Enter kopiert das Ergebnis.`,
+  hint: '↵ kopieren',
+  ok: 'Kopiert.',
+  fail: 'Kopieren ging nicht.',
 };
 
 /** V181 (F-141/F-118, Doc „Projekte in der Suche“): Projekt-Treffer in der Suche. */
@@ -8764,6 +8827,10 @@ export const APP_TEXT = {
 
 /** V240 (NF-04 4b): feste Texte aus einzelnen Komponenten und Modulen (Wortlaut unverändert). */
 export const FIXED_TEXT = {
+  /** A525 (NF-04) */
+  loadFailed: (why: string) => `Der gespeicherte Stand ließ sich nicht laden (${why}). Zum Schutz wird nichts gespeichert und nichts abgeglichen – dein Stand bleibt unverändert. Bitte die Seite neu laden.`,
+  closedIntro: ['Die letzten 10 geschlossenen Portale und Tabs dieses Desks, neueste oben. Das Neueste holt auch', 'zurück.'],
+  searchMax: (n: number) => `Nur die ersten ${n} Treffer – Suche genauer eingeben.`,
   /** V242 (NF-04): Rundgang – letzte feste Texte in Komponenten. */
   closedNone: 'Auf diesem Desk wurde noch nichts geschlossen.',
   noOtherDesk: 'Es gibt keinen anderen Desk.',

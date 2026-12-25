@@ -55,7 +55,7 @@ describe('V329 Abgleich: kleinerer Stand gewinnt nie still', () => {
     const src = fs.readFileSync(root() + 'workspace/useGistSync.ts', 'utf8');
     expect(src).toMatch(/both && plan === 'push' && force !== 'local' && conflictShrinks\(/);
     const ui = fs.readFileSync(root() + 'components/Sync.tsx', 'utf8');
-    expect(ui).toMatch(/startsWith\('Nicht abgeglichen'\)/);
+    expect(ui).toMatch(/st\.ask === 'both'/);
   });
   it('localhost (Dev-Server) gleicht nie ab, in Tests schon', async () => {
     const fs = await fsMod();

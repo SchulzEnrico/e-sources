@@ -16,13 +16,15 @@ import type { Workspace } from './types';
 import type { Action } from './useWorkspace';
 import * as Wt from './watch';
 import { switchOf } from './ruleSet';
-import { WATCH_TEXT } from './terms';
+import { SYNC_ERROR_TEXT as E, WATCH_TEXT } from './terms';
 
 export interface GistState {
   status: 'off' | 'idle' | 'busy' | 'error';
   /** Letzter erfolgreicher Abgleich (ms). */
   at?: number;
   error?: string;
+  /** A525: Rückfrage zum Fehler – `take` nur von dort holen, `both` holen oder von hier senden (vorher am deutschen Wortlaut erkannt) */
+  ask?: 'take' | 'both';
   /** Beim Holen wurden Änderungen dieses Geräts ersetzt – „Rückgängig“ möglich. */
   undo?: boolean;
   /** Kurze Meldung zum letzten Schritt (geholt/gesendet), für Ansage und Anzeige. */
@@ -112,13 +114,10 @@ export const shrinks = (here: Workspace, there: Workspace): boolean => countNote
  * der im Abgleich, wird er nie still hochgeladen – auch wenn er neuer ist. So überschrieb ein Browser mit altem Stand
  * (403 Notizen; morgens nur von E-Sources selbst geändert) den echten Stand (566). Rückfrage statt Gewinner.
  */
-const CONFLICT_TEXT = (here: number, there: number) =>
-  `Nicht abgeglichen: Beide Seiten wurden geändert, hier stehen ${here} Notizen, im Abgleich ${there}. Damit nichts verloren geht, entscheide im Abgleich: „Trotzdem von dort holen“ (der Stand hier bleibt für „Rückgängig“) oder „Frühere Fassungen …“.`;
+const CONFLICT_TEXT = E.conflict;
 /** V332: Text, wenn beim Holen Notizen/Sheets verloren gingen, die es nur hier gibt. */
-export const ONLY_HERE_TEXT = (o: { notes: number; sheets: number; names: string[] }) =>
-  `Nicht abgeglichen: Beide Seiten wurden geändert, und nur hier stehen ${[o.sheets ? `${o.sheets} ${o.sheets === 1 ? 'Sheet' : 'Sheets'}` : '', o.notes ? `${o.notes} ${o.notes === 1 ? 'Notiz' : 'Notizen'}` : ''].filter(Boolean).join(' und ')} (${o.names.map((x) => `„${x}“`).join(', ')}). Holen würde sie ersetzen. Entscheide im Abgleich: „Von hier senden“ (dein Stand gilt, Änderungen dort gehen verloren) oder „Trotzdem von dort holen“ (der Stand hier bleibt für „Rückgängig“).`;
-const SHRINK_TEXT = (here: number, there: number) =>
-  `Nicht übernommen: Im Abgleich stehen nur ${there} Notizen, hier ${here}. Nur wenn das so gewollt ist: im Abgleich „Trotzdem von dort holen“.`;
+export const ONLY_HERE_TEXT = E.onlyHere;
+const SHRINK_TEXT = E.shrink;
 
 /**
  * V304 (Rettung nach dem Datenverlust vom 06.12.): eine frühere Fassung aus dem Verlauf des Gists zurückholen. Der
@@ -129,7 +128,7 @@ let restoreDispatch: Dispatch<Action> | null = null;
 let restoreWs: Workspace | null = null;
 export async function restoreVersion(version: string): Promise<{ notes: number }> {
   const c = loadGist();
-  if (!c || !restoreDispatch || !restoreWs) throw new GistError('Abgleich ist nicht eingerichtet.');
+  if (!c || !restoreDispatch || !restoreWs) throw new GistError(E.notSetUp);
   const file = await fetchVersion(c, version);
   try {
     localStorage.setItem(BACKUP, localStorage.getItem(WORKSPACE_KEY) ?? '');
@@ -160,10 +159,10 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
       const c = loadGist();
       if (!c) return set({ status: 'off' });
       // V304 (loadGuard.ts): nach einem Ladefehler kein Abgleich in diesem Fenster
-      if (loadFailed()) return set({ status: 'error', at: state.at, error: 'Abgleich angehalten: Der gespeicherte Stand ließ sich nicht laden. Bitte Seite neu laden.' });
+      if (loadFailed()) return set({ status: 'error', at: state.at, error: E.stopped });
       if (busy.current) return;
       busy.current = true;
-      set({ ...state, status: 'busy', error: undefined });
+      set({ ...state, status: 'busy', error: undefined, ask: undefined });
       try {
         const remote = await fetchRemote(c);
         const changedAt = loadSyncMeta().changedAt;
@@ -205,16 +204,16 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         if (both) plan = first ? 'pull' : newerWins(changedAt, remote!.savedAt);
         // V329: bei Änderungen auf beiden Seiten nie den kleineren Stand still hochladen
         if (both && plan === 'push' && force !== 'local' && conflictShrinks(wsRef.current, remote!.workspace)) {
-          return set({ status: 'error', at: state.at, error: CONFLICT_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });
+          return set({ status: 'error', at: state.at, ask: 'both', error: CONFLICT_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });
         }
         // V332: bei Änderungen auf beiden Seiten nie still ersetzen, was es nur hier gibt (Notizen, Sheets)
         if (both && plan === 'pull' && force !== 'remote') {
           const o = onlyHere(wsRef.current, remote!.workspace);
-          if (o.notes || o.sheets) return set({ status: 'error', at: state.at, error: ONLY_HERE_TEXT(o) });
+          if (o.notes || o.sheets) return set({ status: 'error', at: state.at, ask: 'both', error: ONLY_HERE_TEXT(o) });
         }
         // V304 (Datenverlust 06.12.): ein Stand mit viel weniger Notizen wird nicht still übernommen
         if (plan === 'pull' && force !== 'remote' && shrinks(wsRef.current, remote!.workspace)) {
-          return set({ status: 'error', at: state.at, error: SHRINK_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });
+          return set({ status: 'error', at: state.at, ask: 'take', error: SHRINK_TEXT(countNotes(wsRef.current), countNotes(remote!.workspace)) });
         }
         if (plan === 'pull') {
           // Änderungen dieses Geräts werden ersetzt: vorher für „Rückgängig“ sichern – V304: immer, nicht nur bei Konflikt
@@ -235,7 +234,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         }
         // V304: ebenso nie still einen viel kleineren Stand hochladen (er würde die anderen Geräte leeren)
         if (plan === 'push' && force !== 'local' && remote && shrinks(remote.workspace, wsRef.current)) {
-          return set({ status: 'error', at: state.at, error: `Nicht hochgeladen: Hier stehen nur ${countNotes(wsRef.current)} Notizen, im Abgleich ${countNotes(remote.workspace)}. Bitte Seite neu laden oder im Abgleich eine Fassung laden.` });
+          return set({ status: 'error', at: state.at, error: E.fewer(countNotes(wsRef.current), countNotes(remote.workspace)) });
         }
         if (plan === 'push') {
           const t0 = Date.now(); // Änderungen während des Sendens zählen danach als neu
@@ -254,7 +253,7 @@ export function useGistSync(ws: Workspace, dispatch: Dispatch<Action>) {
         }
         set({ status: 'idle', at: Date.now(), last: 'same' });
       } catch (e) {
-        set({ status: 'error', at: state.at, error: e instanceof GistError ? e.message : 'Abgleich fehlgeschlagen.' });
+        set({ status: 'error', at: state.at, error: e instanceof GistError ? e.message : E.failed });
       } finally {
         busy.current = false;
       }

@@ -6,7 +6,7 @@
 import { uiLocale } from '../workspace/lang';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
-import { GIST_VERSIONS_TEXT as GV, SYNC_TEXT as S } from '../workspace/terms';
+import { GIST_VERSIONS_TEXT as GV, SYNC_ERROR_TEXT as E, SYNC_TEXT as S } from '../workspace/terms';
 import { GistError, SIGNUP_URL, tokenName, tokenUrl, cleanToken, clearGist, connectGist, fetchVersion, gistAvailable, LOCAL_DEV, listVersions, loadGist, saveGist, type GistVersion } from '../workspace/gist';
 import type { Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
@@ -113,15 +113,15 @@ export function SyncDialog({ ws, dispatch, onClose, onSend, say, onTour, childre
                 <Icon name="sync" size={14} /> {S.syncNow}
               </button>
               {/* V304: Schutz vor einem viel kleineren Stand – nur bewusst übernehmen */}
-              {st.status === 'error' && (st.error?.startsWith('Nicht übernommen') || st.error?.startsWith('Nicht abgeglichen')) && (
+              {st.status === 'error' && st.ask && (
                 <button type="button" onClick={() => void syncNow('remote')}>
-                  Trotzdem von dort holen
+                  {E.take}
                 </button>
               )}
               {/* V332: nur hier vorhandene Notizen/Sheets – bewusst den Stand dieses Geräts senden */}
-              {st.status === 'error' && st.error?.startsWith('Nicht abgeglichen') && (
+              {st.status === 'error' && st.ask === 'both' && (
                 <button type="button" onClick={() => void syncNow('local')}>
-                  Von hier senden
+                  {E.send}
                 </button>
               )}
               {cfg.gistId && (

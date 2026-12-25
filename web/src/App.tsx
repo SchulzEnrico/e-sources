@@ -161,7 +161,8 @@ import { clearDeskTints, deskTintCount, shownTint, slotTint } from './workspace/
 import { categoryOf, categoryPortals, categoryTint, suggestCategory } from './workspace/category';
 import { ruleOn, tintRuleId } from './workspace/rules';
 import { domainOf } from './workspace/sortHelp';
-import { FIXED_TEXT } from './workspace/terms';
+import { FIXED_TEXT, SOURCE_ACT_TEXT } from './workspace/terms';
+import { libOps } from './workspace/libOps';
 
 import { Colors } from './components/Colors';
 import { Closed as ClosedDialog } from './components/Closed';
@@ -4052,6 +4053,43 @@ function DeskApp(props: DeskProps) {
     if (!id) return notify(APP_TEXT.slotFirstQuelle);
     openHitIn(id, url, ws.panels.find((x) => x.id === id)?.name ?? '');
   };
+  // A525 (F-291): Öffnen aus der Library, einzeln oder mehrere auf einmal
+  libOps.current = {
+    targets: () => ws.panels.filter((x) => (x.win ?? '') === win).map((x) => ({ id: x.id, name: x.name, full: x.tabs.length >= TAB_MAX })),
+    outside: (b) => (openOutside(b.url, launcher.how), sayLive(LAUNCHER_TEXT.opensSay(b.title, HOW_IN[launcher.how]))),
+    open: (items, to, stay) => {
+      const leave = () => {
+        if (stay) return;
+        setOverview(false);
+        toSources();
+      };
+      if (items.length === 1 && !to) {
+        if (!opensOutside(ws, items[0].url)) leave();
+        return openSourceUrl(items[0].url, items[0].title);
+      }
+      const id = to ?? currentPanel();
+      if (!id) return notify(APP_TEXT.slotFirstSource);
+      let next = ws;
+      let n = 0;
+      for (const b of items) {
+        if (!to && opensOutside(ws, b.url)) continue;
+        const r = openBookmark(next, id, b.url);
+        if (r.result === 'full') continue;
+        next = r.ws;
+        n++;
+        dispatch({ type: 'openBookmark', panel: id, url: b.url });
+        rememberUrl(b.url);
+      }
+      const name = ws.panels.find((x) => x.id === id)?.name ?? '';
+      if (n) {
+        dispatch({ type: 'stackFront', setup, id });
+        setActive(id);
+        if (mode.kind === 'max' && mode.id !== id) setMode({ kind: 'max', id });
+        leave();
+      }
+      notify(SOURCE_ACT_TEXT.opened(n, name, items.length - n));
+    },
+  };
   const openSourceRef = useRef(openSourceUrl);
   openSourceRef.current = openSourceUrl;
   useEffect(() => {
@@ -4249,7 +4287,7 @@ function DeskApp(props: DeskProps) {
   // V304 (loadGuard.ts): Ladefehler sichtbar melden – gespeichert und abgeglichen wird in diesem Fenster nichts
   useEffect(() => {
     const f = loadFailed();
-    if (f) notify(`Der gespeicherte Stand ließ sich nicht laden (${f.error}). Zum Schutz wird nichts gespeichert und nichts abgeglichen – dein Stand bleibt unverändert. Bitte die Seite neu laden.`, 60000);
+    if (f) notify(FIXED_TEXT.loadFailed(f.error), 60000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {

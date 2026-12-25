@@ -1077,7 +1077,7 @@ export function Overview(p: OverviewProps) {
           // Fokus wandert woanders hin (z. B. Tab ans Ende) → einklappen; nicht beim Knopf selbst (der schaltet um).
           const to = e.relatedTarget as Node | null;
           // V51: Knopf im Hinweis unten (z. B. „Rückgängig“) schließt das Cockpit nicht; V117: Menü am Rad (⋮, liegt im Portal) auch nicht; V197: Timer-Fenster (Alt/⌥+O, Alt/⌥+R) auch nicht
-          if (!p.keepOpen && to && !box.current?.contains(to) && to !== p.toggleRef.current && !(to as Element).closest?.('.toast, .menu__list, .tb-ft__pop')) p.onDismiss();
+          if (!p.keepOpen && to && !box.current?.contains(to) && to !== p.toggleRef.current && !(to as Element).closest?.('.toast, .menu__list, .tb-ft__pop, .srcedit')) p.onDismiss();
         }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {

@@ -2,6 +2,7 @@
  * Lesezeichen und Kategorien (F-14, F-20, F-30 bis F-33). Alle Lesezeichen liegen in der
  * Gesamtsammlung; die Sammlung eines Panels sind die, die ihm zugeordnet sind (F-32).
  */
+import { memoText } from './memo';
 import { profileOf } from './profile';
 import { ORIGIN_TEXT } from './terms';
 import type { Bookmark, BookmarkOrigin, Category, Named, OriginVia, PanelMeta, Tab, Workspace } from './types';
@@ -27,14 +28,14 @@ export function parseTags(input: string | string[]): string[] {
 }
 
 /** Schlüssel einer Adresse: ohne Schreibweise des Hosts und ohne abschließenden Schrägstrich (F-170: auch zum Gruppieren). */
-export function sameUrlKey(u: string): string {
+export const sameUrlKey = memoText((u) => {
   try {
     const x = new URL(normalizeUrl(u));
     return `${x.protocol}//${x.host.toLowerCase()}${x.pathname.replace(/\/+$/, '')}${x.search}${x.hash}`;
   } catch {
     return u.trim().replace(/\/+$/, '');
   }
-}
+});
 
 /** Gleiche Seite? Ohne Schreibweise des Hosts und ohne abschließenden Schrägstrich. */
 export function sameUrl(a: string | undefined, b: string | undefined): boolean {
@@ -171,7 +172,8 @@ export function toggleBookmarkPanel(ws: Workspace, id: string, panelId: string):
 /** Erstes Lesezeichen für diese Adresse, bevorzugt eines aus der Sammlung des Panels. */
 export function bookmarkOf(ws: Workspace, url: string | undefined, panelId?: string): Bookmark | undefined {
   if (!url) return undefined;
-  const hits = ws.bookmarks.filter((b) => sameUrl(b.url, url));
+  const key = sameUrlKey(url);
+  const hits = ws.bookmarks.filter((b) => !!b.url && sameUrlKey(b.url) === key);
   return hits.find((b) => panelId && b.panels.includes(panelId)) ?? hits[0];
 }
 

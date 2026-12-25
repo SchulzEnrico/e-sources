@@ -39,9 +39,11 @@ import { Dot } from './Cases';
 import { type NoteHit, VIEW_BASE, searchNotes, stateOf, tabShowing } from '../workspace/notes';
 import * as No from '../workspace/notes';
 import { padShowing } from '../workspace/pads';
-import { DECISION_TEXT, NOTE_TEXT, PAD_TEXT, SEARCH_TEXT } from '../workspace/terms';
+import { CALC_TEXT, DECISION_TEXT, NOTE_TEXT, PAD_TEXT, SEARCH_TEXT } from '../workspace/terms';
 import { type SearchChip, type SearchKind, SEARCH_CHIPS, byChip, chipCounts, chipStep, rankHits } from '../workspace/searchRank';
 import { isTaskSheet } from '../workspace/taskDesk';
+import { type Calc, calcOf } from '../workspace/calc';
+import { uiLang } from '../workspace/lang';
 
 interface Props {
   ws: Workspace;
@@ -80,7 +82,7 @@ function tabNames(ws: Workspace, h: PanelHit): string[] {
 }
 
 type CaseHit = ReturnType<typeof searchCases>[number];
-type Item = { kind: 'project'; hit: ProjectHit } | { kind: 'wide'; hit: string } | { kind: 'case'; hit: CaseHit } | { kind: 'web'; hit: string } | { kind: 'panel'; hit: PanelHit } | { kind: 'bookmark'; hit: SearchHit } | { kind: 'help'; hit: HelpEntry } | { kind: 'question'; hit: QuestionHit } | { kind: 'note'; hit: NoteHit } | { kind: 'decision'; hit: Decision } | { kind: 'doc'; hit: DocFile };
+type Item = { kind: 'calc'; hit: Calc } | { kind: 'project'; hit: ProjectHit } | { kind: 'wide'; hit: string } | { kind: 'case'; hit: CaseHit } | { kind: 'web'; hit: string } | { kind: 'panel'; hit: PanelHit } | { kind: 'bookmark'; hit: SearchHit } | { kind: 'help'; hit: HelpEntry } | { kind: 'question'; hit: QuestionHit } | { kind: 'note'; hit: NoteHit } | { kind: 'decision'; hit: Decision } | { kind: 'doc'; hit: DocFile };
 
 type Ranked = Item & { sk: SearchKind; title: string; extra: string[] };
 
@@ -184,17 +186,29 @@ export function Search(props: Props) {
   }, [caseHits, panelHits, projectHits, hits, noteHits, docHits, helpHits, qHits, qFirst, query, ws, marked]);
   const counts = useMemo(() => chipCounts(ranked.map((r) => ({ kind: r.sk }))), [ranked]);
   const shownHits = useMemo(() => byChip(ranked.map((r) => ({ ...r, kind: r.sk })), chip), [ranked, chip]);
+  // A525 (F-111): „12,5*4“ rechnet; ohne „=“ gehen eigene Inhalte vor (z. B. eine Notiz „1/2“), Hilfe und Fragen nicht
+  const calc = useMemo(() => calcOf(query, uiLang()), [query]);
+  const calcLead = !!calc && (calc.forced || shownHits.every((r) => r.item.kind === 'help' || r.item.kind === 'question'));
+  const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('');
+  useEffect(() => setCopied(''), [query]);
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(''), 2000);
+    return () => window.clearTimeout(t);
+  }, [copied]);
   const items: Item[] = useMemo(
     () => [
+      ...(calc && calcLead ? [{ kind: 'calc' as const, hit: calc }] : []),
       ...shownHits.map((r) => r.item),
+      ...(calc && !calcLead ? [{ kind: 'calc' as const, hit: calc }] : []),
       // V181 (S6): auf dem Inside – mit der Tastatur erreichbar – in allen Projekten suchen
       ...(scope && query.trim() && (chip === 'all' || chip === 'projects' || chip === 'notes') ? [{ kind: 'wide' as const, hit: scope }] : []),
       // F-189: zuletzt immer „Im Web suchen“
       ...(props.onWebSearch && query.trim() ? [{ kind: 'web' as const, hit: query.trim() }] : []),
     ],
-    [shownHits, query, props.onWebSearch, scope, chip],
+    [shownHits, query, props.onWebSearch, scope, chip, calc, calcLead],
   );
-  const kindAt = (i: number): SearchKind | 'web' => shownHits[i]?.sk ?? 'web';
+  const kindAt = (i: number): SearchKind | 'web' => shownHits[i - (calcLead ? 1 : 0)]?.sk ?? 'web';
   /** Treffer ohne „Im Web suchen“ (im gewählten Chip). */
   const found = shownHits.length;
   const show = open && query.trim() !== '';
@@ -258,6 +272,13 @@ export function Search(props: Props) {
 
   const choose = (it: Item | undefined, help = false, swap = false, alt = false) => {
     if (!it) return;
+    // A525 (F-111): Ergebnis in die Zwischenablage – Liste und Feld bleiben, die Meldung steht am Treffer
+    if (it.kind === 'calc') {
+      const fail = () => setCopied('fail');
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(it.hit.copy).then(() => setCopied('ok'), fail);
+      else fail();
+      return;
+    }
     // V181 (S6): Begrenzung aufheben – Liste bleibt offen, neu gesucht wird von selbst
     if (it.kind === 'wide') {
       toggleShowAll();
@@ -398,8 +419,12 @@ export function Search(props: Props) {
   const status = !query.trim()
     ? ''
     : `${marked ? `${PROJECT_SEARCH_TEXT.mark(marked.person.name)}. ` : ''}${chip === 'all' ? '' : `${SEARCH_TEXT.filter(SEARCH_TEXT.chips[chip])} `}${
+        calc ? `${CALC_TEXT.say(calc.sum, calc.shown)} ${copied ? CALC_TEXT[copied] : ''} ` : ''
+      }${
         found === 0
-          ? `${SEARCH_ROW_TEXT.none}${props.onWebSearch ? SEARCH_ROW_TEXT.noneWeb : ''}`
+          ? calc
+            ? ''
+            : `${SEARCH_ROW_TEXT.none}${props.onWebSearch ? SEARCH_ROW_TEXT.noneWeb : ''}`
           : `${SEARCH_TEXT.countLine(counts)}${SEARCH_ROW_TEXT.best(helpHits.length > 0)}`
       }`;
 
@@ -647,6 +672,20 @@ export function Search(props: Props) {
             {PROJECT_SEARCH_TEXT.wide((projectById(ws, it.hit)?.name ?? ''))}
           </span>,
         );
+      case 'calc':
+        return opt(
+          CALC_TEXT.say(it.hit.sum, it.hit.shown),
+          <>
+            <span className="search__title">
+              <Icon name="calc" className="icon search__icon" />
+              {it.hit.shown}
+              <span className="search__cat">{copied ? CALC_TEXT[copied] : CALC_TEXT.hint}</span>
+            </span>
+            <span className="search__where">
+              <span className="search__host search__sum">{it.hit.sum} =</span>
+            </span>
+          </>,
+        );
       case 'web':
         return opt(
           `${WEB_TEXT.searchFor(it.hit, props.engineName ?? 'Google')}. ${SEARCH_ROW_TEXT.webSay}`,
@@ -727,7 +766,7 @@ export function Search(props: Props) {
             {/* V117 (Inside, PD5): auf einem gebundenen Desk Notizen nur des gezeigten Projekts */}
             <ScopeNote ws={ws} className="search__scope" />
           </li>
-          {found === 0 && (
+          {found === 0 && !calc && (
             <li className="search__empty" role="presentation">
               {chip === 'all' || counts.all === 0 ? SEARCH_ROW_TEXT.none : SEARCH_TEXT.noneIn(SEARCH_TEXT.chips[chip], counts.all)}
             </li>
@@ -741,7 +780,7 @@ export function Search(props: Props) {
           ))}
           {hits.length >= SEARCH_MAX && (
             <li className="search__empty" role="presentation">
-              Nur die ersten {SEARCH_MAX} Treffer – Suche genauer eingeben.
+              {FIXED_TEXT.searchMax(SEARCH_MAX)}
             </li>
           )}
         </ul>

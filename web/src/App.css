@@ -1390,6 +1390,8 @@ button.is-off:hover,
   text-transform: uppercase;
   color: var(--muted);
 }
+/* A525 (F-111): Rechnung unter dem Ergebnis, links, lange mit „…“ */
+.search__host.search__sum { margin-left: 0; white-space: nowrap; }
 .search__empty {
   padding: 6px 10px;
   color: var(--muted);
@@ -5479,7 +5481,7 @@ img.site-icon { background: #eef0f3; box-shadow: 0 0 0 2px #eef0f3; }
 }
 
 /* F-202 Stufe 3: Modus „Sources“ im Cockpit */
-.srcc { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; min-height: 0; overflow-y: auto; }
+.srcc { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; min-height: 0; /* A525: kein eigenes overflow, sonst klebt die Auswahlleiste nicht am Cockpit */ }
 .srcc__intro { margin: 0; font-size: 13px; color: var(--muted); }
 /* F-35 (V199): Gesamtübersicht – Zusammenfassung, Inhaltsverzeichnis der Kategorien, „offen“ je Source */
 .srcc__sum { margin: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -15277,3 +15279,24 @@ form .mydet__f > :is(input, select) { width: 100%; min-width: 0; min-height: 36p
 .devpop__x { display: inline-flex; align-items: center; justify-content: center; }
 .devpop .slotask__find { min-height: 34px; margin-bottom: 2px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
 @media (hover: none), (pointer: coarse) { .devpop .slotask__find { min-height: 44px; } }
+
+/* A525 (F-291): Optionen an der gewählten Zeile der Library – eine Knopfleiste, nur die Enden rund */
+.srcact { flex: none; display: inline-flex; align-items: stretch; height: 24px; }
+.srcact > .menu { display: flex; }
+.srcact .srcact__btn { width: 27px; min-width: 0; height: 24px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 0; border: 1px solid var(--line); color: var(--strong); }
+.srcact > * + *, .srcact > * + .menu > .srcact__btn { margin-left: -1px; }
+.srcact > .srcact__btn:first-child { border-radius: 12px 0 0 12px; }
+.srcact > .menu:last-child > .srcact__btn { border-radius: 0 12px 12px 0; }
+.srcact .srcact__btn:hover, .srcact .srcact__btn:focus-visible, .srcact .srcact__btn[aria-expanded='true'] { background: rgba(var(--accent-rgb), 0.28); z-index: 1; position: relative; }
+.srcc__row.is-edited, .bm-item.is-edited { outline: 2px solid var(--accent); outline-offset: 1px; }
+.srcact__new { display: flex; gap: 6px; align-items: center; }
+.menu__list .srcact__new { padding: 4px 10px; }
+.srcact__new input { flex: 1 1 11em; min-width: 0; min-height: 28px; font-size: 13px; }
+.srcact__new button { flex: none; width: auto; font-size: 12px; }
+.srcc__newcat { border-style: dashed; }
+.srcc__said { font-size: 12px; color: var(--strong); }
+.srcc__none { margin: 0; padding: 3px 6px; font-size: 12px; color: var(--muted); }
+.srcedit { position: fixed; z-index: 1100; width: min(380px, calc(100vw - 16px)); font-size: 14px; }
+.srcedit .drawer { position: static; width: 100%; max-height: calc(100vh - 16px); box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--glass), 0.98); box-shadow: 0 16px 40px rgba(var(--lo), 0.7); overflow: hidden; }
+.srcedit .drawer__body { overflow: auto; min-height: 0; }
+@media (hover: none), (pointer: coarse) { .srcact { height: 44px; } .srcact .srcact__btn { width: 44px; height: 44px; } .srcact > .srcact__btn:first-child { border-radius: 22px 0 0 22px; } .srcact > .menu:last-child > .srcact__btn { border-radius: 0 22px 22px 0; } .srcc__row:has(.srcact) { flex-wrap: wrap; } .srcc__row .srcact { margin-left: auto; } }

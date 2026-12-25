@@ -86,6 +86,11 @@ export const ICONS = {
   view: { d: ['M1.5 3h13v10h-13z', 'M8 3v10', 'M1.5 8h6.5'] },
   maximize: { d: ['M2 6V2h4', 'M10 2h4v4', 'M14 10v4h-4', 'M6 14H2v-4'] },
   search: { d: [ring(6.5, 6.5, 4.5), 'M10 10l4 4'] },
+  // A525 (F-291): Optionen an der Zeile der Library
+  open: { d: ['M2.5 8h9', 'M8 4.2 11.8 8 8 11.8', 'M13.8 3v10'] },
+  edit: { d: ['M2.8 13.2l.7-3.1 7.6-7.6 2.4 2.4-7.6 7.6z', 'M9.6 4l2.4 2.4'] },
+  // A525 (F-111): Rechnen im Suchfeld – Taschenrechner
+  calc: { d: ['M3 1.5h10v13H3z', 'M5.5 4h5v2.5h-5z', 'M5.6 9.2h.01', 'M8 9.2h.01', 'M10.4 9.2h.01', 'M5.6 11.9h.01', 'M8 11.9h.01', 'M10.4 11.9h.01'] },
   tour: { d: ['M3 14.5V2', 'M3 2.5h9l-2.2 3 2.2 3H3'] },
   drop: { d: ['M8 1.8c2.3 3 4.3 5.3 4.3 7.8a4.3 4.3 0 0 1-8.6 0C3.7 7.1 5.7 4.8 8 1.8z'] },
   moon: { d: ['M13.2 9.6A5.7 5.7 0 0 1 6.4 2.8a5.7 5.7 0 1 0 6.8 6.8z'] },
@@ -289,7 +294,7 @@ export const HELP_ICON: Record<string, IconName> = {
   devMode: 'dev', devInspect: 'dev',
   desk: 'desk', slot: 'slot', stack: 'stack', portal: 'portal', emptyTab: 'tab', emptySheet: 'note', source: 'source', library: 'library', launcher: 'launcher', zenOpen: 'layouts',
   dashboard: 'dashboard', focus: 'focus', collected: 'collect', origin: 'origin',
-  cockpit: 'cockpit', view: 'view', maximize: 'maximize', search: 'search', projectSearch: 'project',
+  cockpit: 'cockpit', view: 'view', maximize: 'maximize', search: 'search', calc: 'calc', sourceActs: 'edit', projectSearch: 'project',
   tour: 'tour', tourCockpit: 'tour', tourDesign: 'tour', tourColors: 'tour', tourImport: 'tour', tourSend: 'tour', tourSources: 'tour', tourNotes: 'tour', tourStage: 'tour', tourWeb: 'tour', tourFeedback: 'tour', tourProjects: 'tour', tourForms: 'tour', projectForms: 'list', abbrevs: 'tag', fieldMedia: 'image', whereWas: 'recent', layoutTemplate: 'colors', tourDev: 'tour', tourSync: 'tour', toursAuto: 'toggle', explainMode: 'help', help: 'help', compact: 'dashboard', favicons: 'source', jackpot: 'jackpot',
   newSlot: 'newSlot', newMenu: 'newSlot', newDesk: 'newDesk', newPortal: 'portal', newTab: 'tab',
   switchDesk: 'switchDesk', collectDesks: 'collect', distributeDesks: 'spread',

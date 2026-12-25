@@ -10,6 +10,7 @@
  * der ersetzte Stand dieses Geräts bleibt für „Rückgängig“ erhalten, auf GitHub hat das Gist ohnehin
  * einen Verlauf aller Fassungen.
  */
+import { SYNC_ERROR_TEXT as E } from './terms';
 import { FILE_NAME, deviceLabel, readTransferFile, toTransferFile, type TransferFile } from './transfer';
 import { PROBE } from './probe';
 import { DEMO } from './demoMode';
@@ -30,8 +31,7 @@ export function guestTokenUrl(app: 'E-Sources' | 'ES-zen', now: Date): string {
   return tokenUrl(`${app} Gast ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}.${two(now.getMinutes())}`);
 }
 /** V65: Text, wenn im Gist ein Stand einer neueren App-Version liegt. */
-export const GIST_NEWER =
-  'Ein anderes Gerät nutzt schon eine neuere E-Sources-Version. Bitte diese Seite neu laden – bis dahin sendet dieses Gerät nichts, damit dort nichts verloren geht.';
+export const GIST_NEWER = E.newer;
 export const SIGNUP_URL = 'https://github.com/signup';
 const API = 'https://api.github.com';
 const KEY = 'esource.gist.v1';
@@ -161,23 +161,23 @@ async function gh(token: string, path: string, init: RequestInit = {}): Promise<
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
     });
   } catch {
-    throw new GistError('Keine Verbindung zu GitHub. Bist du online?');
+    throw new GistError(E.offline);
   }
-  if (res.status === 401) throw new GistError('GitHub kennt diesen Schlüssel nicht (falsch kopiert, abgelaufen oder gelöscht).');
-  if (res.status === 403 || res.status === 429) throw new GistError('GitHub lässt das gerade nicht zu (Recht „gist“ fehlt oder zu viele Anfragen). Später noch einmal versuchen.');
+  if (res.status === 401) throw new GistError(E.badKey);
+  if (res.status === 403 || res.status === 429) throw new GistError(E.forbidden);
   return res;
 }
 
 /** Prüft den Schlüssel und sucht ein schon vorhandenes Abgleich-Gist (z. B. vom anderen Gerät). */
 export async function connectGist(token: string): Promise<GistConfig> {
   const user = await gh(token, '/user');
-  if (!user.ok) throw new GistError(`GitHub antwortet mit Fehler ${user.status}.`);
+  if (!user.ok) throw new GistError(E.status(user.status));
   const scopes = user.headers.get('x-oauth-scopes');
   if (scopes !== null && !scopes.split(',').map((s) => s.trim()).includes('gist'))
-    throw new GistError('Dem Schlüssel fehlt das Recht „gist“. Bitte einen neuen Schlüssel über den Link anlegen – dort ist „gist“ schon angehakt.');
+    throw new GistError(E.noGistRight);
   const login = String(((await user.json()) as { login?: string }).login ?? '');
   const list = await gh(token, '/gists?per_page=100');
-  if (!list.ok) throw new GistError(`GitHub antwortet mit Fehler ${list.status}.`);
+  if (!list.ok) throw new GistError(E.status(list.status));
   const gists = (await list.json()) as { id: string; description: string | null; files: Record<string, unknown> }[];
   const found = gists.find((g) => g.description === GIST_DESC && g.files && FILE_NAME in g.files);
   return { token, login, gistId: found?.id ?? '', ...lastSync(found?.id ?? '') };
@@ -188,7 +188,7 @@ export async function fetchRemote(c: GistConfig): Promise<TransferFile | null> {
   if (!c.gistId) return null;
   const res = await gh(c.token, `/gists/${c.gistId}`);
   if (res.status === 404) return null; // Gist gelöscht: beim nächsten Senden neu anlegen
-  if (!res.ok) throw new GistError(`GitHub antwortet mit Fehler ${res.status}.`);
+  if (!res.ok) throw new GistError(E.status(res.status));
   const g = (await res.json()) as { files: Record<string, { content?: string; truncated?: boolean; raw_url?: string } | null> };
   const f = g.files?.[FILE_NAME];
   if (!f) return null;
@@ -197,27 +197,27 @@ export async function fetchRemote(c: GistConfig): Promise<TransferFile | null> {
     try {
       text = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
     } catch {
-      throw new GistError('Keine Verbindung zu GitHub. Bist du online?');
+      throw new GistError(E.offline);
     }
   }
   const r = readTransferFile(text);
   if (r.ok) return r.file;
   // V65: Ein anderes Gerät hat schon eine neuere App – dieses sendet nichts, sonst gingen dort neue Daten verloren
   if (r.newer) throw new GistError(GIST_NEWER);
-  throw new GistError(`Der Stand auf GitHub ist nicht lesbar: ${r.error}`);
+  throw new GistError(E.unreadable(r.error));
 }
 
 /** Sendet den Stand; legt das geheime Gist beim ersten Mal an. Liefert Gist-Id und savedAt. */
 export async function pushRemote(c: GistConfig, ws: Workspace, device: string): Promise<{ gistId: string; savedAt: string }> {
   // V304 (loadGuard.ts): nach einem Ladefehler nie hochladen – der Ersatzstand würde die anderen Geräte überschreiben
-  if (loadFailed()) throw new GistError('Nicht hochgeladen: Der gespeicherte Stand ließ sich nicht laden. Bitte Seite neu laden.');
+  if (loadFailed()) throw new GistError(E.notSent);
   const file = toTransferFile(ws, device);
   const body = JSON.stringify({ description: GIST_DESC, files: { [FILE_NAME]: { content: JSON.stringify(file) } } });
   let res = c.gistId ? await gh(c.token, `/gists/${c.gistId}`, { method: 'PATCH', body }) : null;
   if (!res || res.status === 404) {
     res = await gh(c.token, '/gists', { method: 'POST', body: JSON.stringify({ ...JSON.parse(body), public: false }) });
   }
-  if (!res.ok) throw new GistError(`GitHub antwortet mit Fehler ${res.status}.`);
+  if (!res.ok) throw new GistError(E.status(res.status));
   const id = String(((await res.json()) as { id?: string }).id ?? c.gistId);
   return { gistId: id, savedAt: file.savedAt };
 }
@@ -233,7 +233,7 @@ export interface GistVersion {
 export async function listVersions(c: GistConfig, max = 100): Promise<GistVersion[]> {
   if (!c.gistId) return [];
   const res = await gh(c.token, `/gists/${c.gistId}/commits?per_page=${Math.min(100, max)}`);
-  if (!res.ok) throw new GistError(`GitHub antwortet mit Fehler ${res.status}.`);
+  if (!res.ok) throw new GistError(E.status(res.status));
   const list = (await res.json()) as { version?: string; committed_at?: string }[];
   return list.filter((x) => x.version && x.committed_at).map((x) => ({ version: x.version!, at: x.committed_at! }));
 }
@@ -241,19 +241,19 @@ export async function listVersions(c: GistConfig, max = 100): Promise<GistVersio
 /** Eine bestimmte Fassung holen. */
 export async function fetchVersion(c: GistConfig, version: string): Promise<TransferFile> {
   const res = await gh(c.token, `/gists/${c.gistId}/${version}`);
-  if (!res.ok) throw new GistError(`GitHub antwortet mit Fehler ${res.status}.`);
+  if (!res.ok) throw new GistError(E.status(res.status));
   const g = (await res.json()) as { files: Record<string, { content?: string; truncated?: boolean; raw_url?: string } | null> };
   const f = g.files?.[FILE_NAME];
-  if (!f) throw new GistError('In dieser Fassung fehlt der Stand.');
+  if (!f) throw new GistError(E.versionEmpty);
   let text = f.content ?? '';
   if (f.truncated && f.raw_url) {
     try {
       text = await (await fetch(f.raw_url, { cache: 'no-store' })).text();
     } catch {
-      throw new GistError('Keine Verbindung zu GitHub. Bist du online?');
+      throw new GistError(E.offline);
     }
   }
   const r = readTransferFile(text);
   if (r.ok) return r.file;
-  throw new GistError(`Diese Fassung ist nicht lesbar: ${r.error}`);
+  throw new GistError(E.versionUnreadable(r.error));
 }

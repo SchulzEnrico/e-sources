@@ -1,7 +1,7 @@
 import { inScope } from '../workspace/deskProject';
 import { ScopeNote } from './DeskProject';
 import { SourceNotes } from './SourceChips';
-import { useMemo, useRef, useState } from 'react';
+import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { openMap, sourcesSummary, whereOpen } from '../workspace/sourceMap';
 import { LibraryWheel, NoteLibrary, allNotes, useLibMode } from './LibraryNotes';
 import { Icon } from './Icon';
@@ -9,10 +9,12 @@ import { SiteIcon, useDisplay } from './SiteIcon';
 import { CatPick, KeepToggle, PickBar, togglePicked, useFromNote, useOrigin } from './Bookmarks';
 import { categoryIcon } from '../workspace/icons';
 import { groups } from '../workspace/bookmarks';
-import { hostOf } from '../workspace/workspace';
-import { CATEGORY_TEXT, DESK_LAYOUT_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_MAP_TEXT } from '../workspace/terms';
-import type { Action } from '../workspace/useWorkspace';
-import type { Workspace } from '../workspace/types';
+import { type Action, reducer } from '../workspace/useWorkspace';
+import { NO_CATEGORY, categoryByName } from '../workspace/bookmarks';
+import { newId } from '../workspace/workspace';
+import { EditBeside, SourceActions, bulkWithUndo, rowKeys } from './SourceActions';
+import { BULK_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_ACT_TEXT, SOURCE_MAP_TEXT } from '../workspace/terms';
+import type { Bookmark, Workspace } from '../workspace/types';
 import { useNoticeTimer } from './useNoticeTimer';
 import { FoldButton, isLong, useFold } from './Fold';
 
@@ -55,8 +57,32 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
     .map((g) => (onlyOpen ? { ...g, items: g.items.filter((b) => whereOpen(map, b.url).length > 0) } : g))
     .map((g) => (from.ids ? { ...g, items: g.items.filter((b) => from.ids!.has(b.id)) } : g));
   const origin = useOrigin(p.ws, found.flatMap((g) => g.items)); // A521 (F-185): wie in der Portal-Library
-  const list = found.map((g) => (origin.on ? { ...g, items: g.items.filter(origin.keep) } : g)).filter((g) => g.items.length > 0);
+  const filtered = !!query.trim() || onlyOpen || !!from.ids || origin.on;
+  // A525: ungefiltert stehen auch leere Kategorien da, sonst sähe man eine neu angelegte nicht
+  const list = found.map((g) => (origin.on ? { ...g, items: g.items.filter(origin.keep) } : g)).filter((g) => g.items.length > 0 || (!filtered && g.category && g.category.id !== NO_CATEGORY));
   const fold = useFold(!!query.trim() || onlyOpen || !!from.ids || origin.on);
+  const [edit, setEdit] = useState<Bookmark | null>(null); // F-291
+  const [newCat, setNewCat] = useState<string | null>(null);
+  const addBtn = useRef<HTMLButtonElement>(null);
+  const [catSaid, setCatSaid] = useState('');
+  const sayCat = (t: string) => (noteT.stop(), setCatSaid(t), noteT.arm(() => setCatSaid('')));
+  const closeNew = () => (setNewCat(null), window.setTimeout(() => addBtn.current?.focus(), 0));
+  /** Neue Kategorie anlegen; sind Sources gewählt, kommen sie gleich hinein */
+  const addCat = (e: FormEvent) => {
+    e.preventDefault();
+    const name = (newCat ?? '').trim();
+    if (!name) return;
+    const there = categoryByName(p.ws, name);
+    const ids = p.ws.bookmarks.filter((b) => picked.has(b.id)).map((b) => b.id);
+    if (there && !ids.length) return sayCat(SOURCE_ACT_TEXT.exists(there.name));
+    const id = there?.id ?? newId();
+    if (!there) p.dispatch({ type: 'addCategory', id, name });
+    if (ids.length) {
+      const base = there ? p.ws : reducer(p.ws, { type: 'addCategory', id, name });
+      if (bulkWithUndo(p.ws, p.dispatch, ids, { kind: 'category', category: id }, BULK_TEXT.what.category(there?.name ?? name), base)) setPicked(new Set());
+    } else sayCat(SOURCE_ACT_TEXT.added(name));
+    closeNew();
+  };
   /** Aufgeklappt über die ganze Breite und ans Ende, damit alle anderen Kategorien darüber sichtbar bleiben */
   const wide = (g: (typeof list)[number]) => Number(isLong(g.items.length) && fold.isOpen(g.category?.id ?? 'none'));
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
@@ -109,6 +135,18 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
               </button>
             );
           })}
+        {/* A525 (F-291, Enrico 25.12. 18:14): neue Kategorie ohne Umweg */}
+        {newCat === null ? (
+          <button ref={addBtn} type="button" className="srcc__jump srcc__newcat" onClick={() => setNewCat('')}>
+            <Icon name="plus" size={12} className="icon icon--inline" /> {SOURCE_ACT_TEXT.newCategory}
+          </button>
+        ) : (
+          <form className="srcact__new" onSubmit={addCat} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNew(); } }}>
+            <input autoFocus value={newCat} maxLength={60} aria-label={BULK_TEXT.newCategoryName} placeholder={BULK_TEXT.newCategoryPlaceholder} onChange={(e) => setNewCat(e.target.value)} />
+            <button type="submit" disabled={!newCat.trim()}>{picked.size ? BULK_TEXT.createCategory : SOURCE_ACT_TEXT.add}</button>
+          </form>
+        )}
+        <span className="srcc__said" role="status">{catSaid}</span>
       </nav>
       {list.length === 0 && <p className="overview__empty">{DESK_LAYOUT_TEXT.sourcesNone}</p>}
       <div className="srcc__groups" ref={groupsRef}>
@@ -120,17 +158,18 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
                 {g.category && <Icon name={categoryIcon(g.category)} size={13} className="icon icon--inline" />} {name} <span className="bm-cat__count">{g.items.length}</span>
               </h4>
               <CatPick name={name} ids={g.items.map((b) => b.id)} picked={picked} setPicked={setPicked} />
+              {g.items.length === 0 && <p className="srcc__none">{SOURCE_ACT_TEXT.empty}</p>}
               <ul className="srcc__list">
                 {fold.cut(key, g.items).map((b) => (
-                  <li key={b.id} className="srcc__row" title={b.url}>
+                  <li key={b.id} data-src={b.id} className="srcc__row" title={b.url} onKeyDown={(e) => rowKeys(e, { ws: p.ws, b, picked, onEdit: setEdit })}>
                     <input type="checkbox" className="bm-pick" checked={picked.has(b.id)} onChange={() => setPicked(togglePicked(picked, b.id))} aria-label={PAUSE_TEXT.selectItem(b.title)} />
                     <KeepToggle ws={p.ws} id={b.id} title={b.title} keep={!!b.keep} dispatch={p.dispatch} />
                     {/* Klick auf Name/Adresse setzt den Haken – wie früher die ganze Zeile */}
                     <span className="srcc__label" onClick={() => setPicked(togglePicked(picked, b.id))} aria-hidden="true">
                       <SiteIcon url={b.url} on={display.favicons} />
                       <span className="srcc__title">{b.title}</span>
-                      <span className="srcc__host">{hostOf(b.url)}</span>
                     </span>
+                    {picked.has(b.id) && <SourceActions ws={p.ws} b={b} picked={picked} setPicked={setPicked} dispatch={p.dispatch} onEdit={setEdit} />}
                     {(() => {
                       const at = whereOpen(map, b.url);
                       if (!at.length) return null;
@@ -167,6 +206,21 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
           );
         })}
       </div>
+      {edit && (
+        <EditBeside
+          ws={p.ws}
+          b={edit}
+          dispatch={p.dispatch}
+          onOther={setEdit}
+          onDone={(text) => {
+            setEdit(null);
+            if (!text) return;
+            noteT.stop();
+            setNote({ id: edit.id, text });
+            noteT.arm(() => setNote(null));
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -9,6 +9,9 @@ import { trForm } from './formWords.en';
 import { GLOSS_KEY_EN, trHelp } from './helpWords.en';
 import { trTour } from './tourWords.en';
 
+/** A518: wie `picsMissing` in terms.ts */
+const picsMissing = (n: number): string => (n ? ` ${n === 1 ? '1 image is' : `${n} images are`} missing in it.` : '');
+
 // `as const`-Gruppen tragen den deutschen Wortlaut als Typ – hier zählt nur „Text“ bzw. dieselben Parameter.
 type Widen<R> = R extends string ? string : R;
 type DeepPartial<T> = T extends string
@@ -766,11 +769,11 @@ export const EN: EnglishTerms = {
 
   SLOT_FILE_TEXT: {
     save: 'Save slot as file',
-    saveTitle: 'Saves this slot with all portals in the stack, their tabs, names and colours as a file – to pass on, as a template or for another desk or device. Notes in the tabs come along, without people, comments, times, projects and attachments. The library is not included.',
+    saveTitle: 'Saves this slot with all portals in the stack, their tabs, names and colours as a file – to pass on, as a template or for another desk or device. Notes in the tabs come along with their images, without people, comments, times, projects and attachments. The library is not included.',
     saveShort: 'Save',
     loadShort: 'Load slot …',
     group: 'Slot as file',
-    saved: (name: string, file: string) => `${name ? `Slot “${name}”` : 'Slot'} saved as ${file}.`,
+    saved: (name: string, file: string, missing = 0) => `${name ? `Slot “${name}”` : 'Slot'} saved as ${file}.${picsMissing(missing)}`,
     loaded: (name: string) => `${name ? `Slot “${name}”` : 'Slot'} loaded.`,
     undo: 'Undo',
     undone: 'The loaded slot is gone again.',
@@ -800,8 +803,8 @@ export const EN: EnglishTerms = {
     group: 'Pad as file',
     save: 'Save',
     saveOf: (t: string) => `Save pad “${t}” as file`,
-    saveTitle: (t: string) => `Saves “${t}” with all its sheets and their notes as a file, to pass on or for another device. Without people, comments, times, projects, sources and attachments.`,
-    saved: (t: string, file: string, rest: number) => `Pad “${t}” saved as ${file}${rest ? ', without documents' : ''}.`,
+    saveTitle: (t: string) => `Saves “${t}” with all its sheets, their notes and images as a file, to pass on or for another device. Without people, comments, times, projects, sources and attachments.`,
+    saved: (t: string, file: string, rest: number, missing = 0) => `Pad “${t}” saved as ${file}${rest ? ', without documents' : ''}.${picsMissing(missing)}`,
     noSheets: 'There is no sheet in this pad, so there is nothing to save.',
     load: 'Load pad …',
     loadTitle: 'Loads a saved pad as a new pad on this desk. Whatever is already there stays as it is.',
@@ -2813,7 +2816,7 @@ export const EN: EnglishTerms = {
     undone: (name: string) => `Layout “${name}” is back.`,
     saveFile: 'Save as file',
     saveFileHint: 'Arrangement, portals with tabs, slot names and colours. People, comments and times are never included.',
-    fileSaved: (name: string, file: string) => `Layout “${name}” saved as ${file}.`,
+    fileSaved: (name: string, file: string, missing = 0) => `Layout “${name}” saved as ${file}.${picsMissing(missing)}`,
     noPortals: 'This layout has no portals, there is nothing to save.',
     load: 'Load layout …',
     loadHint: 'Add a desk layout from a file. This desk stays as it is until you switch.',

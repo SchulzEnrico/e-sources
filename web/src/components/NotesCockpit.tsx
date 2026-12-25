@@ -15,6 +15,7 @@ import { windowName } from '../workspace/windows';
 import { noticeLater } from '../workspace/flash';
 import { PAD_FILE_TEXT as PF, INBOX_TEXT, DIALOG_TEXT, NOTES_COCKPIT_TEXT as NC, NOTES_TREE_TEXT, PAD_TEXT, RADAR_TEXT } from '../workspace/terms';
 import * as In from '../workspace/inbox';
+import { readPart, withPics } from '../workspace/filePics';
 import { padFileName, padToFile } from '../workspace/padFile';
 import { download } from './docSave';
 import type { Action } from '../workspace/useWorkspace';
@@ -225,17 +226,18 @@ export function NotesCockpit(p: NotesCockpitProps) {
     toRow(`p:${pad.id}`);
   };
   // ---------------------------------------------------------------- A514 (N9): Pad als Datei, wie „Slot als Datei“
-  const savePad = (pad: Pad) => {
+  const savePad = async (pad: Pad) => {
     const f = padToFile(ws, pad.id);
+    const full = f && (await withPics(f));
     const title = padTitle(ws, pad);
     const rest = pad.sheets.length - (f?.sheets.length ?? 0);
-    const text = !f ? PF.noSheets : PF.saved(title, padFileName(title), rest);
-    if (f) download(new Blob([JSON.stringify(f, null, 2)], { type: 'application/json' }), padFileName(title));
+    const text = !f ? PF.noSheets : PF.saved(title, padFileName(title), rest, full!.missing);
+    if (full) download(new Blob([JSON.stringify(full.file, null, 2)], { type: 'application/json' }), padFileName(title));
     p.say(text);
     setUndo({ text });
   };
   const loadPad = async (f: File) => {
-    const r = p.onLoad!(await f.text());
+    const r = p.onLoad!(await readPart(f));
     if ('error' in r) return p.say(r.error), setUndo({ text: r.error });
     const text = PF.loaded(r.name);
     p.say(text);
@@ -248,7 +250,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
     <div className="radar__slotfile" role="group" aria-label={PF.group}>
       <span className="muted" aria-hidden="true">{PF.group}:</span>
       {pad && (
-        <button type="button" title={PF.saveTitle(padTitle(ws, pad))} aria-label={PF.saveOf(padTitle(ws, pad))} onClick={() => savePad(pad)}>
+        <button type="button" title={PF.saveTitle(padTitle(ws, pad))} aria-label={PF.saveOf(padTitle(ws, pad))} onClick={() => void savePad(pad)}>
           <Icon name="transfer" size={13} className="icon icon--inline" /> {PF.save}
         </button>
       )}

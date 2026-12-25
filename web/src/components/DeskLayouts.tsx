@@ -17,6 +17,7 @@ import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import * as DL from '../workspace/deskLayouts';
 import * as DF from '../workspace/deskLayoutFile';
+import { readPart, withPics } from '../workspace/filePics';
 import { wrongFile } from '../workspace/fileKind';
 import { noticeLater } from '../workspace/flash';
 import { focusSoon } from '../workspace/focusSoon';
@@ -234,18 +235,19 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
     setError('');
   };
   // A516 (F-51): als Datei speichern und laden, wie Notizen-Layouts und Board-Vorlagen
-  const saveFile = () => {
+  const saveFile = async () => {
     const f = DF.deskLayoutToFile(ws, win, shown.id);
     if (!f) return setError(LT.noPortals);
+    const full = await withPics(f);
     const file = DF.deskLayoutFileName(shown.name);
-    download(new Blob([JSON.stringify(f, null, 2)], { type: 'application/json' }), file);
-    const text = LT.fileSaved(shown.name, file);
+    download(new Blob([JSON.stringify(full.file, null, 2)], { type: 'application/json' }), file);
+    const text = LT.fileSaved(shown.name, file, full.missing);
     setError('');
     setFileNote({ text });
     say(text);
   };
   const loadFile = async (chosen: File) => {
-    const raw = await chosen.text();
+    const raw = await readPart(chosen);
     const read = DF.readDeskLayoutFile(raw);
     if (!read.ok) return setError((read.error === 'format' && wrongFile(raw)) || LT.fileError[read.error]);
     const r = DF.loadDeskLayout(ws, win, read.file);
@@ -555,7 +557,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
               <button type="button" id="lc-del" className="help__run" aria-disabled={d.list.length < 2} title={d.list.length < 2 ? LT.last : undefined} onClick={() => (d.list.length < 2 ? setError(LT.last) : setAsking(true))}>
                 <Icon name="remove" size={13} className="icon icon--inline" /> {LT.remove}
               </button>
-              <button type="button" id="lc-file" className="help__run" title={LT.saveFileHint} onClick={saveFile}>
+              <button type="button" id="lc-file" className="help__run" title={LT.saveFileHint} onClick={() => void saveFile()}>
                 <Icon name="download" size={13} className="icon icon--inline" /> {LT.saveFile}
               </button>
             </>

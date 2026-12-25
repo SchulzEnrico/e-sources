@@ -129,6 +129,7 @@ const picUrl = (ref: string) => {
   if (!p) {
     p = getPic(ref).then((x) => (x ? URL.createObjectURL(x.blob) : null));
     picUrls.set(ref, p);
+    void p.then((u) => !u && picUrls.delete(ref)); // A518: kommt es später mit einer Datei, zeigt es sich ohne Neuladen
   }
   return p;
 };

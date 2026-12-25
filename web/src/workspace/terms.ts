@@ -194,7 +194,7 @@ export const DESK_LAYOUT_TEXT = {
   // A516 (F-51): als Datei, wie Notizen-Layouts und Board-Vorlagen
   saveFile: 'Als Datei speichern',
   saveFileHint: 'Anordnung, Portale mit Tabs, Slot-Namen und Farben. Personen, Kommentare und Zeiten sind nie dabei.',
-  fileSaved: (name: string, file: string) => `Layout „${name}“ als ${file} gespeichert.`,
+  fileSaved: (name: string, file: string, missing = 0) => `Layout „${name}“ als ${file} gespeichert.${picsMissing(missing)}`,
   noPortals: 'Dieses Layout hat keine Portale, es gibt nichts zu speichern.',
   load: 'Layout laden …',
   loadHint: 'Ein Desk-Layout aus einer Datei hinzufügen. Dieser Desk bleibt, wie er ist, bis du wechselst.',
@@ -1722,26 +1722,31 @@ export const PICKER_TEXT = {
 export const SLOT_FILE_TEXT = {
   save: 'Slot als Datei speichern',
   saveTitle:
-    'Speichert diesen Slot mit allen Portalen im Stack, ihren Tabs, Namen und Farben als Datei – zum Weitergeben, als Vorlage oder für einen anderen Desk bzw. ein anderes Gerät. Notizen in den Tabs kommen mit, ohne Personen, Kommentare, Zeiten, Projekte und Anhänge. Die Library ist nicht dabei.',
+    'Speichert diesen Slot mit allen Portalen im Stack, ihren Tabs, Namen und Farben als Datei – zum Weitergeben, als Vorlage oder für einen anderen Desk bzw. ein anderes Gerät. Notizen in den Tabs kommen mit ihren Bildern mit, ohne Personen, Kommentare, Zeiten, Projekte und Anhänge. Die Library ist nicht dabei.',
   saveShort: 'Speichern',
   load: 'Slot aus Datei laden …',
   loadTitle: 'Lädt einen gespeicherten Slot als neuen Slot rechts auf diesem Desk. Was schon da ist, bleibt, wie es ist.',
   loadShort: 'Slot laden …',
   group: 'Slot als Datei',
-  saved: (name: string, file: string) => `${name ? `Slot „${name}“` : 'Slot'} als ${file} gespeichert.`,
+  saved: (name: string, file: string, missing = 0) => `${name ? `Slot „${name}“` : 'Slot'} als ${file} gespeichert.${picsMissing(missing)}`,
   loaded: (name: string) => `${name ? `Slot „${name}“` : 'Slot'} geladen.`,
   undo: 'Rückgängig',
   undone: 'Der geladene Slot ist wieder weg.',
   full: (n: number) => `Kein Slot mehr frei (${n} belegt). Schließe einen oder lade ihn auf einem anderen Desk.`,
 };
 
+/** A518: Zusatz an „gespeichert“ bei Slot, Pad und Desk-Layout – Bilder, die nicht mit in die Datei konnten. */
+function picsMissing(n: number): string {
+  return n ? ` ${n === 1 ? '1 Bild fehlt' : `${n} Bilder fehlen`} darin.` : '';
+}
+
 /** A514 (F-206, N9): Pad als Datei, wie „Slot als Datei“. */
 export const PAD_FILE_TEXT = {
   group: 'Pad als Datei',
   save: 'Speichern',
   saveOf: (t: string) => `Pad „${t}“ als Datei speichern`,
-  saveTitle: (t: string) => `Speichert „${t}“ mit allen Sheets und ihren Notizen als Datei, zum Weitergeben oder für ein anderes Gerät. Ohne Personen, Kommentare, Zeiten, Projekte, Sources und Anhänge.`,
-  saved: (t: string, file: string, rest: number) => `Pad „${t}“ als ${file} gespeichert${rest ? ', ohne Dokumente' : ''}.`,
+  saveTitle: (t: string) => `Speichert „${t}“ mit allen Sheets, ihren Notizen und Bildern als Datei, zum Weitergeben oder für ein anderes Gerät. Ohne Personen, Kommentare, Zeiten, Projekte, Sources und Anhänge.`,
+  saved: (t: string, file: string, rest: number, missing = 0) => `Pad „${t}“ als ${file} gespeichert${rest ? ', ohne Dokumente' : ''}.${picsMissing(missing)}`,
   noSheets: 'In diesem Pad liegt kein Sheet, es gibt nichts zu speichern.',
   load: 'Pad laden …',
   loadTitle: 'Lädt ein gespeichertes Pad als neues Pad auf diesen Desk. Was schon da ist, bleibt, wie es ist.',

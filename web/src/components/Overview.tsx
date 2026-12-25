@@ -24,6 +24,7 @@ import { LayoutCockpit, type LayoutOps } from './DeskLayouts';
 import { ModeWheel } from './ModeWheel';
 import { ArrangedWheel } from './ArrangedWheel';
 import { NotesCockpit, type NotesCockpitProps } from './NotesCockpit';
+import { readPart } from '../workspace/filePics';
 import type { SlotLoaded } from '../workspace/slotFile';
 import { focusSoon } from '../workspace/focusSoon';
 import { noticeLater } from '../workspace/flash';
@@ -116,7 +117,7 @@ export interface OverviewProps {
   onClose: (id: string) => void;
   onRename: (id: string, name: string) => void;
   /** F-158: Slot (Portale in Stack-Reihenfolge, vorderes) als Datei speichern (zurück kommt die Meldung) bzw. den Text einer Slot-Datei laden. */
-  onExportSlot?: (ids: string[], front: string) => string | null;
+  onExportSlot?: (ids: string[], front: string) => Promise<string | null>;
   onLoadSlot?: (text: string) => SlotLoaded;
   /** F-28: Ziele für ein Panel bzw. seine ganze Area (whole). */
   moveTargets: (id: string, whole: boolean) => MoveTarget[];
@@ -374,13 +375,13 @@ export function Overview(p: OverviewProps) {
     const t = noticeLater(() => setSlotNote(null));
     return () => window.clearTimeout(t);
   }, [slotNote]);
-  const saveSlot = (t: (typeof tiles)[number]) => {
+  const saveSlot = async (t: (typeof tiles)[number]) => {
     const front = (t.a.panels.find((x) => x.front) ?? t.a.panels[0]).meta.id;
-    const text = p.onExportSlot!(t.a.panels.map((x) => x.meta.id), front);
+    const text = await p.onExportSlot!(t.a.panels.map((x) => x.meta.id), front);
     if (text) setSaid(text), setSlotNote({ text });
   };
   const loadSlot = async (f: File) => {
-    const r = p.onLoadSlot!(await f.text());
+    const r = p.onLoadSlot!(await readPart(f));
     if ('error' in r) return setSaid(r.error), setSlotNote({ text: r.error });
     const back = selTile?.a.id;
     const text = SLOT_FILE_TEXT.loaded(r.name);
@@ -398,7 +399,7 @@ export function Overview(p: OverviewProps) {
         <div className="radar__slotfile" role="group" aria-label={SLOT_FILE_TEXT.group}>
           <span className="muted" aria-hidden="true">{SLOT_FILE_TEXT.group}:</span>
           {p.onExportSlot && !!t?.a.panels.length && (
-            <button type="button" title={SLOT_FILE_TEXT.saveTitle} aria-label={`${SLOT_FILE_TEXT.save}: ${t.a.title}`} onClick={() => saveSlot(t)}>
+            <button type="button" title={SLOT_FILE_TEXT.saveTitle} aria-label={`${SLOT_FILE_TEXT.save}: ${t.a.title}`} onClick={() => void saveSlot(t)}>
               <Icon name="transfer" size={13} className="icon icon--inline" /> {SLOT_FILE_TEXT.saveShort}
             </button>
           )}

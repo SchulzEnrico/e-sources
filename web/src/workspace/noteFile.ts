@@ -19,8 +19,8 @@ const COL_KEYS = ['id', 'name', 'ids', 'wip', 'state', 'color'] as const;
 /** Notiz auf die erlaubten Felder kürzen. */
 export function cleanNote(n: Raw): Raw {
   const out: Raw = { ...pick(n, NOTE_KEYS), trail: [] };
-  // Titelbild: nur die Farbe, das Bild liegt auf dem Gerät
-  if (isObj(n.cover) && n.cover.color) out.cover = pick(n.cover, ['color', 'size']);
+  // Titelbild: Farbe oder Schlüssel des Bildes, das Bild selbst legt `withPics` (filePics.ts) in die Datei (A518)
+  if (isObj(n.cover)) out.cover = pick(n.cover, [n.cover.color ? 'color' : 'img', 'size']);
   if (Array.isArray(n.after)) out.after = n.after.filter(isObj).map((l) => pick(l, ['id', 'rel', 'lag', 'wait']));
   if (isObj(n.effort) && n.effort.plan !== undefined) out.effort = { plan: n.effort.plan };
   return out;

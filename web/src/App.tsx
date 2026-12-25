@@ -138,6 +138,7 @@ import type { ScreenSetup } from './workspace/screen';
 import { ColorPicker } from './components/ColorPicker';
 import { type PadLoadAt, isPadFile, loadPad, readPadFile } from './workspace/padFile';
 import { wrongFile } from './workspace/fileKind';
+import { readPart, withPics } from './workspace/filePics';
 import { planLayoutLoad } from './workspace/loadLayoutFile';
 import { type SlotLoaded, importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf, dayOf as dayOfLocal } from './workspace/notes';
@@ -226,8 +227,8 @@ interface FlashAction {
   run: () => void;
 }
 
-/** A517: größere Dateien liest das Hineinziehen gar nicht erst. */
-const DROP_MAX = 30_000_000;
+/** A517: größere Dateien liest das Hineinziehen gar nicht erst. Platz für die Bilder einer Datei (A518, `FILE_PICS_MAX` als Base64). */
+const DROP_MAX = 110_000_000;
 /** Datei vom Rechner – ein Bild aus einer Webseite bringt zusätzlich seine Adresse mit und gilt als Link. */
 const fileDrop = (e: DragEvent) => {
   const types = [...(e.dataTransfer?.types ?? [])];
@@ -5258,7 +5259,7 @@ function DeskApp(props: DeskProps) {
         tint={shownTint(meta, slotOfMeta ? slotTint(ws, slotOfMeta) : undefined, categoryTint(ws, meta), Grp.groupFrameOf(ws, meta.win ?? '', meta.id)?.color)}
         tintVars={(t: string) => accentVars(t, shownTheme, inkBase)}
         onColors={() => setColorsFor(meta.id)}
-        onExportSlot={() => (slotOfMeta ? exportSlot(slotOfMeta.panels.map((x) => x.id), slotOfMeta.front.id) : exportSlot([meta.id], meta.id))}
+        onExportSlot={() => void (slotOfMeta ? exportSlot(slotOfMeta.panels.map((x) => x.id), slotOfMeta.front.id) : exportSlot([meta.id], meta.id))}
         onCategory={() => (setColorsCat(true), setColorsFor(meta.id))}
         category={(() => {
           const c = categoryOf(ws, meta);
@@ -5660,7 +5661,7 @@ function DeskApp(props: DeskProps) {
         const id = currentPanel();
         const slot = id ? view.slots.find((x) => x.panels.some((m) => m.id === id)) : view.slots[0];
         if (!slot) return notify(APP_TEXT.noSlot);
-        return exportSlot(slot.panels.map((m) => m.id), slot.front.id);
+        return void exportSlot(slot.panels.map((m) => m.id), slot.front.id);
       }
       case 'loadSlot':
         return slotImportRef.current?.click();
@@ -5929,15 +5930,16 @@ function DeskApp(props: DeskProps) {
     }
   };
   // F-158: einen Slot (Stack mit Portalen, Tabs, Name, Farben) als Datei speichern; zurück kommt die Meldung
-  const saveSlotFile = (ids: string[], front: string): string | null => {
+  const saveSlotFile = async (ids: string[], front: string): Promise<string | null> => {
     const data = slotToFile(ws, ids, front, device());
     if (!data) return null;
     const file = slotFileName(data.name ?? ws.panels.find((x) => x.id === front)?.name);
-    download(new File([JSON.stringify(data, null, 2)], file, { type: 'application/json' }));
-    return SLOT_FILE_TEXT.saved(data.name ?? '', file);
+    const { file: full, missing } = await withPics(data);
+    download(new File([JSON.stringify(full, null, 2)], file, { type: 'application/json' }));
+    return SLOT_FILE_TEXT.saved(data.name ?? '', file, missing);
   };
-  const exportSlot = (ids: string[], front: string) => {
-    const text = saveSlotFile(ids, front);
+  const exportSlot = async (ids: string[], front: string) => {
+    const text = await saveSlotFile(ids, front);
     if (!text) return;
     notify(text);
     sayLive(text);
@@ -6012,7 +6014,7 @@ function DeskApp(props: DeskProps) {
     if (files.length > 1) return tellAt(DROP_FILE_TEXT.one, at);
     const [f] = files;
     if (await looksLikeBackup(f).catch(() => false)) return tellAt(FILE_KIND_TEXT.desks, at);
-    const raw = f.size <= DROP_MAX ? await f.text().catch(() => '') : '';
+    const raw = f.size <= DROP_MAX ? await readPart(f).catch(() => '') : '';
     if (!loadPartAt(raw, at)) tellAt(readTransferFile(raw).ok ? FILE_KIND_TEXT.desks : (wrongFile(raw) ?? DROP_FILE_TEXT.other), at);
   };
   const dropRef = useRef(dropFiles);
@@ -6020,7 +6022,7 @@ function DeskApp(props: DeskProps) {
   const importSlotFile = async (input: HTMLInputElement) => {
     const chosen = input.files?.[0];
     input.value = '';
-    if (chosen) loadSlotAt(await chosen.text());
+    if (chosen) loadSlotAt(await readPart(chosen));
   };
   // A480 (F-80, Schritt 4): „Alles sichern“ und eine solche Datei laden
   const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -6071,7 +6073,7 @@ function DeskApp(props: DeskProps) {
     input.value = ''; // dieselbe Datei darf später noch einmal gewählt werden
     if (!chosen) return;
     if (await looksLikeBackup(chosen).catch(() => false)) return loadFull(chosen);
-    const raw = await chosen.text();
+    const raw = await readPart(chosen);
     if (loadPartAt(raw)) return;
     const result = readTransferFile(raw);
     if (!result.ok) {

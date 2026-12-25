@@ -1,4 +1,4 @@
-import { SourceNotes, noteName, openNote, setDragUrl } from './SourceChips';
+import { SourceNotes, noteName, openNote } from './SourceChips';
 import { FoldButton, useFold } from './Fold';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
@@ -16,7 +16,7 @@ import { WbLibraryGroup } from './WbFolder';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import type { Bookmark, Workspace } from '../workspace/types';
-import { CategoryMenu, SourceActions, bulkWithUndo, openRow, rowKeys } from './SourceActions';
+import { CategoryMenu, SourceActions, bulkWithUndo, openRow, rowKeys, dropSources, startSourceDrag } from './SourceActions';
 import { SOURCE_ACT_TEXT } from '../workspace/terms';
 import { type BulkChange, NO_CATEGORY, categoryByName, collectionSize, groups, originGroups, originKey, originOf, originText } from '../workspace/bookmarks';
 import { hostOf, newId } from '../workspace/workspace';
@@ -405,6 +405,12 @@ export function CollectionDrawer(props: {
     return pm?.tabs.find((t) => t.id === pm.activeTab)?.url;
   })();
 
+  /** A527: gehört das gezogene Lesezeichen zu mehreren gewählten, kommen alle mit in die Kategorie (wie im Cockpit) */
+  const many = (id: string) => picked.has(id) && picked.size > 1;
+  const dropMany = (id: string, category: string, at: HTMLElement | null) => {
+    const spot = at?.matches('.bm-pick') ? at : at?.querySelector<HTMLElement>('button');
+    if (many(id) && dropSources(ws, props.dispatch, [...picked], category, spot)) setPicked(new Set());
+  };
   const endDrag = () => {
     setDrag(null);
     setDragCat(null);
@@ -557,7 +563,8 @@ export function CollectionDrawer(props: {
               onDrop={(e) => {
                 if (!drag) return;
                 e.preventDefault();
-                props.dispatch({ type: 'moveBookmark', id: drag, to: 0, category: catId });
+                if (many(drag)) dropMany(drag, catId, e.currentTarget);
+                else props.dispatch({ type: 'moveBookmark', id: drag, to: 0, category: catId });
                 endDrag();
               }}
             >
@@ -639,10 +646,8 @@ export function CollectionDrawer(props: {
                     className={['bm-item', drag === b.id && 'bm-dragging', over === b.id && 'bm-over'].filter(Boolean).join(' ')}
                     draggable
                     onDragStart={(e) => {
+                      startSourceDrag(e, ws, b, picked);
                       setDrag(b.id);
-                      e.dataTransfer.effectAllowed = 'move';
-                      e.dataTransfer.setData('text/uri-list', b.url);
-                      setDragUrl(e.dataTransfer, b.url, b.title);
                     }}
                     onDragEnd={endDrag}
                     onDragOver={(e) => {
@@ -653,7 +658,8 @@ export function CollectionDrawer(props: {
                     onDragLeave={() => setOver((o) => (o === b.id ? null : o))}
                     onDrop={(e) => {
                       e.preventDefault();
-                      if (drag) props.dispatch({ type: 'dropBookmark', id: drag, target: b.id });
+                      if (drag && many(drag)) dropMany(drag, catId, e.currentTarget.querySelector<HTMLElement>('.bm-pick'));
+                      else if (drag) props.dispatch({ type: 'dropBookmark', id: drag, target: b.id });
                       endDrag();
                     }}
                   >

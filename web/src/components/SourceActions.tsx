@@ -3,9 +3,9 @@
  * Knopfleiste Öffnen · Kategorie · Bearbeiten · ⋮, im Cockpit und in der Library eines Portals gleich (NF-08).
  * Sind mehrere gewählt, gilt alles außer „Bearbeiten“ für alle gewählten.
  */
-import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type DragEvent, type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { type BulkChange, NO_CATEGORY, bulkSources, categoryByName } from '../workspace/bookmarks';
+import { type BulkChange, NO_CATEGORY, bulkSources, categoryBefore, categoryByName } from '../workspace/bookmarks';
 import { flash } from '../workspace/flash';
 import { categoryIcon } from '../workspace/icons';
 import { newId } from '../workspace/workspace';
@@ -15,6 +15,7 @@ import type { Bookmark, Workspace } from '../workspace/types';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import { BookmarkEditor, keepSourcesWithUndo } from './Bookmarks';
 import { Icon } from './Icon';
+import { setDragUrl } from './SourceChips';
 import { Item, Menu, MenuHead, MenuPages } from './PanelFrame';
 
 /** Gemeinsam ändern, mit „Rückgängig“. false = es war schon so. */
@@ -70,6 +71,48 @@ function keepPlace(id: string): void {
     if (document.activeElement && document.activeElement !== document.body) return;
     document.querySelector<HTMLElement>(next ? `[data-src="${next}"] .bm-pick` : '.bm-pickbar__all input')?.focus({ preventScroll: true });
   }, 60);
+}
+
+/**
+ * A527 (F-291, Enrico 25.12. 19:29): Lesezeichen in eine andere Kategorie ziehen. Gehört die gezogene Zeile zur Auswahl,
+ * kommen alle gewählten mit; am Zeiger steht dann ihre Anzahl. Gibt die gezogenen Kennungen zurück.
+ */
+export function startSourceDrag(e: DragEvent<HTMLElement>, ws: Workspace, b: Bookmark, picked: Set<string>): string[] {
+  const items = actOn(ws, b, picked);
+  const dt = e.dataTransfer;
+  dt.effectAllowed = 'move';
+  dt.setData('text/uri-list', items.map((x) => x.url).join('\r\n'));
+  setDragUrl(dt, b.url, b.title);
+  if (items.length > 1) {
+    const ghost = document.createElement('div');
+    ghost.className = 'srcc__ghost';
+    ghost.textContent = T.dragging(items.length);
+    document.body.appendChild(ghost);
+    dt.setDragImage(ghost, 12, 12);
+    window.setTimeout(() => ghost.remove(), 0);
+  } else dt.setDragImage(e.currentTarget, 12, 12);
+  return items.map((x) => x.id);
+}
+
+/** Gezogene ablegen, mit „Rückgängig“. `at` = Ort der Meldung. false = sie lagen schon dort. */
+export function dropSources(ws: Workspace, dispatch: (a: Action) => void, ids: readonly string[], category: string, at?: HTMLElement | null): boolean {
+  const known = (id: string) => (ws.categories.some((c) => c.id === id) ? id : NO_CATEGORY);
+  const move = ws.bookmarks.filter((b) => ids.includes(b.id) && known(b.category) !== category).map((b) => b.id);
+  if (!move.length) return false;
+  at?.focus({ preventScroll: true });
+  return bulkWithUndo(ws, dispatch, move, { kind: 'category', category }, BULK_TEXT.what.category(ws.categories.find((c) => c.id === category)?.name ?? CATEGORY_TEXT.none));
+}
+
+/** A527 (F-291, Enrico 25.12. 19:31): Kategorie löschen, mit „Rückgängig“. `next` bekommt den Fokus und die Meldung. */
+export function deleteCategoryWithUndo(ws: Workspace, dispatch: (a: Action) => void, id: string, next?: HTMLElement | null): void {
+  const before = categoryBefore(ws, id);
+  if (!before) return;
+  next?.focus({ preventScroll: true });
+  flash({
+    text: T.catDeleted(before.category.name),
+    action: { label: PAUSE_TEXT.undo, run: () => (dispatch({ type: 'restoreCategory', before }), flash({ text: PAUSE_TEXT.undone })) },
+  });
+  dispatch({ type: 'deleteCategory', id });
 }
 
 /** Menüseite „In andere Kategorie verschieben“ */

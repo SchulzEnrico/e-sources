@@ -78,6 +78,42 @@ export function deleteCategory(ws: Workspace, id: string): Workspace {
   };
 }
 
+/** A527 (F-291): Was „Rückgängig“ nach dem Löschen einer Kategorie braucht – auch die Zuordnungen, die mit ihr wegfallen. */
+export interface CategoryBefore {
+  category: Workspace['categories'][number];
+  at: number;
+  bookmarks: string[];
+  panels: string[];
+  sites: string[];
+}
+export function categoryBefore(ws: Workspace, id: string): CategoryBefore | null {
+  const at = ws.categories.findIndex((c) => c.id === id);
+  if (at < 0) return null;
+  return {
+    category: ws.categories[at],
+    at,
+    bookmarks: ws.bookmarks.filter((b) => b.category === id).map((b) => b.id),
+    panels: ws.panels.filter((p) => p.category === id).map((p) => p.id),
+    sites: Object.entries(ws.siteCategory ?? {}).filter(([, v]) => v === id).map(([k]) => k),
+  };
+}
+
+/** Gelöschte Kategorie an ihre alte Stelle zurück. Was inzwischen eine andere Kategorie hat, bleibt dort. */
+export function restoreCategory(ws: Workspace, b: CategoryBefore): Workspace {
+  const id = b.category.id;
+  if (ws.categories.some((c) => c.id === id)) return ws;
+  const categories = [...ws.categories];
+  categories.splice(Math.min(b.at, categories.length), 0, b.category);
+  const sites = b.sites.filter((s) => !ws.siteCategory?.[s]);
+  return {
+    ...ws,
+    categories,
+    bookmarks: ws.bookmarks.map((x) => (x.category === NO_CATEGORY && b.bookmarks.includes(x.id) ? { ...x, category: id } : x)),
+    panels: ws.panels.map((p) => (p.category === NO_CATEGORY && b.panels.includes(p.id) ? { ...p, category: id } : p)),
+    ...(sites.length ? { siteCategory: { ...ws.siteCategory, ...Object.fromEntries(sites.map((s) => [s, id])) } } : {}),
+  };
+}
+
 /** Kategorie in der Reihenfolge verschieben. */
 export function moveCategory(ws: Workspace, id: string, to: number): Workspace {
   const from = ws.categories.findIndex((c) => c.id === id);

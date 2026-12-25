@@ -11,9 +11,10 @@ import { Icon } from './Icon';
 import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
 import type { Profile } from '../workspace/profile';
 import type { RecentItem, RecentLists } from '../workspace/recent';
-import type { Bookmark } from '../workspace/types';
+import type { Bookmark, Closed } from '../workspace/types';
+import { agoText, closedLabel } from '../workspace/closed';
 import { hostOf } from '../workspace/workspace';
-import { GREET_TEXT as G, WELCOME_TEXT } from '../workspace/terms';
+import { FIXED_TEXT, GREET_TEXT as G, WELCOME_TEXT } from '../workspace/terms';
 import { Avatar } from './Profile';
 import type { WhereWas } from '../workspace/whereWas';
 import { SiteIcon, useDisplay } from './SiteIcon';
@@ -24,7 +25,12 @@ export interface GreetRecent {
   sources: Bookmark[];
   /** true = kein Verlauf, rechts stehen die neuesten Sources der Library. */
   sourcesNew: boolean;
+  /** A527: zuletzt geschlossene Portale und Tabs dieses Desks, neueste zuerst */
+  closed: Closed[];
 }
+
+/** A527 (F-193): so viele stehen in der Begrüßung, der Rest in der Liste „Zuletzt geschlossen“ */
+export const GREET_CLOSED = 4;
 
 interface Props {
   profile: Profile;
@@ -35,6 +41,9 @@ interface Props {
   recent: () => GreetRecent;
   onPortal: (win: string, id: string) => void;
   onSource: (b: Bookmark) => void;
+  /** A527: Eintrag aus „Zuletzt geschlossen“ zurückholen bzw. die ganze Liste öffnen */
+  onRestore: (id: string) => void;
+  onAllClosed: () => void;
   onProfile: () => void;
   onClose: () => void;
   /** V156 (F-109): laufende Karte und offene Gedanken; `back` = nach einer Pause (Minuten) */
@@ -61,7 +70,7 @@ function pathOf(url: string): string {
   }
 }
 
-export function Greeting({ profile, greeting, last, onContinue, recent, onPortal, onSource, onProfile, onClose, where, back, onNote, onInbox, onNever }: Props) {
+export function Greeting({ profile, greeting, last, onContinue, recent, onPortal, onSource, onRestore, onAllClosed, onProfile, onClose, where, back, onNote, onInbox, onNever }: Props) {
   const hasWhere = !!where && (!!where.card || where.thoughts.length > 0);
   const stay = hasWhere ? STAY_WHERE_MS : STAY_MS;
   const box = useRef<HTMLElement>(null);
@@ -215,10 +224,43 @@ export function Greeting({ profile, greeting, last, onContinue, recent, onPortal
               </ul>
             )}
           </section>
+          {/* A527 (F-193, F-24): nur wenn hier etwas geschlossen wurde, über die ganze Breite */}
+          {open.closed.length > 0 && (
+            <section className="greeting__well greeting__well--wide" aria-labelledby={`${listId}-c`}>
+              <h3 id={`${listId}-c`} className="greeting__head">
+                <Icon name="undo" size={14} /> {FIXED_TEXT.closedTitle}
+              </h3>
+              <p className="greeting__note">{G.closedNote}</p>
+              <ul className="greeting__list">
+                {open.closed.slice(0, GREET_CLOSED).map((c) => (
+                  <li key={c.id}>
+                    <button type="button" className="greeting__item" onClick={() => onRestore(c.id)} title={closedLabel(c)} aria-label={G.closedItem(closedLabel(c), agoText(c.at))}>
+                      <SiteIcon url={closedUrl(c)} on={display.favicons} />
+                      <span className="greeting__lines">
+                        <span className="greeting__itemtext">{closedLabel(c)}</span>
+                        <span className="greeting__sub">{agoText(c.at)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {open.closed.length > GREET_CLOSED && (
+                <button type="button" className="greeting__link greeting__link--more greeting__all" onClick={onAllClosed}>
+                  {G.closedMore(open.closed.length - GREET_CLOSED)}
+                </button>
+              )}
+            </section>
+          )}
         </div>
       )}
     </section>
   );
+}
+
+/** A527: Adresse für das Symbol – beim Portal der Tab, der vorn lag. */
+function closedUrl(c: Closed): string {
+  if (c.kind === 'tab') return c.tab.url ?? '';
+  return (c.panel.tabs.find((t) => t.id === c.panel.activeTab && t.url) ?? c.panel.tabs.find((t) => t.url))?.url ?? '';
 }
 
 /** Ein versenktes Feld (Desks, Slots oder Portale): Überschrift, kurzer Hinweis, Einträge zweizeilig. */

@@ -4699,7 +4699,14 @@ button.is-off:hover,
 .greeting__itemtext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .greeting__sub { font-size: var(--fs-aside); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .greeting__front { flex: none; width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; background: rgb(var(--accent-rgb)); }
-@media (max-width: 560px) { .greeting__recent { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; } }
+/* A527 (F-193): „Zuletzt geschlossen“ unter den vier Feldern, über die ganze Breite */
+.greeting__well--wide { grid-column: 1 / -1; grid-row: 3; }
+.greeting__well--wide .greeting__list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.greeting__well--wide .greeting__list li { min-width: 0; }
+.greeting__well--wide .greeting__list li + li { border-top: 0; }
+.greeting__well--wide .greeting__list li:nth-child(n + 3) { border-top: 1px solid rgba(var(--tint), 0.08); }
+.greeting button.greeting__all { display: inline-flex; align-items: center; min-height: 28px; margin: 4px 6px 0; font-size: 13px; }
+@media (max-width: 560px) { .greeting__well--wide { grid-row: auto; } .greeting__well--wide .greeting__list { grid-template-columns: 1fr; } .greeting__well--wide .greeting__list li + li { border-top: 1px solid rgba(var(--tint), 0.08); } .greeting__recent { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; } }
 @media (prefers-reduced-motion: reduce) { .greeting { animation: none; } }
 @media (forced-colors: active) { .greeting { border: 2px solid CanvasText; } .greeting__front { background: CanvasText; } .greeting__well { border: 2px solid CanvasText; } .greeting__tag { border-color: CanvasText; } .greeting button.greeting__item:focus-visible { outline-color: Highlight; } .avatar { forced-color-adjust: none; } }
 
@@ -15304,3 +15311,15 @@ form .mydet__f > :is(input, select) { width: 100%; min-width: 0; min-height: 36p
 .srcedit .drawer { position: static; width: 100%; max-height: calc(100vh - 16px); box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--glass), 0.98); box-shadow: 0 16px 40px rgba(var(--lo), 0.7); overflow: hidden; }
 .srcedit .drawer__body { overflow: auto; min-height: 0; }
 @media (hover: none), (pointer: coarse) { .srcact { height: 44px; } .srcact .srcact__btn { width: 44px; height: 44px; } .srcact > .srcact__btn:first-child { border-radius: 22px 0 0 22px; } .srcact > .menu:last-child > .srcact__btn { border-radius: 0 22px 22px 0; } .srcc__row:has(.srcact) { flex-wrap: wrap; } .srcc__row .srcact { margin-left: auto; } }
+
+/* A527 (F-291, Enrico 25.12. 19:29): Lesezeichen in eine andere Kategorie ziehen. Die Namen der Kategorien bleiben dabei oben stehen. */
+.srcc.is-dragging .srcc__index { position: sticky; top: 0; z-index: 4; max-height: 40vh; overflow: auto; background: var(--panel); box-shadow: 0 0 0 8px var(--panel), 0 14px 20px rgba(0, 0, 0, 0.35); }
+.srcc.is-dragging .srcc__jump { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55); }
+.srcc.is-dragging button.srcc__jump.is-over { background: rgba(var(--accent-rgb), 0.45); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; color: var(--strong); }
+.srcc__group.is-over { border-radius: 8px; background: rgba(var(--accent-rgb), 0.1); outline: 2px solid var(--accent); outline-offset: 3px; }
+.srcc__ghost { position: fixed; left: -999px; top: 0; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; background: var(--panel); color: var(--strong); border: 1px solid var(--accent); white-space: nowrap; }
+@media (forced-colors: active) { .srcc__jump.is-over, .srcc__group.is-over { outline: 3px solid Highlight; } }
+/* A527 (F-291, Enrico 25.12. 19:31): leere Kategorie löschen */
+.srcc__none { display: flex; align-items: center; gap: 10px; }
+.srcc__catdel { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 9px; }
+@media (hover: none), (pointer: coarse) { .srcc__catdel { min-height: 44px; padding: 0 14px; } }

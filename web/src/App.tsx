@@ -7552,10 +7552,13 @@ function DeskApp(props: DeskProps) {
               lists: recentLists(radarOf(ws, shownView.slots, setup, windows.open), r.panels, GREET_TEXT.deskWhere),
               sources: sources.length ? sources : newestSources(ws.bookmarks, 5),
               sourcesNew: sources.length === 0,
+              closed: closedOf(ws, win ?? ''),
             };
           }}
           onPortal={openRecentPortal}
           onSource={openRecentSource}
+          onRestore={(id) => (closeGreeting(), restore(id))}
+          onAllClosed={() => (closeGreeting(), setClosedOpen(true))}
           onProfile={() => {
             setGreetOn(false);
             setProfileOpen(true);

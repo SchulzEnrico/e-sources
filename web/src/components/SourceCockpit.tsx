@@ -1,7 +1,7 @@
 import { inScope } from '../workspace/deskProject';
 import { ScopeNote } from './DeskProject';
 import { SourceNotes } from './SourceChips';
-import { type FormEvent, useMemo, useRef, useState } from 'react';
+import { type DragEvent, type FormEvent, useMemo, useRef, useState } from 'react';
 import { openMap, sourcesSummary, whereOpen } from '../workspace/sourceMap';
 import { LibraryWheel, NoteLibrary, allNotes, useLibMode } from './LibraryNotes';
 import { Icon } from './Icon';
@@ -12,7 +12,7 @@ import { groups } from '../workspace/bookmarks';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import { NO_CATEGORY, categoryByName } from '../workspace/bookmarks';
 import { newId } from '../workspace/workspace';
-import { EditBeside, SourceActions, bulkWithUndo, rowKeys } from './SourceActions';
+import { EditBeside, SourceActions, bulkWithUndo, deleteCategoryWithUndo, dropSources, rowKeys, startSourceDrag } from './SourceActions';
 import { BULK_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_ACT_TEXT, SOURCE_MAP_TEXT } from '../workspace/terms';
 import type { Bookmark, Workspace } from '../workspace/types';
 import { useNoticeTimer } from './useNoticeTimer';
@@ -63,6 +63,29 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
   const fold = useFold(!!query.trim() || onlyOpen || !!from.ids || origin.on);
   const [edit, setEdit] = useState<Bookmark | null>(null); // F-291
   const [newCat, setNewCat] = useState<string | null>(null);
+  // A527 (Enrico 25.12. 19:29): Zeilen in eine andere Kategorie ziehen – auf die Gruppe oder oben auf ihren Namen
+  const [drag, setDrag] = useState<string[] | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const endDrag = () => (setDrag(null), setOver(null));
+  const target = (key: string, onDrop: (e: DragEvent<HTMLElement>) => void) => ({
+    onDragOver: (e: DragEvent<HTMLElement>) => {
+      if (!drag) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (over !== key) setOver(key);
+    },
+    onDragLeave: (e: DragEvent<HTMLElement>) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver((o) => (o === key ? null : o)),
+    onDrop: (e: DragEvent<HTMLElement>) => {
+      if (!drag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onDrop(e);
+      endDrag();
+    },
+  });
+  const dropInto = (category: string, at: HTMLElement | null) => {
+    if (drag && dropSources(p.ws, p.dispatch, drag, category, at) && drag.some((id) => picked.has(id))) setPicked(new Set());
+  };
   const addBtn = useRef<HTMLButtonElement>(null);
   const [catSaid, setCatSaid] = useState('');
   const sayCat = (t: string) => (noteT.stop(), setCatSaid(t), noteT.arm(() => setCatSaid('')));
@@ -85,10 +108,14 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
   };
   /** Aufgeklappt über die ganze Breite und ans Ende, damit alle anderen Kategorien darüber sichtbar bleiben */
   const wide = (g: (typeof list)[number]) => Number(isLong(g.items.length) && fold.isOpen(g.category?.id ?? 'none'));
+  /** Beim Ziehen stehen oben alle Kategorien, auch wenn ein Filter sie unten ausblendet */
+  const jumps = !drag
+    ? list.length > 1 ? list.map((g) => ({ key: g.category?.id ?? 'none', name: g.category?.name ?? CATEGORY_TEXT.none, n: g.items.length })) : []
+    : [...p.ws.categories.map((c) => ({ key: c.id, name: c.name })), { key: 'none', name: CATEGORY_TEXT.none }].map((c) => ({ ...c, n: list.find((g) => (g.category?.id ?? 'none') === c.key)?.items.length ?? 0 }));
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
   if (p.ws.bookmarks.length === 0) return <p className="overview__empty">{DESK_LAYOUT_TEXT.sourcesEmpty}</p>;
   return (
-    <div className="srcc">
+    <div className={drag ? 'srcc is-dragging' : 'srcc'}>
       <p className="srcc__intro">{DESK_LAYOUT_TEXT.sourcesIntro}</p>
       <p className="srcc__sum">{SOURCE_MAP_TEXT.summary(sum.cats, sum.total, sum.open)}</p>
       <label className="srcc__filter-label">
@@ -115,29 +142,27 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
         <label className="srcc__only" title={SOURCE_MAP_TEXT.onlyOpenTitle}>
           <input type="checkbox" checked={onlyOpen} onChange={() => setOnlyOpen(!onlyOpen)} /> {SOURCE_MAP_TEXT.onlyOpen}
         </label>
-        {list.length > 1 &&
-          list.map((g) => {
-            const name = g.category?.name ?? CATEGORY_TEXT.none;
-            const key = g.category?.id ?? 'none';
+        {jumps.map(({ key, name, n }) => {
             return (
               <button
                 key={key}
                 type="button"
-                className="srcc__jump"
-                aria-label={SOURCE_MAP_TEXT.jump(name, g.items.length)}
+                className={over === `top:${key}` ? 'srcc__jump is-over' : 'srcc__jump'}
+                aria-label={SOURCE_MAP_TEXT.jump(name, n)}
+                {...target(`top:${key}`, (e) => dropInto(key === 'none' ? NO_CATEGORY : key, e.currentTarget))}
                 onClick={() => {
                   const h = groupsRef.current?.querySelector<HTMLElement>(`[data-cat="${key}"] .srcc__cat`);
                   h?.scrollIntoView({ block: 'start', behavior: 'smooth' });
                   h?.focus({ preventScroll: true });
                 }}
               >
-                {name} <span className="bm-cat__count">{g.items.length}</span>
+                {name} <span className="bm-cat__count">{n}</span>
               </button>
             );
           })}
         {/* A525 (F-291, Enrico 25.12. 18:14): neue Kategorie ohne Umweg */}
         {newCat === null ? (
-          <button ref={addBtn} type="button" className="srcc__jump srcc__newcat" onClick={() => setNewCat('')}>
+          <button ref={addBtn} type="button" className={over === 'new' ? 'srcc__jump srcc__newcat is-over' : 'srcc__jump srcc__newcat'} onClick={() => setNewCat('')} {...target('new', () => (setPicked(new Set(drag)), setNewCat('')))}>
             <Icon name="plus" size={12} className="icon icon--inline" /> {SOURCE_ACT_TEXT.newCategory}
           </button>
         ) : (
@@ -153,15 +178,33 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
         {[...list].sort((a, b) => wide(a) - wide(b)).map((g) => {
           const name = g.category?.name ?? CATEGORY_TEXT.none; const key = g.category?.id ?? 'none';
           return (
-            <section key={key} data-cat={key} className={wide(g) ? 'srcc__group is-wide' : 'srcc__group'} aria-label={`${name}, ${g.items.length}`}>
+            <section key={key} data-cat={key} className={['srcc__group', wide(g) && 'is-wide', over === key && 'is-over'].filter(Boolean).join(' ')} {...target(key, (e) => dropInto(key === 'none' ? NO_CATEGORY : key, (e.target as Element).closest?.('.srcc__row')?.querySelector<HTMLElement>('.bm-pick') ?? e.currentTarget.querySelector<HTMLElement>('.srcc__cat')))} aria-label={`${name}, ${g.items.length}`}>
               <h4 className="srcc__cat" tabIndex={-1}>
                 {g.category && <Icon name={categoryIcon(g.category)} size={13} className="icon icon--inline" />} {name} <span className="bm-cat__count">{g.items.length}</span>
               </h4>
               <CatPick name={name} ids={g.items.map((b) => b.id)} picked={picked} setPicked={setPicked} />
-              {g.items.length === 0 && <p className="srcc__none">{SOURCE_ACT_TEXT.empty}</p>}
+              {g.items.length === 0 && (
+                <div className="srcc__none">
+                  {SOURCE_ACT_TEXT.empty}
+                  {g.category && (
+                    <button
+                      type="button"
+                      className="srcc__catdel"
+                      aria-label={SOURCE_ACT_TEXT.catDeleteOf(name)}
+                      onClick={(e) => {
+                        const sec = e.currentTarget.closest('.srcc__group');
+                        const near = sec?.nextElementSibling ?? sec?.previousElementSibling;
+                        deleteCategoryWithUndo(p.ws, p.dispatch, g.category!.id, near?.querySelector<HTMLElement>('.srcc__cat'));
+                      }}
+                    >
+                      <Icon name="trash" size={12} className="icon icon--inline" /> {SOURCE_ACT_TEXT.catDelete}
+                    </button>
+                  )}
+                </div>
+              )}
               <ul className="srcc__list">
                 {fold.cut(key, g.items).map((b) => (
-                  <li key={b.id} data-src={b.id} className="srcc__row" title={b.url} onKeyDown={(e) => rowKeys(e, { ws: p.ws, b, picked, onEdit: setEdit })}>
+                  <li key={b.id} data-src={b.id} className={drag?.includes(b.id) ? 'srcc__row bm-dragging' : 'srcc__row'} title={b.url} draggable onDragStart={(e) => { const ids = startSourceDrag(e, p.ws, b, picked); window.setTimeout(() => setDrag(ids), 0); }} onDragEnd={endDrag} onKeyDown={(e) => rowKeys(e, { ws: p.ws, b, picked, onEdit: setEdit })}>
                     <input type="checkbox" className="bm-pick" checked={picked.has(b.id)} onChange={() => setPicked(togglePicked(picked, b.id))} aria-label={PAUSE_TEXT.selectItem(b.title)} />
                     <KeepToggle ws={p.ws} id={b.id} title={b.title} keep={!!b.keep} dispatch={p.dispatch} />
                     {/* Klick auf Name/Adresse setzt den Haken – wie früher die ganze Zeile */}

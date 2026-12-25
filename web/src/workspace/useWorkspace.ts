@@ -197,6 +197,7 @@ export type Action =
   | { type: 'addCategory'; id: string; name: string }
   | { type: 'renameCategory'; id: string; name: string }
   | { type: 'deleteCategory'; id: string }
+  | { type: 'restoreCategory'; before: B.CategoryBefore }
   | { type: 'moveCategory'; id: string; to: number }
   | { type: 'addSamples' }
   /** F-15, F-125: Lineal. */
@@ -1539,6 +1540,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return B.renameCategory(ws, a.id, a.name);
     case 'deleteCategory':
       return B.deleteCategory(ws, a.id);
+    case 'restoreCategory':
+      return B.restoreCategory(ws, a.before);
     case 'moveCategory':
       return B.moveCategory(ws, a.id, a.to);
     case 'importBookmarks':

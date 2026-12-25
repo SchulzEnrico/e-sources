@@ -2,15 +2,14 @@
  * A514 (F-206, Doc V82 N9): ein Pad als Datei speichern und als neues Pad wieder laden – wie „Slot als Datei“ (F-158).
  *
  * In der Datei: die Sheets des Pads (Art, Name, Spalten, eigene Felder) und ihre Notizen samt Unter-Notizen, wie sie zu
- * sehen sind (Titel, Text, Zustand, Termine, Schlagworte, Kategorie …). Nie dabei: Personen, Kommentare und Verlauf,
- * Zeiteinträge, Projekte, Sources, Anhänge, Erinnerungen, abgelegte Notizen und archivierte Spalten. Jedes Feld steht
- * einzeln in der Liste (Lehre 523), damit später ergänzte Felder nicht ungefragt mitreisen; beim Laden gilt dieselbe Liste.
+ * sehen sind. Welche Felder mitkommen und welche nie, steht in `noteFile.ts`; beim Laden gilt dieselbe Liste.
  */
 import { PAD_SHEETS_MAX } from './noteObjects';
-import { activeIdsIn, childrenOf, deleteNote, deleteView, importNotes, isEmptyDraft, mapRefs, noteById, parseNoteViews, parseNotes, shownNote, viewById, viewsOf } from './notes';
+import { cleanNote, cleanView, isObj, packNotes } from './noteFile';
+import { activeIdsIn, deleteNote, deleteView, importNotes, parseNoteViews, parseNotes, viewById, viewsOf } from './notes';
 import * as Pd from './pads';
 import { type SlotCategory, categoriesFor, mapCategories, parseSlotCategories } from './slotFile';
-import type { Note, NoteColumn, NoteView, PadPlace, Workspace } from './types';
+import type { Note, NoteView, PadPlace, Workspace } from './types';
 import { newId } from './workspace';
 
 export const PAD_FORMAT = 'e-sources-pad';
@@ -28,27 +27,6 @@ export interface PadFile {
   categories: SlotCategory[];
 }
 
-type Raw = Record<string, unknown>;
-const isObj = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
-const pick = (o: Raw, keys: readonly string[]): Raw => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
-
-const NOTE_KEYS = ['id', 'title', 'text', 'state', 'waitReason', 'parent', 'category', 'tags', 'important', 'urgent', 'notBefore', 'due', 'dueTime', 'repeat', 'template', 'milestone', 'fields', 'created', 'changed'] as const;
-const VIEW_KEYS = ['id', 'kind', 'name', 'ids', 'category', 'review', 'noCovers', 'fields'] as const;
-const COL_KEYS = ['id', 'name', 'ids', 'wip', 'state', 'color'] as const;
-
-/** Notiz auf die erlaubten Felder kürzen – beim Speichern und beim Laden gleich. */
-function cleanNote(n: Raw): Raw {
-  const out: Raw = { ...pick(n, NOTE_KEYS), trail: [] };
-  // Titelbild: nur die Farbe, das Bild liegt auf dem Gerät
-  if (isObj(n.cover) && n.cover.color) out.cover = pick(n.cover, ['color', 'size']);
-  if (Array.isArray(n.after)) out.after = n.after.filter(isObj).map((l) => pick(l, ['id', 'rel', 'lag', 'wait']));
-  if (isObj(n.effort) && n.effort.plan !== undefined) out.effort = { plan: n.effort.plan };
-  return out;
-}
-function cleanView(v: Raw): Raw {
-  return { ...pick(v, VIEW_KEYS), ...(Array.isArray(v.cols) ? { cols: v.cols.filter(isObj).map((c) => pick(c, COL_KEYS)) } : {}) };
-}
-
 // ---------------------------------------------------------------- Speichern
 
 /** Datei-Inhalt eines Pads; null = keine Sheets (nur Dokumente oder ES-zen). */
@@ -56,30 +34,7 @@ export function padToFile(ws: Workspace, padId: string, now = new Date()): PadFi
   const pad = Pd.padById(ws, padId);
   const views = (pad?.sheets ?? []).flatMap((s) => viewById(ws, s) ?? []);
   if (!pad || !views.length) return null;
-  const ids = new Set<string>();
-  const take = (id: string) => {
-    const n = noteById(ws, id);
-    if (!n || ids.has(id) || shownNote(n).state === 'archived' || isEmptyDraft(ws, n)) return;
-    ids.add(id);
-    for (const c of childrenOf(ws, id)) take(c.id);
-  };
-  views.flatMap(activeIdsIn).forEach(take);
-  // Kennungen nur für die Datei: n1, n2 … und s1, s2 …
-  const noteIds = new Map((ws.notes ?? []).filter((n) => ids.has(n.id)).map((n, i) => [n.id, `n${i + 1}`]));
-  const inFile = (list: readonly string[]) => list.flatMap((x) => noteIds.get(x) ?? []);
-  const notes = (ws.notes ?? [])
-    .filter((n) => noteIds.has(n.id))
-    .map((n0) => {
-      const n = shownNote(n0);
-      const { parent, ...rest } = n;
-      const after = n.after?.flatMap((l) => (noteIds.has(l.id) ? [{ ...l, id: noteIds.get(l.id)! }] : []));
-      const up = parent && noteIds.get(parent);
-      return cleanNote({ ...rest, id: noteIds.get(n.id)!, text: mapRefs(n.text, (id) => noteIds.get(id) ?? null), after: after?.length ? after : undefined, ...(up ? { parent: up } : {}) }) as unknown as Note;
-    });
-  const sheets = views.map((v, i) => {
-    const cols = v.cols?.map((c, j): NoteColumn => ({ ...c, id: `s${i + 1}c${j + 1}`, ids: inFile(c.ids) }));
-    return cleanView({ ...v, id: `s${i + 1}`, ids: inFile(v.ids), cols } as unknown as Raw) as unknown as NoteView;
-  });
+  const { notes, views: sheets } = packNotes(ws, views);
   return {
     format: PAD_FORMAT,
     version: PAD_VERSION,

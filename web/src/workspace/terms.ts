@@ -1707,18 +1707,17 @@ export const PICKER_TEXT = {
 export const SLOT_FILE_TEXT = {
   save: 'Slot als Datei speichern',
   saveTitle:
-    'Speichert diesen Slot mit allen Portalen im Stack, ihren Tabs, Namen und Farben als Datei – zum Weitergeben, als Vorlage oder für einen anderen Desk bzw. ein anderes Gerät. Die Library ist nicht dabei.',
+    'Speichert diesen Slot mit allen Portalen im Stack, ihren Tabs, Namen und Farben als Datei – zum Weitergeben, als Vorlage oder für einen anderen Desk bzw. ein anderes Gerät. Notizen in den Tabs kommen mit, ohne Personen, Kommentare, Zeiten, Projekte und Anhänge. Die Library ist nicht dabei.',
   saveShort: 'Speichern',
   load: 'Slot aus Datei laden …',
   loadTitle: 'Lädt einen gespeicherten Slot als neuen Slot rechts auf diesem Desk. Was schon da ist, bleibt, wie es ist.',
   loadShort: 'Slot laden …',
   group: 'Slot als Datei',
-  saved: (name: string, n: number, file: string) =>
-    `${name ? `Slot „${name}“` : 'Slot'} mit ${n} ${n === 1 ? 'Portal' : 'Portalen'} als ${file} gespeichert. Laden: Einstellungen (Zahnrad) › „Slot aus Datei laden …“.`,
-  loaded: (name: string, n: number, device: string) =>
-    `${name ? `Slot „${name}“` : 'Slot'} mit ${n} ${n === 1 ? 'Portal' : 'Portalen'} geladen (von ${device}) – rechts als neuer Slot.`,
-  full: (n: number) =>
-    `Auf dem Bildschirm ist kein Slot mehr frei (${n} belegt). Schließe einen Slot oder lade den Slot auf einem anderen Desk.`,
+  saved: (name: string, file: string) => `${name ? `Slot „${name}“` : 'Slot'} als ${file} gespeichert.`,
+  loaded: (name: string) => `${name ? `Slot „${name}“` : 'Slot'} geladen.`,
+  undo: 'Rückgängig',
+  undone: 'Der geladene Slot ist wieder weg.',
+  full: (n: number) => `Kein Slot mehr frei (${n} belegt). Schließe einen oder lade ihn auf einem anderen Desk.`,
 };
 
 /** A514 (F-206, N9): Pad als Datei, wie „Slot als Datei“. */
@@ -1740,6 +1739,18 @@ export const PAD_FILE_TEXT = {
     newer: 'Die Datei stammt aus einer neueren Version von E-Sources. Bitte diese Seite neu laden.',
     empty: 'In der Datei stehen keine Sheets.',
   } as Record<'json' | 'format' | 'newer' | 'empty', string>,
+};
+
+/** A515: andere Datei von E-Sources gewählt – was es ist und wo sie hingehört (fileKind.ts). */
+export const FILE_KIND_TEXT = {
+  slot: 'Das ist ein Slot. Lade ihn im Cockpit „Portale“ mit „Slot laden …“.',
+  pad: 'Das ist ein Pad. Lade es im Cockpit „Notizen“ mit „Pad laden …“.',
+  noteLayout: 'Das ist ein Notizen-Layout. Lade es im Notes & Docs Desk unter „Notizen-Layouts“.',
+  taskLayout: 'Das ist ein Aufgaben-Layout. Lade es im Task Desk unter „Aufgaben-Layouts“.',
+  board: 'Das ist eine Board-Vorlage. Lade sie unter „Board-Vorlagen“ mit „Vorlage laden …“.',
+  outline: 'Das ist eine Vorlage für Projekte. Lade sie im Projekt unter „Gliederung“.',
+  feedback: 'Das ist eine Feedback-Datei. Lade sie im Cockpit „Feedback“.',
+  desks: 'Das ist ein ganzer Stand. Lade ihn im Zahnrad mit „Aus Datei laden …“.',
 };
 
 /** F-169 Stufe 2: Abgleich zwischen Geräten über ein geheimes GitHub Gist. */

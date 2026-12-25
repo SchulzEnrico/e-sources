@@ -15,6 +15,7 @@ import { VIEW_BASE } from '../workspace/notes';
 import { download } from './docSave';
 import { DIALOG_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
+import { wrongFile } from '../workspace/fileKind';
 import { newId } from '../workspace/workspace';
 import { rects as treeRects } from '../workspace/tree';
 import { Icon } from './Icon';
@@ -170,8 +171,9 @@ export function NotesLayoutGroup({ ws: ws0, win, screenKey, screenName, dispatch
     tell(NLT.fileSaved(shownName, fname));
   };
   const loadFile = async (f: File) => {
-    const r = NF.readLayoutFile(await f.text(), realm);
-    if (!r.ok) return setError(NLT.fileError[r.error]);
+    const text = await f.text();
+    const r = NF.readLayoutFile(text, realm);
+    if (!r.ok) return setError((r.error === 'format' && wrongFile(text)) || NLT.fileError[r.error]);
     const id = newId();
     const nm = NL.freeNotesName(d, r.layout.name || undefined);
     dispatch({ type: 'notesLoad', desk: win, id, name: nm, layout: r.layout });

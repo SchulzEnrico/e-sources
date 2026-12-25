@@ -24,6 +24,9 @@ import { LayoutCockpit, type LayoutOps } from './DeskLayouts';
 import { ModeWheel } from './ModeWheel';
 import { ArrangedWheel } from './ArrangedWheel';
 import { NotesCockpit, type NotesCockpitProps } from './NotesCockpit';
+import type { SlotLoaded } from '../workspace/slotFile';
+import { focusSoon } from '../workspace/focusSoon';
+import { noticeLater } from '../workspace/flash';
 import { PersonCockpit } from './PersonCockpit';
 import { FeedbackCockpit } from './FeedbackCockpit';
 import { Decisions } from './ProjectDecisions';
@@ -112,9 +115,9 @@ export interface OverviewProps {
   onDistribute?: () => void;
   onClose: (id: string) => void;
   onRename: (id: string, name: string) => void;
-  /** F-158: Slot (Portale in Stack-Reihenfolge, vorderes) als Datei speichern bzw. eine Slot-Datei laden. */
-  onExportSlot?: (ids: string[], front: string) => void;
-  onImportSlot?: () => void;
+  /** F-158: Slot (Portale in Stack-Reihenfolge, vorderes) als Datei speichern (zurück kommt die Meldung) bzw. den Text einer Slot-Datei laden. */
+  onExportSlot?: (ids: string[], front: string) => string | null;
+  onLoadSlot?: (text: string) => SlotLoaded;
   /** F-28: Ziele für ein Panel bzw. seine ganze Area (whole). */
   moveTargets: (id: string, whole: boolean) => MoveTarget[];
   /** F-28: Panel bzw. ganze Area auf ein Ziel legen. */
@@ -354,14 +357,89 @@ export function Overview(p: OverviewProps) {
   const toRow = (id: string | null | undefined) => {
     if (!id) return;
     setCur(id);
-    later(() => rowBtns.current.get(id)?.focus());
+    focusSoon(() => rowBtns.current.get(id));
   };
   const toTile = (id: string | undefined) => {
     if (!id) return;
     setSel(id);
     setCur(null);
-    later(() => tileBtns.current.get(id)?.focus());
+    focusSoon(() => tileBtns.current.get(id));
   };
+
+  // ---------------------------------------------------------------- F-158, A515: Slot als Datei, wie „Pad als Datei“
+  const slotIn = useRef<HTMLInputElement>(null);
+  const [slotNote, setSlotNote] = useState<null | { text: string; undo?: () => void }>(null);
+  useEffect(() => {
+    if (!slotNote) return;
+    const t = noticeLater(() => setSlotNote(null));
+    return () => window.clearTimeout(t);
+  }, [slotNote]);
+  const saveSlot = (t: (typeof tiles)[number]) => {
+    const front = (t.a.panels.find((x) => x.front) ?? t.a.panels[0]).meta.id;
+    const text = p.onExportSlot!(t.a.panels.map((x) => x.meta.id), front);
+    if (text) setSaid(text), setSlotNote({ text });
+  };
+  const loadSlot = async (f: File) => {
+    const r = p.onLoadSlot!(await f.text());
+    if ('error' in r) return setSaid(r.error), setSlotNote({ text: r.error });
+    const back = selTile?.a.id;
+    const text = SLOT_FILE_TEXT.loaded(r.name);
+    setSaid(text);
+    setSlotNote({
+      text,
+      undo: p.dispatch && (() => (p.dispatch!({ type: 'slotUnload', undo: r.undo }), setSaid(SLOT_FILE_TEXT.undone), back ? toTile(back) : later(() => box.current?.querySelector<HTMLElement>('.radar__slotfile button')?.focus()))),
+    });
+    toTile(r.area);
+  };
+  /** Unter der Liste: gewählten Slot speichern, Slot-Datei laden; darunter die Meldung am Ort (2 s) mit „Rückgängig“. */
+  const slotBar = (t?: (typeof tiles)[number]) =>
+    (p.onExportSlot || p.onLoadSlot) && (
+      <>
+        <div className="radar__slotfile" role="group" aria-label={SLOT_FILE_TEXT.group}>
+          <span className="muted" aria-hidden="true">{SLOT_FILE_TEXT.group}:</span>
+          {p.onExportSlot && !!t?.a.panels.length && (
+            <button type="button" title={SLOT_FILE_TEXT.saveTitle} aria-label={`${SLOT_FILE_TEXT.save}: ${t.a.title}`} onClick={() => saveSlot(t)}>
+              <Icon name="transfer" size={13} className="icon icon--inline" /> {SLOT_FILE_TEXT.saveShort}
+            </button>
+          )}
+          {p.onLoadSlot && (
+            <button type="button" title={SLOT_FILE_TEXT.loadTitle} aria-label={SLOT_FILE_TEXT.load} onClick={() => slotIn.current?.click()}>
+              <Icon name="import" size={13} className="icon icon--inline" /> {SLOT_FILE_TEXT.loadShort}
+            </button>
+          )}
+          <input
+            ref={slotIn}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void loadSlot(f);
+            }}
+          />
+        </div>
+        {slotNote && (
+          <p className="ncp__undo" role="status">
+            {slotNote.text}
+            {slotNote.undo && (
+              <>
+                {' ·'}
+                <button
+                  type="button"
+                  onClick={() => {
+                    slotNote.undo!();
+                    setSlotNote(null);
+                  }}
+                >
+                  {SLOT_FILE_TEXT.undo}
+                </button>
+              </>
+            )}
+          </p>
+        )}
+      </>
+    );
 
   const commit = () => {
     if (editing && draft.trim()) p.onRename(editing, draft.trim());
@@ -1184,7 +1262,11 @@ export function Overview(p: OverviewProps) {
         ) : rules && p.dispatch ? (
           <Rules ws={p.ws} shown={p.shown ?? 'dark'} dispatch={p.dispatch} say={setSaid} group={notes ? 'notes' : 'portals'} />
         ) : tiles.length === 0 ? (
-          <p className="overview__empty">{RADAR_TEXT.empty}</p>
+          <>
+            <p className="overview__empty">{RADAR_TEXT.empty}</p>
+            {/* A515: laden geht auch ohne Slot, wie bei den Pads */}
+            {slotBar()}
+          </>
         ) : (
           <div className="radar">
             <div className="radar__maps">{wins.map(map)}</div>
@@ -1219,30 +1301,7 @@ export function Overview(p: OverviewProps) {
                 <h3 className="radar__detail-head">{detailHead}</h3>
                 {rows.length === 0 ? <p className="overview__empty">{RADAR_TEXT.noMatch}</p> : <ul className="overview__list">{rows.map(row)}</ul>}
                 {/* F-158: gewählten Slot als Datei speichern, Slot-Datei laden */}
-                {!q && selTile && (p.onExportSlot || p.onImportSlot) && (
-                  <div className="radar__slotfile" role="group" aria-label={SLOT_FILE_TEXT.group}>
-                    <span className="muted" aria-hidden="true">{SLOT_FILE_TEXT.group}:</span>
-                    {p.onExportSlot && selTile.a.panels.length > 0 && (
-                      <button
-                        type="button"
-                        title={SLOT_FILE_TEXT.saveTitle}
-                        aria-label={`${SLOT_FILE_TEXT.save}: ${selTile.a.title}`}
-                        onClick={() => {
-                          const ids = selTile.a.panels.map((x) => x.meta.id);
-                          const front = (selTile.a.panels.find((x) => x.front) ?? selTile.a.panels[0]).meta.id;
-                          p.onExportSlot?.(ids, front);
-                        }}
-                      >
-                        <Icon name="transfer" size={13} className="icon icon--inline" /> {SLOT_FILE_TEXT.saveShort}
-                      </button>
-                    )}
-                    {p.onImportSlot && (
-                      <button type="button" title={SLOT_FILE_TEXT.loadTitle} aria-label={SLOT_FILE_TEXT.load} onClick={p.onImportSlot}>
-                        <Icon name="import" size={13} className="icon icon--inline" /> {SLOT_FILE_TEXT.loadShort}
-                      </button>
-                    )}
-                  </div>
-                )}
+                {!q && slotBar(selTile)}
               </section>
             </div>
           </div>

@@ -765,15 +765,28 @@ export const EN: EnglishTerms = {
 
   SLOT_FILE_TEXT: {
     save: 'Save slot as file',
-    saveTitle: 'Saves this slot with all portals in the stack, their tabs, names and colours as a file – to pass on, as a template or for another desk or device. The library is not included.',
+    saveTitle: 'Saves this slot with all portals in the stack, their tabs, names and colours as a file – to pass on, as a template or for another desk or device. Notes in the tabs come along, without people, comments, times, projects and attachments. The library is not included.',
     saveShort: 'Save',
     loadShort: 'Load slot …',
     group: 'Slot as file',
-    saved: (name: string, n: number, file: string) => `${name ? `Slot “${name}”` : 'Slot'} with ${n} ${n === 1 ? 'portal' : 'portals'} saved as ${file}. Load: settings (gear) › “Load slot from file …”.`,
-    loaded: (name: string, n: number, device: string) => `${name ? `Slot “${name}”` : 'Slot'} with ${n} ${n === 1 ? 'portal' : 'portals'} loaded (from ${device}) – on the right as a new slot.`,
-    full: (n: number) => `No slot is free on the screen any more (${n} taken). Close a slot or load the slot on another desk.`,
+    saved: (name: string, file: string) => `${name ? `Slot “${name}”` : 'Slot'} saved as ${file}.`,
+    loaded: (name: string) => `${name ? `Slot “${name}”` : 'Slot'} loaded.`,
+    undo: 'Undo',
+    undone: 'The loaded slot is gone again.',
+    full: (n: number) => `No slot free (${n} taken). Close one or load it on another desk.`,
     load: 'Load slot from file …',
     loadTitle: 'Loads a saved slot as a new slot on the right of this desk. Whatever is already there stays as it is.',
+  },
+
+  FILE_KIND_TEXT: {
+    slot: 'This is a slot. Load it in the cockpit “Portals” with “Load slot …”.',
+    pad: 'This is a pad. Load it in the cockpit “Notes” with “Load pad …”.',
+    noteLayout: 'This is a notes layout. Load it in the Notes & Docs Desk under “Notes layouts”.',
+    taskLayout: 'This is a tasks layout. Load it in the Task Desk under “Tasks layouts”.',
+    board: 'This is a board template. Load it under “Board templates” with “Load template …”.',
+    outline: 'This is a template for projects. Load it in the project under “Outline”.',
+    feedback: 'This is a feedback file. Load it in the cockpit “Feedback”.',
+    desks: 'This is a complete state. Load it in the settings (gear) with “Load from file …”.',
   },
 
   PAD_FILE_TEXT: {

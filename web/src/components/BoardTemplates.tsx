@@ -13,6 +13,7 @@ import * as No from '../workspace/notes';
 import { COL_STATE_NAME } from '../workspace/sheets';
 import { BOARD_TPL_TEXT as BTT, DIALOG_TEXT, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
+import { wrongFile } from '../workspace/fileKind';
 import { newId } from '../workspace/workspace';
 import { Item, MenuHead } from './PanelFrame';
 import { Icon } from './Icon';
@@ -229,8 +230,9 @@ export function BoardTemplateGroup({ ws, win, dispatch, say, onNewBoard }: { ws:
     tell(BTT.fileSaved(shown.name, fname));
   };
   const loadFile = async (f: File) => {
-    const r = BT.readTemplateFile(await f.text());
-    if (!r.ok) return setError(BTT.fileError[r.error]);
+    const text = await f.text();
+    const r = BT.readTemplateFile(text);
+    if (!r.ok) return setError((r.error === 'format' && wrongFile(text)) || BTT.fileError[r.error]);
     if (full) return setError(BTT.full(BT.TEMPLATE_MAX));
     const id = newId();
     const nm = BT.freeTemplateName(ws, r.template.name);

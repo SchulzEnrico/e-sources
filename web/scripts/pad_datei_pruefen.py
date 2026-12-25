@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         p.screenshot(path=f'{OUT}pad_{name}_geladen.png')
         undo.locator('button').click(); p.wait_for_timeout(400); w=ws(); ck(f'{name}: Rückgängig nimmt alles zurück',len(w['pads'])==2 and len(w['notes'])==3 and not [v for v in w['noteViews'] if v['name'][-1]=='2'],(len(w['pads']),len(w['notes'])))
         bad_f=f'{OUT}falsch.json'; open(bad_f,'w').write('{"format":"e-sources-slot"}'); inp.set_input_files(bad_f); p.wait_for_timeout(300)
-        ck(f'{name}: falsche Datei wird am Ort erklärt',T('kein Pad','not an E-Sources pad') in undo.inner_text() and len(ws()['pads'])==2)
+        ck(f'{name}: falsche Datei wird am Ort erklärt',T('Slot laden','Load slot') in undo.inner_text() and len(ws()['pads'])==2)
         p.locator('.ncp__dock').first.click(); p.wait_for_timeout(200); ck(f'{name}: im Dock das gewählte Pad','Im Dock' in save.get_attribute('aria-label'))
         ck(f'{name}: nichts läuft hinaus',p.evaluate("()=>{const r=document.querySelector('.radar').getBoundingClientRect();return [...document.querySelectorAll('.radar button')].filter(q=>q.offsetParent&&q.getBoundingClientRect().right>r.right+1).length===0}"))
         start('notes'); inp.set_input_files(f); p.wait_for_timeout(500); w=ws(); ck(f'{name}: Notes & Docs Desk: Pad gehört dorthin',w['pads'][-1].get('notes') is True and p.locator('.ncp__frame',has_text='Einkauf 2').count()==1,w['pads'])

@@ -5,15 +5,19 @@
  * Nicht in der Datei: die Library (Sources), Layouts und Bezüge auf Desks, Spaces oder Cases –
  * die gibt es auf dem anderen Gerät meist nicht. Kategorien der Portale reisen mit Namen, Farben
  * und Zeichen mit und werden beim Laden über den Namen zugeordnet (fehlt eine, wird sie angelegt).
+ * A515: Zeigt ein Tab eine Notiz oder ein Sheet, gilt dieselbe Feldliste wie bei der Pad-Datei (`noteFile.ts`). Ältere
+ * Dateien enthalten mehr und werden weiter ganz gelesen, damit aus einer eigenen Datei nichts verloren geht.
  */
+import { sameUrlKey } from './bookmarks';
 import { REST_TEXT as R } from './terms';
 import { CATEGORY_ICONS } from './icons';
 import { parsePanel } from './storage';
 import { parseTint, setSlotTint } from './tint';
 import type { ScreenSetup } from './screen';
-import type { Category, Note, NoteView, PanelMeta, Tint, Workspace } from './types';
-import { importNotes, notesForPanels, parseNoteViews, parseNotes } from './notes';
-import { STACK_MAX, TAB_MAX, addArea, canAddArea, newId, renameArea, setArrangement, slotNameId, viewOf } from './workspace';
+import type { Category, Note, NoteView, PanelMeta, PortalSet, Tint, Workspace } from './types';
+import { packNotes } from './noteFile';
+import { deleteNote, deleteView, importNotes, parseNoteViews, parseNotes, viewById } from './notes';
+import { STACK_MAX, TAB_MAX, addArea, canAddArea, newId, removePanel, renameArea, setArrangement, slotNameId, viewOf } from './workspace';
 
 export const SLOT_FORMAT = 'e-sources-slot';
 /**
@@ -97,7 +101,15 @@ export function slotToFile(ws: Workspace, ids: string[], front: string, device: 
   if (panels.length === 0) return null;
   const nameId = slotNameId(ws, ids, front);
   const entry = ws.areaNames.find((a) => a.id === nameId);
-  const { notes, views } = notesForPanels(ws, panels);
+  const tabs = panels.flatMap((p) => p.tabs);
+  const shown = [...new Set(tabs.flatMap((t) => t.view ?? []))].flatMap((id) => viewById(ws, id) ?? []);
+  const { notes, views, noteIds, viewIds } = packNotes(ws, shown, tabs.flatMap((t) => t.note ?? []));
+  // Tabs zeigen in der Datei auf die Kennungen der Datei; was nicht mitkommt, wird ein leerer Tab
+  const tabToFile = ({ note, view, ...t }: PanelMeta['tabs'][number]) => ({
+    ...t,
+    ...(note && noteIds.has(note) ? { note: noteIds.get(note)! } : {}),
+    ...(view && viewIds.has(view) ? { view: viewIds.get(view)! } : {}),
+  });
   const used = new Set(
     [...panels.map((p) => p.category), ...notes.map((n) => n.category), ...views.map((v) => v.category)].filter((c): c is string => !!c),
   );
@@ -109,7 +121,7 @@ export function slotToFile(ws: Workspace, ids: string[], front: string, device: 
     device,
     ...(entry?.name ? { name: entry.name } : {}),
     ...(entry?.tint ? { tint: entry.tint } : {}),
-    panels: panels.map(portable),
+    panels: panels.map((p) => ({ ...portable(p), tabs: p.tabs.map(tabToFile) })),
     front: Math.max(0, panels.findIndex((p) => p.id === front)),
     categories,
     ...(notes.length ? { notes } : {}),
@@ -188,7 +200,16 @@ export function readSlotFile(text: string): SlotRead {
   };
 }
 
-export type SlotImport = { ok: true; ws: Workspace; front: string; name: string } | { ok: false; reason: 'full' };
+/** Für „Rückgängig“ nach dem Laden: was dazukam, und die benannten Portale von vorher. */
+export interface SlotUndo {
+  panels: string[];
+  notes: string[];
+  views: string[];
+  sets: PortalSet[];
+}
+/** Was die Oberfläche nach dem Laden braucht: Slot, Name und „Rückgängig“ – oder der Grund, warum es nicht ging. */
+export type SlotLoaded = { area: string; name: string; undo: SlotUndo } | { error: string };
+export type SlotImport = { ok: true; ws: Workspace; front: string; area: string; name: string; undo: SlotUndo } | { ok: false; reason: 'full' };
 
 /**
  * Legt die Portale der Datei als neuen Slot rechts an (wie „+ NewSlot“). Neue Ids für Portale und
@@ -256,5 +277,36 @@ export function importSlot(ws: Workspace, setup: ScreenSetup, file: SlotFile, ma
   if (file.tint) next = setSlotTint(next, setup, areaId, { frame: file.tint.frame ?? null, accent: file.tint.accent ?? null });
   const nameId = slotNameId(next, panels.map((p) => p.id), front);
   const label = next.areaNames.find((a) => a.id === nameId)?.name ?? name ?? '';
-  return { ok: true, ws: next, front, name: label };
+  const undo: SlotUndo = { panels: panels.map((p) => p.id), notes: [...moved.noteIds.values()], views: [...moved.viewIds.values()], sets: ws.portalSets ?? [] };
+  return { ok: true, ws: next, front, area: areaId, name: label, undo };
+}
+
+/**
+ * A515: „Rückgängig“ nach dem Laden. Portale, Notizen und Sheets der Datei verschwinden, auch die benannten Portale, die erst
+ * durch das Laden entstanden; schon vorhandene verlieren nur die Seiten aus der Datei. Alles andere bleibt, wie es inzwischen
+ * ist. Angelegte Kategorien bleiben (wie beim Pad).
+ */
+export function unloadSlot(ws: Workspace, undo: SlotUndo): Workspace {
+  const mine = ws.panels.filter((p) => undo.panels.includes(p.id));
+  let next = ws;
+  for (const p of mine) next = removePanel(next, p.id);
+  for (const id of undo.views) next = deleteView(next, id)?.ws ?? next;
+  for (const id of undo.notes) next = deleteNote(next, id)?.ws ?? next;
+  const touched = new Set(mine.flatMap((p) => p.set || []));
+  if (!touched.size || !next.portalSets) return next;
+  const before = new Map(undo.sets.map((s) => [s.id, s]));
+  const pages = new Set(mine.flatMap((p) => p.tabs.flatMap((t) => (t.url ? [sameUrlKey(t.url)] : []))));
+  const sets = next.portalSets.flatMap((s): PortalSet[] => {
+    if (!touched.has(s.id)) return [s];
+    const old = before.get(s.id);
+    const live = next.panels.filter((p) => p.set === s.id);
+    if (!old && !live.length) return [];
+    const keep = new Set([...(old?.seen ?? []), ...live.flatMap((p) => p.tabs.flatMap((t) => t.url ?? []))].map(sameUrlKey));
+    const seen = (s.seen ?? []).filter((u) => !pages.has(sameUrlKey(u)) || keep.has(sameUrlKey(u)));
+    if (seen.length === (s.seen ?? []).length) return [s];
+    const { seen: _s, ...rest } = s;
+    return [seen.length ? { ...rest, seen } : rest];
+  });
+  const { portalSets: _p, ...rest } = next;
+  return sets.length ? { ...rest, portalSets: sets } : rest;
 }

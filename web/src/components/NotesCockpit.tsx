@@ -7,6 +7,7 @@ import { loadModes, modeOf } from '../workspace/deskMode';
 import { noteTreeOf, syncNoteTree } from '../workspace/noteTree';
 import { rects as treeRects } from '../workspace/tree';
 import type { PadDropUndo } from '../workspace/padDrag';
+import { focusSoon } from '../workspace/focusSoon';
 import * as Plan from '../workspace/sitePlan';
 import type { PadPlace } from '../workspace/types';
 import { idsIn, viewById } from '../workspace/notes';
@@ -141,7 +142,6 @@ export function NotesCockpit(p: NotesCockpitProps) {
   const fileIn = useRef<HTMLInputElement>(null);
   const rowBtns = useRef(new Map<string, HTMLButtonElement>());
   const tileBtns = useRef(new Map<string, HTMLButtonElement>());
-  const later = (f: () => void) => requestAnimationFrame(f);
 
   useEffect(() => {
     if (!undo) return;
@@ -167,13 +167,13 @@ export function NotesCockpit(p: NotesCockpitProps) {
   const toRow = (key: string | null | undefined) => {
     if (!key) return;
     setCur(key);
-    later(() => rowBtns.current.get(key)?.focus());
+    focusSoon(() => rowBtns.current.get(key));
   };
   const toTile = (id: string | undefined) => {
     if (!id) return;
     setSel(id);
     setCur(null);
-    later(() => tileBtns.current.get(id)?.focus());
+    focusSoon(() => tileBtns.current.get(id));
   };
   p.firstRef.current = () => toRow(order[0]);
 

@@ -137,7 +137,8 @@ import { type HelpEntry, browserExportLine } from './workspace/help';
 import type { ScreenSetup } from './workspace/screen';
 import { ColorPicker } from './components/ColorPicker';
 import { type PadLoadAt, isPadFile, loadPad, readPadFile } from './workspace/padFile';
-import { importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
+import { wrongFile } from './workspace/fileKind';
+import { type SlotLoaded, importSlot, isSlotFile, readSlotFile, slotFileName, slotToFile } from './workspace/slotFile';
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf, dayOf as dayOfLocal } from './workspace/notes';
 import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
 import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
@@ -3341,7 +3342,7 @@ function DeskApp(props: DeskProps) {
   /** A514 (F-206, N9): Pad-Datei als neues Pad oben auf diesen Desk; `error` = was mit der Datei nicht stimmt. */
   const loadPadText = (text: string): PadLoaded => {
     const r = readPadFile(text);
-    if (!r.ok) return { error: PAD_FILE_TEXT.fileError[r.error] };
+    if (!r.ok) return { error: wrongFile(text, 'pad') ?? PAD_FILE_TEXT.fileError[r.error] };
     const id = newId();
     const at: PadLoadAt = { desk: win, id, area: padAreaNow, place: padHome() };
     dispatch({ type: 'padLoad', file: r.file, at });
@@ -5897,40 +5898,42 @@ function DeskApp(props: DeskProps) {
       notify(TRANSFER_TEXT.noShare(file.name), undefined, false, undefined, at);
     }
   };
-  // F-158: einen Slot (Stack mit Portalen, Tabs, Name, Farben) als Datei speichern
-  const exportSlot = (ids: string[], front: string) => {
+  // F-158: einen Slot (Stack mit Portalen, Tabs, Name, Farben) als Datei speichern; zurück kommt die Meldung
+  const saveSlotFile = (ids: string[], front: string): string | null => {
     const data = slotToFile(ws, ids, front, device());
-    if (!data) return;
-    const name = slotFileName(data.name ?? ws.panels.find((x) => x.id === front)?.name);
-    const href = URL.createObjectURL(new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = href;
-    link.download = name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
-    const text = SLOT_FILE_TEXT.saved(data.name ?? '', data.panels.length, name);
+    if (!data) return null;
+    const file = slotFileName(data.name ?? ws.panels.find((x) => x.id === front)?.name);
+    download(new File([JSON.stringify(data, null, 2)], file, { type: 'application/json' }));
+    return SLOT_FILE_TEXT.saved(data.name ?? '', file);
+  };
+  const exportSlot = (ids: string[], front: string) => {
+    const text = saveSlotFile(ids, front);
+    if (!text) return;
     notify(text);
     sayLive(text);
   };
   // F-158: Slot-Datei als neuen Slot rechts auf diesem Desk laden
-  const loadSlotText = (text: string) => {
+  const loadSlotText = (text: string): SlotLoaded => {
     const read = readSlotFile(text);
-    if (!read.ok) return notify(read.error, 6000);
+    if (!read.ok) return { error: wrongFile(text, 'slot') ?? read.error };
     const r = importSlot(ws, setup, read.file);
-    if (!r.ok) return notify(SLOT_FILE_TEXT.full(view.slots.length), 6000);
+    if (!r.ok) return { error: SLOT_FILE_TEXT.full(view.slots.length) };
     dispatch({ type: 'replace', ws: r.ws });
     setActive(r.front);
     setMode({ kind: 'area' });
-    const msg = SLOT_FILE_TEXT.loaded(r.name, read.file.panels.length, read.file.device);
-    notify(msg);
+    return { area: r.area, name: r.name, undo: r.undo };
+  };
+  /** Außerhalb des Cockpits: Meldung am Zahnrad mit „Rückgängig“, wie beim Pad (A515) */
+  const loadSlotAt = (text: string) => {
+    const r = loadSlotText(text);
+    const msg = 'error' in r ? r.error : SLOT_FILE_TEXT.loaded(r.name);
+    notify(msg, undefined, false, 'error' in r ? undefined : { label: SLOT_FILE_TEXT.undo, run: () => dispatch({ type: 'slotUnload', undo: r.undo }) }, gearBtn());
     sayLive(msg);
   };
   const importSlotFile = async (input: HTMLInputElement) => {
     const chosen = input.files?.[0];
     input.value = '';
-    if (chosen) loadSlotText(await chosen.text());
+    if (chosen) loadSlotAt(await chosen.text());
   };
   // A480 (F-80, Schritt 4): „Alles sichern“ und eine solche Datei laden
   const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -5983,7 +5986,7 @@ function DeskApp(props: DeskProps) {
     if (await looksLikeBackup(chosen).catch(() => false)) return loadFull(chosen);
     const raw = await chosen.text();
     // F-158: Slot-Datei hier gewählt → als neuen Slot laden statt Fehlermeldung
-    if (isSlotFile(raw)) return loadSlotText(raw);
+    if (isSlotFile(raw)) return loadSlotAt(raw);
     // A514: Pad-Datei ebenso – als neues Pad auf diesem Desk
     if (isPadFile(raw) && !notesOff) {
       const r = loadPadText(raw);
@@ -5992,7 +5995,7 @@ function DeskApp(props: DeskProps) {
     }
     const result = readTransferFile(raw);
     if (!result.ok) {
-      setNotice(result.error);
+      setNotice(wrongFile(raw, 'desks') ?? result.error);
       return;
     }
     const { file } = result;
@@ -7542,8 +7545,8 @@ function DeskApp(props: DeskProps) {
           onDistribute={distributeDesks}
           onClose={(id) => closePortal(id)}
           onRename={(id, name) => dispatch({ type: 'rename', id, name })}
-          onExportSlot={exportSlot}
-          onImportSlot={() => slotImportRef.current?.click()}
+          onExportSlot={saveSlotFile}
+          onLoadSlot={loadSlotText}
           moveTargets={targetsFor}
           onMove={moveTo}
           onNewWindow={(id, whole) => toWindow(id, null, whole)}

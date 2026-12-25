@@ -57,6 +57,7 @@ import * as TS from './taskStage';
 import * as NL from './notesLayouts';
 import { type FileLayout, addLoadedLayout } from './notesLayoutFile';
 import { type PadFile, type PadLoadAt, loadPad, unloadPad } from './padFile';
+import { type SlotUndo, unloadSlot } from './slotFile';
 import * as RS from './ruleSet';
 import * as RK from './ruleKit';
 import * as RR from './ruleRun';
@@ -511,6 +512,8 @@ export type Action =
   /** A514 (F-206, N9): Pad aus Datei laden und „Rückgängig“ dazu */
   | { type: 'padLoad'; file: PadFile; at: PadLoadAt }
   | { type: 'padUnload'; id: string }
+  /** A515 (F-158): „Rückgängig“ nach dem Laden einer Slot-Datei */
+  | { type: 'slotUnload'; undo: SlotUndo }
   | { type: 'padClose'; id: string }
   /** F-206 Schritt 5 (V85): Cockpit „Notizen“ – Pad auf einen anderen Desk (N10), Schließen rückgängig. */
   | { type: 'padToDesk'; id: string; desk: string; place?: PadPlace }
@@ -1379,6 +1382,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return loadPad(ws, a.file, a.at);
     case 'padUnload':
       return unloadPad(ws, a.id);
+    case 'slotUnload':
+      return unloadSlot(ws, a.undo);
     case 'padClose':
       return Pd.closePad(ws, a.id);
     case 'padToDesk':

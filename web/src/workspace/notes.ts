@@ -1048,21 +1048,7 @@ export function fixDelegated(notes: Note[], viewIds: Set<string>): Note[] {
   });
 }
 
-// ---------- Slot-Datei (F-158) ----------
-
-/** Notizen und Ansichten, auf die die Tabs dieser Portale zeigen (Notizen samt Unter-Notizen, Ansichten samt ihrer Notizen). */
-export function notesForPanels(ws: Workspace, panels: readonly PanelMeta[]): { notes: Note[]; views: NoteView[] } {
-  const viewIds = new Set(panels.flatMap((p) => p.tabs.map((t) => t.view).filter((x): x is string => !!x)));
-  const views = viewsOf(ws).filter((v) => viewIds.has(v.id));
-  const roots = new Set([...panels.flatMap((p) => p.tabs.map((t) => t.note).filter((x): x is string => !!x)), ...views.flatMap(idsIn)]);
-  const ids = new Set<string>();
-  for (const r of roots) {
-    if (!noteById(ws, r)) continue;
-    ids.add(r);
-    for (const d of descendantsOf(ws, r)) ids.add(d.id);
-  }
-  return { notes: notesOf(ws).filter((n) => ids.has(n.id)), views };
-}
+// ---------- Dateien (F-158, F-206; Speichern: noteFile.ts) ----------
 
 /** A514: Verweise `[[Titel|Id]]` im Text umschreiben; `to` = neue Id, null = nur der Titel bleibt, undefined = unverändert. */
 export const mapRefs = (text: string, to: (id: string) => string | null | undefined): string =>

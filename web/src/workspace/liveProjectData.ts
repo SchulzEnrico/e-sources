@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A519", day: "2026-12-25" };
+export const LIVE_STAND = { chat: "A520", day: "2026-12-25" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -75,7 +75,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-150", "title": "Leerer Einstieg statt vorgeladener Seiten", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-151", "title": "Ziehen im Cockpit-Radar", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-152", "title": "Radar im Cockpit als Lagekarte", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
-  {"f": "F-153", "title": "Anordnen im Cockpit-Radar", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 2, "day": "2026-12-25", "base": false},
+  {"f": "F-153", "title": "Anordnen im Cockpit-Radar", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 3, "day": "2026-12-25", "base": false},
   {"f": "F-154", "title": "Benennung überdenken", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 3, "day": "2026-11-22", "base": false},
   {"f": "F-155", "title": "Größe per Tastenkürzel", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 1, "day": "2026-11-22", "base": false},
   {"f": "F-157", "title": "Bebilderte Erklärungen", "state": "done", "group": "Schwebender Launcher (bisher Ablage)", "chats": 4, "day": "2026-11-28", "base": false},
@@ -144,7 +144,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-71", "title": "Zusätzlich Anmeldung über GitHub, Apple und Google.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-72", "title": "Passwort zurücksetzen, Konto löschen, eigene Daten exportieren.", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-73", "title": "Jeder Nutzer sieht nur seine eigenen Sources und Layouts", "state": "open", "group": "Konten und Anmeldung", "chats": 1, "day": "2026-11-20", "base": true},
-  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 17, "day": "2026-11-20", "base": true},
+  {"f": "F-80", "title": "Die Desktop-App speichert alle Daten lokal und funktioniert ohne Internet", "state": "part", "group": "Synchronisierung", "chats": 18, "day": "2026-11-20", "base": true},
   {"f": "F-81", "title": "Mit Konto werden Library, Layouts und Darstellung zwischen allen Geräten abgeglichen, soba", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-82", "title": "Änderungen an verschiedenen Geräten werden pro Eintrag zusammengeführt; bei echtem Konflik", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
   {"f": "F-83", "title": "Die Synchronisierung lässt sich abschalten (rein lokale Nutzung ohne Konto).", "state": "open", "group": "Synchronisierung", "chats": 1, "day": "2026-11-20", "base": true},
@@ -322,6 +322,6 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 61, "day": "2026-12-24", "group": "Layouts", "fs": ["F-189"], "title": "F-189 Web-Suche", "why": "Layouts wurden zu ganzen Arbeitsständen, die sich speichern, wechseln und je Desk merken lassen.", "hours": 8, "done": 0},
   {"no": 62, "day": "2026-12-24", "group": "Fokus und Timer", "fs": ["F-288", "F-289", "F-290"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 44, "done": 2},
   {"no": 63, "day": "2026-12-24", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 1},
-  {"no": 64, "day": "2026-12-25", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-153"], "title": "F-153 Anordnen im Cockpit-Radar", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 4, "done": 1},
+  {"no": 64, "day": "2026-12-25", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-153"], "title": "F-153 Anordnen im Cockpit-Radar", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 6, "done": 1},
   {"no": 65, "day": "2026-12-25", "group": "Toolbox und Integrationen", "fs": ["F-117", "F-108"], "title": "Toolbox und Integrationen: 2 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 6, "done": 1},
 ];

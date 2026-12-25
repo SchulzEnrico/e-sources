@@ -1525,7 +1525,7 @@ export const RADAR_TEXT = {
   tourCockpit: 'Tour durch das Cockpit starten',
   closeTitle: 'Cockpit schließen (Esc)',
   close: 'Cockpit schließen',
-  help: 'Radar: Jeder Desk zeigt seine Slots an ihrer Stelle auf dem Bildschirm. Pfeiltasten wandern zwischen den Slots, Enter öffnet die Portal-Liste. In der Liste wählen Pfeil hoch und runter ein Portal, Pfeil links geht zurück zum Radar. Enter zeigt das Portal, auch auf einem anderen Desk. V verschiebt das Portal, Umschalt und V den ganzen Slot oder tauscht seinen Platz mit einem anderen. H holt ein Portal von einem anderen Desk hierher. Entf schließt es, F2 benennt es um. S setzt den Slot auf die Main Stage seines Desks oder nimmt ihn wieder herunter. Auf einem Slot setzt Alt mit Pfeil ihn in diese Richtung an eine neue Position, Alt, Umschalt und Pfeil macht ihn breiter, schmaler, höher oder flacher; der Desk folgt sofort. Mit der Maus lässt sich eine Portal-Zeile auf einen Slot im Radar ziehen, auf das Feld „Eigener neuer Slot“ über einem Desk, und eine Slot-Kachel auf eine andere: in die Mitte = im Portal ablegen, an den Rand = an dieser Position einsetzen, mit gedrückter Umschalttaste = Platz tauschen. Die Kante zwischen zwei Slots ändert beim Ziehen die Größe. Das Filterfeld zeigt Treffer von allen Desks. Escape schließt das Cockpit.',
+  help: 'Radar: Jeder Desk zeigt seine Slots an ihrer Stelle auf dem Bildschirm. Pfeiltasten wandern zwischen den Slots, Enter öffnet die Portal-Liste. In der Liste wählen Pfeil hoch und runter ein Portal, Pfeil links geht zurück zum Radar. Enter zeigt das Portal, auch auf einem anderen Desk. V verschiebt das Portal, Umschalt und V den ganzen Slot oder tauscht seinen Platz mit einem anderen; ein Rad im Fenster wechselt zwischen beidem. H holt ein Portal von einem anderen Desk hierher. Entf schließt es, F2 benennt es um. S setzt den Slot auf die Main Stage seines Desks oder nimmt ihn wieder herunter. Auf einem Slot setzt Alt mit Pfeil ihn in diese Richtung an eine neue Position, Alt, Umschalt und Pfeil macht ihn breiter, schmaler, höher oder flacher; der Desk folgt sofort. Mit der Maus lässt sich eine Portal-Zeile auf einen Slot im Radar ziehen, auf das Feld „Eigener neuer Slot“ über einem Desk, und eine Slot-Kachel auf eine andere: in die Mitte = im Portal ablegen, an den Rand = an dieser Position einsetzen, mit gedrückter Umschalttaste = Platz tauschen. Die Kante zwischen zwei Slots ändert beim Ziehen die Größe. Das Filterfeld zeigt Treffer von allen Desks. Escape schließt das Cockpit.',
   empty: 'Noch keine Portale – lege oben mit „+ NewSlot“ eine an.',
   noMatch: 'Kein Portal passt.',
   portals: (n: number) => `${n} ${n === 1 ? 'Portal' : 'Portale'}`,
@@ -1576,6 +1576,10 @@ export const RADAR_TEXT = {
   // A519 (F-153): zwei Slots eines Desks tauschen den Platz
   dropSwap: 'Tauschen',
   swapHead: 'Platz tauschen',
+  // A520: Rad im Fenster „Verschieben“
+  moveWhat: 'Was verschieben',
+  moveOne: 'Nur dieses Portal',
+  moveWhole: 'Ganzer Slot',
   swapWith: (label: string) => `Mit „${label}“ tauschen`,
   swapped: (a: string, b: string) => `„${a}“ und „${b}“ haben den Platz getauscht.`,
   stackFull: 'Stack voll',
@@ -1638,6 +1642,9 @@ export const FULL_BACKUP_TEXT = {
   yes: 'Laden',
   loading: 'Prüft die Sicherung …',
   loadFailed: (why: string) => `Laden hat nicht geklappt: ${why}`,
+  // A520 (F-80): Downloadseite web/public/windows/
+  windowsApp: 'Desktop-App für Windows …',
+  windowsHint: 'Download mit Anleitung, öffnet in einem neuen Tab',
   daily: 'Tägliche Sicherung',
   dailyLast: (when: string, size: string) => `Zuletzt ${when}, ${size}. Klick öffnet den Ordner`,
   dailyLooking: 'Sieht nach, wann zuletzt gesichert wurde …',
@@ -8593,7 +8600,7 @@ export const APP_TEXT = {
   versionTip: (v: string, built: string) => `E-Sources, Version ${v}${built ? ` · gebaut am ${built}` : ''}`,
   shell: (v: string) => `Desktop-App, Fassung ${v}`,
   shellOld: 'Für die Desktop-App gibt es eine neue Fassung. Doppelklicke im Ordner „desktop“ auf „E-Sources bauen und öffnen“. Deine Daten bleiben erhalten.',
-  shellOldWin: 'Für die Desktop-App gibt es eine neue Fassung. Beende E-Sources, entpacke die neue Zip-Datei und starte daraus „E-Sources.exe“. Deine Daten bleiben erhalten.',
+  shellOldWin: 'Für die Desktop-App gibt es eine neue Fassung. Beende E-Sources, lade sie unter schulzenrico.github.io/e-sources/windows, entpacke die Zip-Datei und starte daraus „E-Sources.exe“. Deine Daten bleiben erhalten.',
   zone: { center: 'Tauschen', left: 'An dieser Position einsetzen', right: 'An dieser Position einsetzen', top: 'An dieser Position einsetzen', bottom: 'An dieser Position einsetzen' } as Record<'center' | 'left' | 'right' | 'top' | 'bottom', string>,
   area: { left: 'Am Rand einsetzen – links, ganze Höhe', right: 'Am Rand einsetzen – rechts, ganze Höhe', top: 'Am Rand einsetzen – oben, ganze Breite', bottom: 'Am Rand einsetzen – unten, ganze Breite' } as Record<'left' | 'right' | 'top' | 'bottom', string>,
   sideAt: { left: 'links an', right: 'rechts an', top: 'oben an', bottom: 'unten an' } as Record<'left' | 'right' | 'top' | 'bottom', string>,

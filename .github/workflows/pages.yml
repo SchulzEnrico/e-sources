@@ -56,3 +56,66 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # A520 (F-80): Windows-App als Download (GitHub-Release „windows-<Fassung>“, Seite /e-sources/windows/). Gebaut wird nur,
+  # wenn es die Fassung noch nicht gibt; eine veröffentlichte Datei wird nie überschrieben. Zwei Schritte mit getrennten
+  # Rechten: Hier laufen fremde Pakete, aber nur mit Leserecht.
+  windows-bauen:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      fassung: ${{ steps.f.outputs.fassung }}
+      neu: ${{ steps.f.outputs.neu }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: f
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./desktop/e-sources/package.json').version")
+          echo "$V" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'
+          echo "fassung=$V" >> "$GITHUB_OUTPUT"
+          DA=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name == \"windows-$V\")] | length")
+          if [ "$DA" = 0 ]; then echo neu=ja >> "$GITHUB_OUTPUT"; else echo neu=nein >> "$GITHUB_OUTPUT"; fi
+      - if: steps.f.outputs.neu == 'ja'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - if: steps.f.outputs.neu == 'ja'
+        working-directory: desktop
+        run: |
+          npm ci --ignore-scripts
+          node windows_bauen.mjs ../fertig
+          mv ../fertig/E-Sources-Windows-*.zip ../fertig/E-Sources-Windows.zip
+      - if: steps.f.outputs.neu == 'ja'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: fertig/E-Sources-Windows.zip
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  # Nur dieser Schritt darf veröffentlichen; er lädt keinen Code aus dem Repo und keine Pakete.
+  windows-freigeben:
+    needs: windows-bauen
+    if: needs.windows-bauen.outputs.neu == 'ja' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: windows
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.windows-bauen.outputs.fassung }}
+        run: |
+          sha256sum E-Sources-Windows.zip > E-Sources-Windows.zip.sha256
+          gh release create "windows-$V" E-Sources-Windows.zip E-Sources-Windows.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "E-Sources für Windows $V" \
+            --notes "Anleitung: https://schulzenrico.github.io/e-sources/windows/ · © 2026 Enrico Schulz, alle Rechte vorbehalten."

@@ -7083,6 +7083,8 @@ function DeskApp(props: DeskProps) {
               </Item>
               {/* A480 (F-80, Schritt 4): alles in einer Datei; in der App dazu Stand und Ordner der täglichen Sicherung */}
               <Item icon="transfer" hint={FULL_BACKUP_TEXT.saveHint} onClick={() => (close(), void saveFull())}>{FULL_BACKUP_TEXT.save}</Item>
+              {/* A520 (F-80): im Browser der Weg zur Windows-App */}
+              {!desktopVersion() && <Item icon="desk" hint={FULL_BACKUP_TEXT.windowsHint} onClick={() => (close(), void window.open(`${import.meta.env.BASE_URL}windows/`, '_blank', 'noopener'))}>{FULL_BACKUP_TEXT.windowsApp}</Item>}
               {canDaily() && (
                 <Item icon="catFolder"
                   hint={daily.error ? FULL_BACKUP_TEXT.dailyError(daily.error) : daily.last ? FULL_BACKUP_TEXT.dailyLast(new Date(daily.last.zeit).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' }), Dc.sizeText(daily.last.groesse)) : daily.known ? FULL_BACKUP_TEXT.dailyNone : FULL_BACKUP_TEXT.dailyLooking}

@@ -3036,6 +3036,18 @@ button.is-off:hover,
 .overview__tool--x:hover {
   color: var(--accent-ink);
 }
+/* A520: Ohne Maus gibt es kein Darüberfahren – die Knöpfe waren am iPad und iPhone unsichtbar, reagierten aber auf den
+   Finger. Dort immer sichtbar und groß genug; der Name behält den Vorrang vor Seite und „vorn“. */
+@media (hover: none), (pointer: coarse) {
+  .overview__tool { opacity: 1; min-width: 44px; min-height: 44px; padding: 0; display: inline-grid; place-items: center; flex: none; }
+  .overview__target { min-height: 44px; }
+  .fmedia__add, .paper__logoTools, .cover__pic.has-pic .cover__picTools { opacity: 1 !important; }
+}
+/* A520: schmale Liste (iPad hoch, iPhone): Seite und „vorn“ weichen, sonst bliebe vom Namen fast nichts */
+@media (hover: none) and (max-width: 1000px), (pointer: coarse) and (max-width: 1000px) {
+  .overview .overview__row .overview__go { grid-template-columns: 14px minmax(0, 1fr) auto; }
+  .overview .overview__go > .overview__host, .overview .overview__go > .overview__back { display: none; }
+}
 /* F-27: Fenster-Gruppen im Master-Panel */
 .overview__win {
   margin: 14px 4px 8px;
@@ -3251,6 +3263,7 @@ button.is-off:hover,
 }
 .overview__pick-head {
   display: flex;
+  flex-wrap: wrap; /* A520: Rad „Portal oder ganzer Slot“ rutscht bei langem Namen darunter */
   align-items: center;
   gap: 8px;
   justify-content: flex-start;
@@ -10169,6 +10182,8 @@ dialog.fbc::backdrop { background: rgba(0, 0, 0, 0.45); }
 .overview__head.is-ovf-tight, .dc__top.is-ovf-tight { flex-wrap: nowrap; }
 .dc__top.is-ovf-tight .dc__head, .overview__head.is-ovf-tight .overview__name { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .overview__head.is-ovf-tight .radar__filter { min-width: 6em; flex: 1 1 8em; }
+/* A520: Am Telefon steht das Filterfeld in eigener Zeile – auch im knappen Kopf, sonst ragte es rechts hinaus */
+@media (max-width: 760px) { .overview__head.is-ovf-tight { flex-wrap: wrap; } .overview__head.is-ovf-tight::after { display: none; } .overview__head.is-ovf-tight > .radar__filter { flex: 1 0 100%; } }
 /* V112 F-228 Stufe 2: Stapel-Leiste in voller Länge schwebend (StackBar.tsx) – deckend, Einträge in Mindesthöhe */
 .stack.is-ovf-long .stack__inner { z-index: 1200; width: 150px; right: auto; bottom: auto; border-radius: 10px; background: var(--panel); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(var(--accent-rgb), 0.95), 0 0 22px rgba(var(--accent-rgb), 0.45); }
 .stack.is-ovf-long .stack__item { flex: 0 0 20px; }

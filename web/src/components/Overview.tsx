@@ -197,7 +197,7 @@ export function targetText(t: MoveTarget, winName: string): string {
  * F-28: Zielauswahl im Fokus-Radar – Liste aller Ziele, nach Fenstern gruppiert. Tastatur:
  * ↑/↓/Pos1/Ende wählen, Enter legt ab, Esc bricht ab (Fokus zurück auf die Zeile).
  */
-function MovePicker(props: { title: string; targets: MoveTarget[]; swaps?: { area: string; label: string }[]; onSwap?: (area: string) => void; here: string; winName: (w: string) => string; onPick: (t: MoveTarget) => void; onNewWindow: () => void; onCancel: () => void }) {
+function MovePicker(props: { title: string; whole: boolean; onWhole?: (whole: boolean) => void; targets: MoveTarget[]; swaps?: { area: string; label: string }[]; onSwap?: (area: string) => void; here: string; winName: (w: string) => string; onPick: (t: MoveTarget) => void; onNewWindow: () => void; onCancel: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const usable = props.targets.filter((t) => !t.disabled);
   useEffect(() => {
@@ -206,6 +206,7 @@ function MovePicker(props: { title: string; targets: MoveTarget[]; swaps?: { are
   }, []);
   const wins = [...new Set(props.targets.map((t) => t.win))].sort((a, b) => (a === props.here ? -1 : b === props.here ? 1 : 0));
   const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' && (e.target as HTMLElement).closest('.mwheel')) return; // A520: Pfeile am Rad drehen das Rad
     const all = [...(box.current?.querySelectorAll<HTMLButtonElement>('button.overview__target:not(:disabled)') ?? [])];
     const i = all.indexOf(document.activeElement as HTMLButtonElement);
     const go = (k: number) => all[(k + all.length) % all.length]?.focus();
@@ -229,8 +230,20 @@ function MovePicker(props: { title: string; targets: MoveTarget[]; swaps?: { are
           <Icon name="close" size={14} />
         </button>
         <strong>{props.title}</strong>
+        {/* A520 (F-153): Portal oder ganzer Slot auch ohne Umschalttaste, z. B. auf dem iPad */}
+        {props.onWhole && (
+          <ModeWheel
+            label={RADAR_TEXT.moveWhat}
+            options={[
+              { id: 'one', name: RADAR_TEXT.moveOne, icon: 'portal' },
+              { id: 'whole', name: RADAR_TEXT.moveWhole, icon: 'slot' },
+            ]}
+            value={props.whole ? 'whole' : 'one'}
+            onChange={(id) => props.onWhole!(id === 'whole')}
+          />
+        )}
       </div>
-      {usable.length === 0 && <p className="overview__empty">{RADAR_TEXT.pickNone}</p>}
+      {usable.length === 0 && !props.swaps?.length && <p className="overview__empty">{RADAR_TEXT.pickNone}</p>}
       {wins.map((w) => {
         const items = props.targets.filter((t) => t.win === w);
         if (items.length === 0) return null;
@@ -1212,17 +1225,22 @@ export function Overview(p: OverviewProps) {
             const title = RADAR_TEXT.moveTitle(m.name, moving.whole);
             // A519: nur, wenn die Anordnung dieses Desks bekannt ist; die feste Main Stage fehlt in der Liste
             const own = tileOfPanel(moving.id);
-            const ownLeaf = own && moving.whole && own.w.tree ? leafOf(own) : null;
-            const swaps =
+            const ownLeaf = own?.w.tree ? leafOf(own) : null;
+            const canSwap =
               own && ownLeaf && !St.stageLocks(p.ws, own.w.win, ownLeaf)
                 ? own.w.areas.flatMap((a) => {
                     const area = a === own.a ? null : leafOf({ w: own.w, a });
                     return area && !St.stageLocks(p.ws, own.w.win, area) ? [{ area, label: a.title }] : [];
                   })
                 : [];
+            const swaps = moving.whole ? canSwap : [];
+            // A520: das Rad steht nur da, wo beides etwas anderes tut (mehrere Portale im Slot oder ein Slot zum Tauschen)
+            const both = !!own && (own.a.panels.length > 1 || canSwap.length > 0);
             return (
               <MovePicker
                 title={title}
+                whole={moving.whole}
+                onWhole={both ? (whole) => setMoving({ id: moving.id, whole }) : undefined}
                 targets={p.moveTargets(moving.id, moving.whole).filter((t) => !(t.area === NEW_AREA && t.disabled && t.win === (m.win ?? '')))}
                 swaps={swaps}
                 onSwap={(area) => {

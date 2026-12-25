@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>E-Sources für Windows</title>
+<link rel="icon" href="../favicon.svg">
+<style>
+:root { color-scheme: light dark; --bg: #eceef3; --card: #fff; --text: #17181c; --soft: #50535c; --line: #cfd2da; --red: #a3352a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0c0c0f; --card: #17181d; --text: #f1f1f4; --soft: #b4b7c0; --line: #34363e; --red: #b23d31; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, "Segoe UI", sans-serif; hyphens: manual; }
+main { max-width: 720px; margin: 0 auto; padding: 32px 20px 56px; }
+header { display: flex; align-items: center; gap: 16px; }
+header img { width: 56px; height: 56px; }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 0; }
+h2 { font-size: 1.15rem; margin: 0 0 8px; }
+p { margin: 0 0 10px; }
+.soft { color: var(--soft); }
+.load { display: inline-block; margin: 20px 0 8px; padding: 14px 24px; border-radius: 10px; background: var(--red); color: #fff; font-weight: 700; text-decoration: none; }
+.load:hover { text-decoration: underline; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+ol { list-style: none; counter-reset: s; margin: 24px 0; padding: 0; }
+li { counter-increment: s; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 8px 60px; margin: 0 0 12px; }
+li::before { content: counter(s); position: absolute; left: 18px; top: 14px; font-size: 1.35rem; font-weight: 700; color: var(--soft); }
+section { margin-top: 28px; }
+@media (max-width: 420px) { li { padding-left: 46px; } li::before { left: 14px; } }
+</style>
+</head>
+<body>
+<main>
+<header><img src="../app-icon.svg" alt=""><h1>E‑Sources für Windows</h1></header>
+<p><a class="load" href="https://github.com/SchulzEnrico/e-sources/releases/latest/download/E-Sources-Windows.zip">Herunterladen (rund 160 MB)</a></p>
+<p class="soft">Windows 10 oder 11, 64 Bit. Nichts zu installieren, keine Administratorrechte nötig.</p>
+<ol>
+<li><h2>Herunterladen</h2><p>Klicke oben auf „Herunterladen“. Meldet Edge, die Datei werde selten heruntergeladen: auf „…“ neben der Datei klicken und „Beibehalten“ wählen.</p></li>
+<li><h2>Entpacken</h2><p>Öffne den Ordner „Downloads“. Klicke mit der rechten Maustaste auf „E‑Sources-Windows“ und wähle „Alle extrahieren …“, dann „Extrahieren“.</p></li>
+<li><h2>Starten</h2><p>Öffne im entpackten Ordner den Ordner „E‑Sources“ und doppelklicke auf „E‑Sources“ mit dem roten Zeichen (E‑Sources.exe).</p></li>
+<li><h2>Beim ersten Start bestätigen</h2><p>Erscheint „Der Computer wurde durch Windows geschützt“: auf „Weitere Informationen“ klicken, dann auf „Trotzdem ausführen“. Windows zeigt das, weil die App noch kein gekauftes Zertifikat hat. Bestätige es nur, wenn du die Datei von dieser Seite geladen hast.</p></li>
+</ol>
+<section>
+<h2>Gut zu wissen</h2>
+<p>Lässt sich die App an einem Firmenrechner nicht starten, hat die IT eigene Programme gesperrt. Dann bitte dort nachfragen. Im Browser geht E‑Sources unter <a href="../">schulzenrico.github.io/e-sources</a> auch so.</p>
+<p>Neue Fassung: E‑Sources beenden, neu herunterladen, entpacken, starten. Deine Daten bleiben, sie liegen getrennt vom Programm.</p>
+<p>Die Oberfläche erneuert sich von selbst, dafür musst du nichts laden.</p>
+</section>
+<p class="soft">© 2026 Enrico Schulz. Alle Rechte vorbehalten. Weitergeben, Kopieren und Verändern nur mit schriftlicher Erlaubnis.</p>
+</main>
+</body>
+</html>

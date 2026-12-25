@@ -153,7 +153,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'move',
       title: 'Verschieben und Holen',
       target: `${C}.is-portals .overview__list .overview__row`,
-      text: 'V verschiebt ein Portal auf einen anderen Slot oder Desk, Umschalt+V den ganzen Slot oder tauscht seinen Platz mit einem anderen. H holt ein Portal von einem anderen Desk hierher. Mit der Maus ziehst du eine Zeile auf einen Slot im Radar.',
+      text: 'V verschiebt ein Portal auf einen anderen Slot oder Desk, Umschalt+V den ganzen Slot oder tauscht seinen Platz mit einem anderen. Mit dem Finger: ⇅ an der Zeile antippen, das Rad wählt „Nur dieses Portal“ oder „Ganzer Slot“. H holt ein Portal von einem anderen Desk hierher. Mit der Maus ziehst du eine Zeile auf einen Slot im Radar.',
     },
     {
       id: 'arrange',

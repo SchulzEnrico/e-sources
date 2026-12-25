@@ -153,13 +153,13 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'move',
       title: 'Verschieben und Holen',
       target: `${C}.is-portals .overview__list .overview__row`,
-      text: 'V verschiebt ein Portal auf einen anderen Slot oder Desk, Umschalt+V den ganzen Slot. H holt ein Portal von einem anderen Desk hierher. Mit der Maus ziehst du eine Zeile auf einen Slot im Radar.',
+      text: 'V verschiebt ein Portal auf einen anderen Slot oder Desk, Umschalt+V den ganzen Slot oder tauscht seinen Platz mit einem anderen. H holt ein Portal von einem anderen Desk hierher. Mit der Maus ziehst du eine Zeile auf einen Slot im Radar.',
     },
     {
       id: 'arrange',
       title: 'Slots anordnen',
       target: `${C}.is-portals .radar__map:not(.lc__map)`,
-      text: 'Eine Slot-Kachel auf eine andere ziehen: in die Mitte = dort ablegen, an den Rand = an dieser Stelle einsetzen. Die Kante zwischen zwei Slots ändert die Größe. Per Tastatur: Alt+Pfeil versetzt, Alt+Umschalt+Pfeil ändert die Größe. Eine feste Main Stage bleibt, wo sie ist.',
+      text: 'Eine Slot-Kachel auf eine andere ziehen: in die Mitte = dort ablegen, an den Rand = an dieser Stelle einsetzen, mit gedrückter Umschalttaste = Platz tauschen. Die Kante zwischen zwei Slots ändert die Größe. Per Tastatur: Alt+Pfeil versetzt, Alt+Umschalt+Pfeil ändert die Größe. Eine feste Main Stage bleibt, wo sie ist.',
     },
     {
       id: 'filter',

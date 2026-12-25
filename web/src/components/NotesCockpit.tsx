@@ -237,9 +237,10 @@ export function NotesCockpit(p: NotesCockpitProps) {
     setUndo({ text });
   };
   const loadPad = async (f: File) => {
-    const r = p.onLoad!(await readPart(f));
+    const { text: raw, missing } = await readPart(f);
+    const r = p.onLoad!(raw);
     if ('error' in r) return p.say(r.error), setUndo({ text: r.error });
-    const text = PF.loaded(r.name);
+    const text = PF.loaded(r.name, missing);
     p.say(text);
     setUndo({ text, run: () => (p.dispatch({ type: 'padUnload', id: r.id }), p.say(PF.undone), toTile(tiles[0]?.id)) });
     setSel(r.id);

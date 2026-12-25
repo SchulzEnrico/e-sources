@@ -62,19 +62,26 @@ export async function withPics<T extends WithNotes>(file: T, get: (id: string) =
   return { file: pics.length ? { ...file, pics } : file, missing: ids.length - pics.length };
 }
 
-/** Bilder einer Datei prüfen: nur solche, die ihre Notizen zeigen. */
-export function readPics(text: string): { id: string; mime: string; w: number; h: number; bytes: Uint8Array<ArrayBuffer> }[] {
-  if (!text.includes('"pics"')) return [];
+/** Datei mit Notizen und Bildern; null = keine der drei Arten. */
+function parsePart(text: string): { notes: Note[]; pics: unknown } | null {
   let d: { format?: unknown; notes?: unknown; pics?: unknown } | null;
   try {
     d = JSON.parse(text) as typeof d;
   } catch {
-    return [];
+    return null;
   }
-  if (!d || !FORMATS.includes(d.format as string) || !Array.isArray(d.pics) || !Array.isArray(d.notes)) return [];
-  const shown = new Set(
-    picIds(d.notes.flatMap((n: Partial<Note> | null) => (n && typeof n === 'object' ? [{ text: typeof n.text === 'string' ? n.text : '', cover: typeof n.cover?.img === 'string' ? n.cover : undefined } as Note] : []))),
-  );
+  if (!d || !FORMATS.includes(d.format as string) || !Array.isArray(d.notes)) return null;
+  const notes = d.notes.flatMap((n: Partial<Note> | null) => (n && typeof n === 'object' ? [{ text: typeof n.text === 'string' ? n.text : '', cover: typeof n.cover?.img === 'string' ? n.cover : undefined } as Note] : []));
+  return { notes, pics: d.pics };
+}
+const shownIds = (text: string): string[] => (/es-img:|"img"/.test(text) ? picIds(parsePart(text)?.notes) : []);
+
+/** Bilder einer Datei prüfen: nur solche, die ihre Notizen zeigen. */
+export function readPics(text: string): { id: string; mime: string; w: number; h: number; bytes: Uint8Array<ArrayBuffer> }[] {
+  if (!text.includes('"pics"')) return [];
+  const d = parsePart(text);
+  if (!d || !Array.isArray(d.pics)) return [];
+  const shown = new Set(picIds(d.notes));
   const num = (v: unknown) => (typeof v === 'number' && v > 0 && v < 100_000 ? Math.round(v) : 0);
   return d.pics.flatMap((p: Partial<FilePic> | null) => {
     if (!p || typeof p !== 'object' || typeof p.id !== 'string' || typeof p.data !== 'string' || !shown.delete(p.id)) return [];
@@ -88,8 +95,11 @@ export function readPics(text: string): { id: string; mime: string; w: number; h
   });
 }
 
-/** Text einer gewählten Datei; ihre Bilder liegen danach schon auf dem Gerät, bevor die Notizen erscheinen. */
-export async function readPart(f: Blob, store: { get: (id: string) => Promise<Pic | undefined>; put: (p: Pic) => Promise<boolean> } = { get: getPic, put: putPic }): Promise<string> {
+/**
+ * Text einer gewählten Datei; ihre Bilder liegen danach schon auf dem Gerät, bevor die Notizen erscheinen. A519: `missing` = so
+ * viele Bilder ihrer Notizen gibt es hier trotzdem nicht (waren nicht in der Datei oder der Speicher des Geräts nimmt sie nicht).
+ */
+export async function readPart(f: Blob, store: { get: (id: string) => Promise<Pic | undefined>; put: (p: Pic) => Promise<boolean> } = { get: getPic, put: putPic }): Promise<{ text: string; missing: number }> {
   const text = await f.text();
   let added = 0;
   for (const p of readPics(text)) {
@@ -97,5 +107,7 @@ export async function readPart(f: Blob, store: { get: (id: string) => Promise<Pi
     if (await store.put({ id: p.id, mime: p.mime, w: p.w, h: p.h, at: Date.now(), blob: new Blob([p.bytes], { type: p.mime }) })) added++;
   }
   if (added && typeof window !== 'undefined') window.dispatchEvent(new Event(PIC_EVENT));
-  return text;
+  let missing = 0;
+  for (const id of shownIds(text)) if (!(await store.get(id).catch(() => undefined))) missing++;
+  return { text, missing };
 }

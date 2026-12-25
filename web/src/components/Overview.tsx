@@ -128,7 +128,8 @@ export interface OverviewProps {
   /** F-153: Mindestgröße einer Area in diesem Fenster (Anteile der Fläche). */
   min: T.Min;
   /** F-153: neue Anordnung für ein Fenster übernehmen ('' = Hauptfenster). */
-  onLayout: (win: string, tree: T.Node) => void;
+  /** false = abgelehnt (Main Stage, Anordnung des Desks unbekannt) */
+  onLayout: (win: string, tree: T.Node) => boolean;
   onDismiss: () => void;
   /** F-172: Cockpit-Tour starten (Knopf im Kopf). */
   onTour?: () => void;
@@ -182,7 +183,8 @@ export interface OverviewProps {
   opacity?: { pads: number; dock: number; setPads: (v: number) => void; setDock: (v: number) => void };
 }
 
-type Dock = { win: string; leaf: string; target: string; zone: T.Side; label: string };
+/** A519: `center` = Platz tauschen (Umschalt gedrückt). */
+type Dock = { win: string; leaf: string; target: string; zone: T.Zone; label: string };
 
 /** F-28: Text eines Ziels, z. B. „Auf „Recherche“ (3)“ oder „Eigene neue Area – kein Platz“. */
 export function targetText(t: MoveTarget, winName: string): string {
@@ -195,7 +197,7 @@ export function targetText(t: MoveTarget, winName: string): string {
  * F-28: Zielauswahl im Fokus-Radar – Liste aller Ziele, nach Fenstern gruppiert. Tastatur:
  * ↑/↓/Pos1/Ende wählen, Enter legt ab, Esc bricht ab (Fokus zurück auf die Zeile).
  */
-function MovePicker(props: { title: string; targets: MoveTarget[]; here: string; winName: (w: string) => string; onPick: (t: MoveTarget) => void; onNewWindow: () => void; onCancel: () => void }) {
+function MovePicker(props: { title: string; targets: MoveTarget[]; swaps?: { area: string; label: string }[]; onSwap?: (area: string) => void; here: string; winName: (w: string) => string; onPick: (t: MoveTarget) => void; onNewWindow: () => void; onCancel: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const usable = props.targets.filter((t) => !t.disabled);
   useEffect(() => {
@@ -248,6 +250,21 @@ function MovePicker(props: { title: string; targets: MoveTarget[]; here: string;
           </ul>
         );
       })}
+      {/* A519 (F-153): Platz tauschen – nur für ganze Slots, mit Slots desselben Desks */}
+      {!!props.swaps?.length && (
+        <ul className="overview__pick-list" aria-label={RADAR_TEXT.swapHead}>
+          <li className="overview__pick-win" aria-hidden="true">
+            {RADAR_TEXT.swapHead}
+          </li>
+          {props.swaps.map((s) => (
+            <li key={s.area}>
+              <button type="button" className="overview__target" onClick={() => props.onSwap?.(s.area)}>
+                {RADAR_TEXT.swapWith(s.label)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <ul className="overview__pick-list" aria-label={RADAR_TEXT.newDesk}>
         <li>
           <button type="button" className="overview__target" onClick={props.onNewWindow}>
@@ -381,10 +398,11 @@ export function Overview(p: OverviewProps) {
     if (text) setSaid(text), setSlotNote({ text });
   };
   const loadSlot = async (f: File) => {
-    const r = p.onLoadSlot!(await readPart(f));
+    const { text: raw, missing } = await readPart(f);
+    const r = p.onLoadSlot!(raw);
     if ('error' in r) return setSaid(r.error), setSlotNote({ text: r.error });
     const back = selTile?.a.id;
-    const text = SLOT_FILE_TEXT.loaded(r.name);
+    const text = SLOT_FILE_TEXT.loaded(r.name, missing);
     setSaid(text);
     setSlotNote({
       text,
@@ -453,8 +471,14 @@ export function Overview(p: OverviewProps) {
     setSaid(text === RADAR_TEXT.fetched(1) ? RADAR_TEXT.fetchedName(name) : text);
   };
   // F-207 (V97, M1): Taste S setzt den Slot auf die Main Stage seines Desks bzw. nimmt ihn herunter – Meldung am Ort
-  const [stageNote, setStageNote] = useState<null | { text: string; undo: () => void }>(null);
+  const [stageNote, setStageNote] = useState<null | { text: string; undo?: () => void; icon: 'spotlight' | 'swap' }>(null);
   const stageT = useNoticeTimer();
+  const tellNote = (text: string, undo?: () => void, icon: 'spotlight' | 'swap' = 'spotlight') => {
+    stageT.stop();
+    setStageNote({ text, undo, icon });
+    stageT.arm(() => setStageNote(null), 2);
+    setSaid(text);
+  };
   const toggleStage = (t: (typeof tiles)[number]) => {
     const area = leafOf(t);
     const dispatch = p.dispatch;
@@ -465,10 +489,18 @@ export function Overview(p: OverviewProps) {
     dispatch({ type: 'stageSet', desk, area: on ? null : area });
     const prev = !on && r.undo ? tiles.find((x) => x.w.win === desk && leafOf(x) === r.undo!.area) : undefined;
     const text = on ? STAGE_TEXT.cleared(t.a.title) : prev ? STAGE_TEXT.replaced(t.a.title, prev.a.title) : STAGE_TEXT.set(t.a.title);
-    stageT.stop();
-    setStageNote({ text, undo: () => dispatch({ type: 'stageRestore', desk, undo: r.undo }) });
-    stageT.arm(() => setStageNote(null), 2);
-    setSaid(text);
+    tellNote(text, () => dispatch({ type: 'stageRestore', desk, undo: r.undo }));
+  };
+  /** A519 (F-153): zwei Slots eines Desks tauschen den Platz, ihre Größen bleiben, wo sie sind; Meldung mit „Rückgängig“ am Ort. */
+  const swapTiles = (win: string, a: string, b: string) => {
+    const tree = wins.find((w) => w.win === win)?.tree;
+    const tileOf = (leaf: string) => tiles.find((t) => t.w.win === win && leafOf(t) === leaf);
+    const [from, to] = [tileOf(a), tileOf(b)];
+    if (!tree || !from || !to) return;
+    if (St.stageLocks(p.ws, win, a) || St.stageLocks(p.ws, win, b)) return tellNote(STAGE_TEXT.lockedSwap);
+    if (!p.onLayout(win, T.drop(tree, a, b, 'center'))) return; // z. B. Mindestgröße der Main Stage, die Meldung kommt von dort
+    tellNote(RADAR_TEXT.swapped(from.a.title, to.a.title), () => p.onLayout(win, tree), 'swap');
+    toTile(from.a.id);
   };
   const close = (id: string, name: string) => {
     const i = order.indexOf(id);
@@ -492,7 +524,10 @@ export function Overview(p: OverviewProps) {
     let started = false;
     let last: NonNullable<typeof drag> | null = null;
     const blocked = (win: string, area: string): MoveTarget => ({ win, area, label: '', count: 0, disabled: true });
+    let swap = e.shiftKey; // A519: Umschalt = Platz tauschen, auch erst während des Ziehens gedrückt
+    let at: PointerEvent | null = null;
     const move = (ev: PointerEvent) => {
+      at = ev;
       if (!started && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
       if (!started) document.body.classList.add('gesture');
       started = true;
@@ -507,7 +542,9 @@ export function Overview(p: OverviewProps) {
       const mapEl = el?.closest<HTMLElement>('.radar__map');
       if (whole && fromLeaf && mapEl && (mapEl.dataset.win ?? '') === fromWin) {
         const edge = nearestSide(ev.clientX, ev.clientY, mapEl.getBoundingClientRect());
-        if (edge[1] < MAP_BAND_PX) dock = { win: fromWin, leaf: fromLeaf, target: T.AREA, zone: edge[0], label: '' };
+        if (swap) {
+          if (tile && tile.dataset.key !== fromTile && tile.dataset.area) dock = { win: fromWin, leaf: fromLeaf, target: tile.dataset.area, zone: 'center', label: tile.dataset.title ?? '' };
+        } else if (edge[1] < MAP_BAND_PX) dock = { win: fromWin, leaf: fromLeaf, target: T.AREA, zone: edge[0], label: '' };
         else if (tile && tile.dataset.key !== fromTile && tile.dataset.area) {
           const d = [nearestSide(ev.clientX, ev.clientY, tile.getBoundingClientRect(), true)];
           if (d[0][1] < DOCK_BAND) dock = { win: fromWin, leaf: fromLeaf, target: tile.dataset.area, zone: d[0][0], label: tile.dataset.title ?? '' };
@@ -528,9 +565,16 @@ export function Overview(p: OverviewProps) {
       last = { name, whole, x: ev.clientX, y: ev.clientY, over, target, dock };
       setDrag(last);
     };
+    const onShift = (ev: globalThis.KeyboardEvent) => {
+      if (ev.key !== 'Shift' || swap === (ev.type === 'keydown')) return;
+      swap = ev.type === 'keydown';
+      if (at && started) move(at);
+    };
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('keydown', onShift, true);
+      window.removeEventListener('keyup', onShift, true);
       document.body.classList.remove('gesture');
       setDrag(null);
       setTimeout(() => (dragged.current = false), 0);
@@ -542,6 +586,7 @@ export function Overview(p: OverviewProps) {
       }
       if (d?.dock) {
         const k = d.dock;
+        if (k.zone === 'center') return swapTiles(k.win, k.leaf, k.target);
         const tree = wins.find((w) => w.win === k.win)?.tree;
         const next = tree ? T.drop(tree, k.leaf, k.target, k.zone) : null;
         if (!tree || !next || JSON.stringify(next) === JSON.stringify(tree)) {
@@ -565,8 +610,11 @@ export function Overview(p: OverviewProps) {
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('keydown', onShift, true);
+    window.addEventListener('keyup', onShift, true);
   };
   const dropText = (d: NonNullable<typeof drag>) => {
+    if (d.dock?.zone === 'center') return ARRANGE_TEXT.dropSwap(d.dock.label);
     if (d.dock) return d.dock.target === T.AREA ? ARRANGE_TEXT.dropEdge(d.dock.zone) : ARRANGE_TEXT.dropAt(d.dock.zone, d.dock.label);
     if (!d.target) return '';
     if (d.target.disabled) return d.target.area === NEW_AREA ? ARRANGE_TEXT.dropNoRoom : ARRANGE_TEXT.dropStackFull;
@@ -897,7 +945,7 @@ export function Overview(p: OverviewProps) {
             q && hits(t) && 'is-hit',
             over && 'is-drop',
             over && drag?.target?.disabled && 'is-no',
-            dockHere && `is-dock is-dock-${drag!.dock!.zone}`,
+            dockHere && (drag!.dock!.zone === 'center' ? 'is-swap' : `is-dock is-dock-${drag!.dock!.zone}`),
             a.stage && 'is-stage',
           ]
             .filter(Boolean)
@@ -933,7 +981,7 @@ export function Overview(p: OverviewProps) {
               {/* F-153: Was beim Loslassen passiert – in Worten, nicht nur als Farbe */}
               {(over || dockHere) && (
                 <span className="radar__droplabel" aria-hidden="true">
-                  {dockHere ? RADAR_TEXT.dropHere : drag?.target?.disabled ? RADAR_TEXT.stackFull : RADAR_TEXT.dropIn}
+                  {dockHere ? (drag!.dock!.zone === 'center' ? RADAR_TEXT.dropSwap : RADAR_TEXT.dropHere) : drag?.target?.disabled ? RADAR_TEXT.stackFull : RADAR_TEXT.dropIn}
                 </span>
               )}
               {a.stage && (
@@ -1162,10 +1210,25 @@ export function Overview(p: OverviewProps) {
             const m = p.ws.panels.find((x) => x.id === moving.id);
             if (!m) return null;
             const title = RADAR_TEXT.moveTitle(m.name, moving.whole);
+            // A519: nur, wenn die Anordnung dieses Desks bekannt ist; die feste Main Stage fehlt in der Liste
+            const own = tileOfPanel(moving.id);
+            const ownLeaf = own && moving.whole && own.w.tree ? leafOf(own) : null;
+            const swaps =
+              own && ownLeaf && !St.stageLocks(p.ws, own.w.win, ownLeaf)
+                ? own.w.areas.flatMap((a) => {
+                    const area = a === own.a ? null : leafOf({ w: own.w, a });
+                    return area && !St.stageLocks(p.ws, own.w.win, area) ? [{ area, label: a.title }] : [];
+                  })
+                : [];
             return (
               <MovePicker
                 title={title}
                 targets={p.moveTargets(moving.id, moving.whole).filter((t) => !(t.area === NEW_AREA && t.disabled && t.win === (m.win ?? '')))}
+                swaps={swaps}
+                onSwap={(area) => {
+                  setMoving(null);
+                  swapTiles(own!.w.win, ownLeaf!, area);
+                }}
                 here={m.win ?? ''}
                 winName={(w) => windowName(p.ws, w)}
                 onCancel={() => {
@@ -1270,26 +1333,31 @@ export function Overview(p: OverviewProps) {
           </>
         ) : (
           <div className="radar">
-            <div className="radar__maps">{wins.map(map)}</div>
-            {/* F-207 (V97): Meldung am Ort, direkt unter dem Radar */}
-            {stageNote && (
-              <p className="overview__stagenote">
-                <Icon name="spotlight" size={14} />
-                <span>{stageNote.text}</span>
-                <button
-                  type="button"
-                  className="audio__undo"
-                  onClick={() => {
-                    stageT.stop();
-                    stageNote.undo();
-                    setStageNote(null);
-                    setSaid(STAGE_TEXT.undo);
-                  }}
-                >
-                  {STAGE_TEXT.undo}
-                </button>
-              </p>
-            )}
+            <div className="radar__maps">
+              {wins.map(map)}
+              {/* F-207 (V97): Meldung am Ort, direkt unter dem Radar; in dessen Spalte, sonst rutscht die Liste daneben weg (A519) */}
+              {stageNote && (
+                <p className="overview__stagenote">
+                  <Icon name={stageNote.icon} size={14} />
+                  <span>{stageNote.text}</span>
+                  {stageNote.undo && (
+                    <button
+                      type="button"
+                      className="audio__undo"
+                      onClick={() => {
+                        stageT.stop();
+                        stageNote.undo!();
+                        setStageNote(null);
+                        setSaid(STAGE_TEXT.undo);
+                        toTile(sel ?? undefined);
+                      }}
+                    >
+                      {STAGE_TEXT.undo}
+                    </button>
+                  )}
+                </p>
+              )}
+            </div>
             {/* V54 (Wunsch Enrico): Kennzeichnung über dem Rahmen, nicht darin */}
             <div className="radar__side">
               {detailKind && (

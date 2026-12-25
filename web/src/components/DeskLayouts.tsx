@@ -247,13 +247,13 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
     say(text);
   };
   const loadFile = async (chosen: File) => {
-    const raw = await readPart(chosen);
+    const { text: raw, missing } = await readPart(chosen);
     const read = DF.readDeskLayoutFile(raw);
     if (!read.ok) return setError((read.error === 'format' && wrongFile(raw)) || LT.fileError[read.error]);
     const r = DF.loadDeskLayout(ws, win, read.file);
     if (!r) return setError(LT.full(DL.LAYOUT_MAX));
     dispatch({ type: 'replace', ws: r.ws });
-    const text = LT.loaded(r.name);
+    const text = LT.loaded(r.name, missing);
     const before = shown.id;
     show(r.undo.id);
     say(text);

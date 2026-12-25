@@ -43,7 +43,8 @@ describe('A518 Bilder in Dateien', () => {
     expect(missing).toBe(0);
     expect(file.pics!.map((p) => [p.id, p.mime, p.w])).toEqual([['bild-1', 'image/jpeg', 4], ['bild_2', 'image/png', 4]]);
     const there = shelf();
-    const text = await readPart(new Blob([JSON.stringify(file, null, 2)]), there);
+    const { text, missing: gone } = await readPart(new Blob([JSON.stringify(file, null, 2)]), there);
+    expect(gone).toBe(0);
     expect(JSON.parse(text)).toEqual(JSON.parse(JSON.stringify(file)));
     expect([...there.m.keys()]).toEqual(['bild-1', 'bild_2']);
     expect([...new Uint8Array(await there.m.get('bild-1')!.blob.arrayBuffer())]).toEqual(JPG);

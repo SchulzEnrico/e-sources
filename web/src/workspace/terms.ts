@@ -198,7 +198,7 @@ export const DESK_LAYOUT_TEXT = {
   noPortals: 'Dieses Layout hat keine Portale, es gibt nichts zu speichern.',
   load: 'Layout laden …',
   loadHint: 'Ein Desk-Layout aus einer Datei hinzufügen. Dieser Desk bleibt, wie er ist, bis du wechselst.',
-  loaded: (name: string) => `Layout „${name}“ geladen.`,
+  loaded: (name: string, missing = 0) => `Layout „${name}“ geladen.${picsNotHere(missing)}`,
   unloaded: 'Das geladene Layout ist wieder weg.',
   fileError: {
     json: 'Die Datei ist kein gültiges JSON.',
@@ -494,6 +494,7 @@ export const ARRANGE_TEXT = {
   /** Ansage beim Ziehen im Cockpit (V236, NF-04: ganze Sätze statt Satzteile) */
   dropEdge: (side: 'left' | 'right' | 'top' | 'bottom') => ` → am ${({ left: 'linken', right: 'rechten', top: 'oberen', bottom: 'unteren' } as const)[side]} Rand einsetzen`,
   dropAt: (side: 'left' | 'right' | 'top' | 'bottom', label: string) => ` → ${({ left: 'links an', right: 'rechts an', top: 'oben an', bottom: 'unten an' } as const)[side]} „${label}“ einsetzen`,
+  dropSwap: (label: string) => ` → mit „${label}“ tauschen`,
   dropNoRoom: ' → kein Platz für einen neuen Slot',
   dropStackFull: ' → Stack voll',
   dropNewSlot: ' → eigener neuer Slot',
@@ -1524,7 +1525,7 @@ export const RADAR_TEXT = {
   tourCockpit: 'Tour durch das Cockpit starten',
   closeTitle: 'Cockpit schließen (Esc)',
   close: 'Cockpit schließen',
-  help: 'Radar: Jeder Desk zeigt seine Slots an ihrer Stelle auf dem Bildschirm. Pfeiltasten wandern zwischen den Slots, Enter öffnet die Portal-Liste. In der Liste wählen Pfeil hoch und runter ein Portal, Pfeil links geht zurück zum Radar. Enter zeigt das Portal, auch auf einem anderen Desk. V verschiebt das Portal, Umschalt und V den ganzen Slot. H holt ein Portal von einem anderen Desk hierher. Entf schließt es, F2 benennt es um. S setzt den Slot auf die Main Stage seines Desks oder nimmt ihn wieder herunter. Auf einem Slot setzt Alt mit Pfeil ihn in diese Richtung an eine neue Position, Alt, Umschalt und Pfeil macht ihn breiter, schmaler, höher oder flacher; der Desk folgt sofort. Mit der Maus lässt sich eine Portal-Zeile auf einen Slot im Radar ziehen, auf das Feld „Eigener neuer Slot“ über einem Desk, und eine Slot-Kachel auf eine andere: in die Mitte = im Portal ablegen, an den Rand = an dieser Position einsetzen. Die Kante zwischen zwei Slots ändert beim Ziehen die Größe. Das Filterfeld zeigt Treffer von allen Desks. Escape schließt das Cockpit.',
+  help: 'Radar: Jeder Desk zeigt seine Slots an ihrer Stelle auf dem Bildschirm. Pfeiltasten wandern zwischen den Slots, Enter öffnet die Portal-Liste. In der Liste wählen Pfeil hoch und runter ein Portal, Pfeil links geht zurück zum Radar. Enter zeigt das Portal, auch auf einem anderen Desk. V verschiebt das Portal, Umschalt und V den ganzen Slot oder tauscht seinen Platz mit einem anderen. H holt ein Portal von einem anderen Desk hierher. Entf schließt es, F2 benennt es um. S setzt den Slot auf die Main Stage seines Desks oder nimmt ihn wieder herunter. Auf einem Slot setzt Alt mit Pfeil ihn in diese Richtung an eine neue Position, Alt, Umschalt und Pfeil macht ihn breiter, schmaler, höher oder flacher; der Desk folgt sofort. Mit der Maus lässt sich eine Portal-Zeile auf einen Slot im Radar ziehen, auf das Feld „Eigener neuer Slot“ über einem Desk, und eine Slot-Kachel auf eine andere: in die Mitte = im Portal ablegen, an den Rand = an dieser Position einsetzen, mit gedrückter Umschalttaste = Platz tauschen. Die Kante zwischen zwei Slots ändert beim Ziehen die Größe. Das Filterfeld zeigt Treffer von allen Desks. Escape schließt das Cockpit.',
   empty: 'Noch keine Portale – lege oben mit „+ NewSlot“ eine an.',
   noMatch: 'Kein Portal passt.',
   portals: (n: number) => `${n} ${n === 1 ? 'Portal' : 'Portale'}`,
@@ -1569,9 +1570,14 @@ export const RADAR_TEXT = {
   fetchAllMain: 'Alle auf den Main Desk holen',
   newSlotField: (desk: string) => `＋ Eigener neuer Slot${desk ? ` in ${desk}` : ''}`,
   dropEdgeLabel: 'Am Rand einsetzen',
-  tileTitle: 'Ziehen: Mitte = im Portal ablegen, Rand = an dieser Position einsetzen · Alt+Pfeil einsetzen, Alt+Umschalt+Pfeil Größe',
+  tileTitle: 'Ziehen: Mitte = im Portal ablegen, Rand = an dieser Position einsetzen, mit Umschalt = Platz tauschen · Umschalt+V verschieben oder tauschen · Alt+Pfeil einsetzen, Alt+Umschalt+Pfeil Größe',
   tileSay: (front: string, active: boolean) => `${front ? `, vorn ${front}` : ''}${active ? ', enthält das aktive Portal' : ''}`,
   dropHere: 'An dieser Position einsetzen',
+  // A519 (F-153): zwei Slots eines Desks tauschen den Platz
+  dropSwap: 'Tauschen',
+  swapHead: 'Platz tauschen',
+  swapWith: (label: string) => `Mit „${label}“ tauschen`,
+  swapped: (a: string, b: string) => `„${a}“ und „${b}“ haben den Platz getauscht.`,
   stackFull: 'Stack voll',
   dropIn: 'Im Portal ablegen',
   edgeTitle: 'Ziehen: Größe ändern',
@@ -1729,7 +1735,7 @@ export const SLOT_FILE_TEXT = {
   loadShort: 'Slot laden …',
   group: 'Slot als Datei',
   saved: (name: string, file: string, missing = 0) => `${name ? `Slot „${name}“` : 'Slot'} als ${file} gespeichert.${picsMissing(missing)}`,
-  loaded: (name: string) => `${name ? `Slot „${name}“` : 'Slot'} geladen.`,
+  loaded: (name: string, missing = 0) => `${name ? `Slot „${name}“` : 'Slot'} geladen.${picsNotHere(missing)}`,
   undo: 'Rückgängig',
   undone: 'Der geladene Slot ist wieder weg.',
   full: (n: number) => `Kein Slot mehr frei (${n} belegt). Schließe einen oder lade ihn auf einem anderen Desk.`,
@@ -1738,6 +1744,11 @@ export const SLOT_FILE_TEXT = {
 /** A518: Zusatz an „gespeichert“ bei Slot, Pad und Desk-Layout – Bilder, die nicht mit in die Datei konnten. */
 function picsMissing(n: number): string {
   return n ? ` ${n === 1 ? '1 Bild fehlt' : `${n} Bilder fehlen`} darin.` : '';
+}
+
+/** A519: Zusatz an „geladen“ – Bilder der Notizen, die es auf diesem Gerät nicht gibt. */
+function picsNotHere(n: number): string {
+  return n ? ` ${n === 1 ? '1 Bild fehlt' : `${n} Bilder fehlen`} hier.` : '';
 }
 
 /** A514 (F-206, N9): Pad als Datei, wie „Slot als Datei“. */
@@ -1750,7 +1761,7 @@ export const PAD_FILE_TEXT = {
   noSheets: 'In diesem Pad liegt kein Sheet, es gibt nichts zu speichern.',
   load: 'Pad laden …',
   loadTitle: 'Lädt ein gespeichertes Pad als neues Pad auf diesen Desk. Was schon da ist, bleibt, wie es ist.',
-  loaded: (t: string) => `Pad „${t}“ geladen.`,
+  loaded: (t: string, missing = 0) => `Pad „${t}“ geladen.${picsNotHere(missing)}`,
   undo: 'Rückgängig',
   undone: 'Das geladene Pad ist wieder weg.',
   fileError: {

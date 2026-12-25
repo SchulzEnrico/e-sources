@@ -58,6 +58,9 @@ with sync_playwright() as pw:
         c,p=geraet('leer aber mit Notiz')  # dieselben Notizen, die Bilder fehlen hier
         cockpit(p,T('Notizen','Notes'),'.ncp .radar__slotfile'); p.locator('.ncp__frame',has_text='Brett').first.click(); p.wait_for_timeout(200); f=f'{OUT}bilder_{name}_ohne.json'; j=hol(p,wege[0][3](p),f)
         p.wait_for_timeout(150); t=p.locator('.ncp__undo').inner_text(); ck(f'{name}: fehlende Bilder werden genannt','pics' not in j and T('2 Bilder fehlen','2 images are missing') in t,t); p.screenshot(path=f'{OUT}bilder_{name}_fehlen.png'); c.close()
+        # A519: beim Laden nennt die Meldung, was hier fehlt – über das Zahnrad und im Cockpit
+        c,p=geraet(''); p.locator('input[type=file][accept*="application/zip"]').first.set_input_files(f); p.wait_for_timeout(700); t=' '.join(p.locator('.toast').all_inner_texts()); ck(f'{name}: beim Laden genannt',T('geladen. 2 Bilder fehlen hier.','loaded. 2 images are missing here.') in t,t); p.screenshot(path=f'{OUT}bilder_{name}_laden.png'); c.close()
+        c,p=geraet(''); cockpit(p,T('Notizen','Notes'),'.ncp .radar__slotfile'); p.locator('.ncp input[type=file]').set_input_files(f); p.wait_for_timeout(500); t=p.locator('.ncp__undo').inner_text(); ck(f'{name}: im Cockpit genannt',T('2 Bilder fehlen hier','2 images are missing here') in t,t); p.screenshot(path=f'{OUT}bilder_{name}_cockpit.png'); c.close()
         for k in ('pad','slot','desk'):
             c,p=geraet(''); p.locator('input[type=file][accept*="application/zip"]').first.set_input_files(datei[k]); p.wait_for_timeout(900)
             if k=='desk': p.locator('.toast').get_by_text(T('Wechseln','Switch'),exact=True).click(); p.wait_for_timeout(900)

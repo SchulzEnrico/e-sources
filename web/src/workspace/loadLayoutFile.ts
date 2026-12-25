@@ -28,7 +28,7 @@ export type LayoutLoad =
     };
 
 /** Was mit der Datei zu tun ist; null = keine Layout-Datei oder ihr Bereich fehlt hier. */
-export function planLayoutLoad(ws: Workspace, win: string, text: string, can: { notes: boolean; tasks: boolean }, makeId: () => string = newId): LayoutLoad | null {
+export function planLayoutLoad(ws: Workspace, win: string, text: string, can: { notes: boolean; tasks: boolean }, missing = 0, makeId: () => string = newId): LayoutLoad | null {
   const kind = fileKind(text);
   if (kind === 'deskLayout') {
     const T = DESK_LAYOUT_TEXT;
@@ -37,7 +37,7 @@ export function planLayoutLoad(ws: Workspace, win: string, text: string, can: { 
     const r = DF.loadDeskLayout(ws, win, read.file, makeId);
     if (!r) return { error: T.full(DL.LAYOUT_MAX) };
     return {
-      text: T.loaded(r.name),
+      text: T.loaded(r.name, missing),
       load: { type: 'replace', ws: r.ws },
       undo: { type: 'layoutUnload', undo: r.undo },
       undone: T.unloaded,

@@ -11,6 +11,8 @@ import { trTour } from './tourWords.en';
 
 /** A518: wie `picsMissing` in terms.ts */
 const picsMissing = (n: number): string => (n ? ` ${n === 1 ? '1 image is' : `${n} images are`} missing in it.` : '');
+/** A519: wie `picsNotHere` in terms.ts */
+const picsNotHere = (n: number): string => (n ? ` ${n === 1 ? '1 image is' : `${n} images are`} missing here.` : '');
 
 // `as const`-Gruppen tragen den deutschen Wortlaut als Typ – hier zählt nur „Text“ bzw. dieselben Parameter.
 type Widen<R> = R extends string ? string : R;
@@ -774,7 +776,7 @@ export const EN: EnglishTerms = {
     loadShort: 'Load slot …',
     group: 'Slot as file',
     saved: (name: string, file: string, missing = 0) => `${name ? `Slot “${name}”` : 'Slot'} saved as ${file}.${picsMissing(missing)}`,
-    loaded: (name: string) => `${name ? `Slot “${name}”` : 'Slot'} loaded.`,
+    loaded: (name: string, missing = 0) => `${name ? `Slot “${name}”` : 'Slot'} loaded.${picsNotHere(missing)}`,
     undo: 'Undo',
     undone: 'The loaded slot is gone again.',
     full: (n: number) => `No slot free (${n} taken). Close one or load it on another desk.`,
@@ -808,7 +810,7 @@ export const EN: EnglishTerms = {
     noSheets: 'There is no sheet in this pad, so there is nothing to save.',
     load: 'Load pad …',
     loadTitle: 'Loads a saved pad as a new pad on this desk. Whatever is already there stays as it is.',
-    loaded: (t: string) => `Pad “${t}” loaded.`,
+    loaded: (t: string, missing = 0) => `Pad “${t}” loaded.${picsNotHere(missing)}`,
     undo: 'Undo',
     undone: 'The loaded pad is gone again.',
     fileError: {
@@ -2820,7 +2822,7 @@ export const EN: EnglishTerms = {
     noPortals: 'This layout has no portals, there is nothing to save.',
     load: 'Load layout …',
     loadHint: 'Add a desk layout from a file. This desk stays as it is until you switch.',
-    loaded: (name: string) => `Layout “${name}” loaded.`,
+    loaded: (name: string, missing = 0) => `Layout “${name}” loaded.${picsNotHere(missing)}`,
     unloaded: 'The loaded layout is gone again.',
     fileError: {
       json: 'The file is not valid JSON.',
@@ -3231,7 +3233,7 @@ export const EN: EnglishTerms = {
     tourCockpit: 'Start the cockpit tour',
     closeTitle: 'Close cockpit (Esc)',
     close: 'Close cockpit',
-    help: 'Radar: every desk shows its slots in their place on the screen. Arrow keys move between the slots, Enter opens the portal list. In the list, arrow up and down pick a portal, arrow left goes back to the radar. Enter shows the portal, also on another desk. V moves the portal, Shift and V the whole slot. H brings a portal from another desk here. Delete closes it, F2 renames it. S puts the slot on the Main Stage of its desk or takes it off again. On a slot, Alt with an arrow moves it to a new position in that direction, Alt, Shift and arrow makes it wider, narrower, taller or flatter; the desk follows at once. With the mouse you can drag a portal row onto a slot in the radar, onto the field “New slot of its own” above a desk, and a slot tile onto another: into the middle = put into the portal, onto the edge = insert at this position. Dragging the edge between two slots changes their size. The filter field shows hits from all desks. Escape closes the cockpit.',
+    help: 'Radar: every desk shows its slots in their place on the screen. Arrow keys move between the slots, Enter opens the portal list. In the list, arrow up and down pick a portal, arrow left goes back to the radar. Enter shows the portal, also on another desk. V moves the portal, Shift and V the whole slot or swaps its place with another. H brings a portal from another desk here. Delete closes it, F2 renames it. S puts the slot on the Main Stage of its desk or takes it off again. On a slot, Alt with an arrow moves it to a new position in that direction, Alt, Shift and arrow makes it wider, narrower, taller or flatter; the desk follows at once. With the mouse you can drag a portal row onto a slot in the radar, onto the field “New slot of its own” above a desk, and a slot tile onto another: into the middle = put into the portal, onto the edge = insert at this position, with Shift held = swap places. Dragging the edge between two slots changes their size. The filter field shows hits from all desks. Escape closes the cockpit.',
     empty: 'No portals yet – create one above with “+ NewSlot”.',
     noMatch: 'No portal matches.',
     portals: (n: number) => `${n} ${n === 1 ? 'portal' : 'portals'}`,
@@ -3273,7 +3275,11 @@ export const EN: EnglishTerms = {
     fetchAllMain: 'Bring all to the Main Desk',
     newSlotField: (desk: string) => `＋ New slot of its own${desk ? ` in ${desk}` : ''}`,
     dropEdgeLabel: 'Insert at the edge',
-    tileTitle: 'Drag: middle = put into the portal, edge = insert at this position · Alt+arrow inserts, Alt+Shift+arrow size',
+    dropSwap: 'Swap',
+    swapHead: 'Swap places',
+    swapWith: (label: string) => `Swap with “${label}”`,
+    swapped: (a: string, b: string) => `“${a}” and “${b}” have swapped places.`,
+    tileTitle: 'Drag: middle = put into the portal, edge = insert at this position, with Shift = swap places · Shift+V moves or swaps · Alt+arrow inserts, Alt+Shift+arrow size',
     tileSay: (front: string, active: boolean) => `${front ? `, in front ${front}` : ''}${active ? ', contains the active portal' : ''}`,
     dropHere: 'Insert at this position',
     stackFull: 'Stack full',
@@ -8724,6 +8730,7 @@ export const EN: EnglishTerms = {
     dropIn: (label: string) => ` → drop into “${label}”`,
     dockHere: 'Insert at this position',
     dockEdge: 'Insert at the edge',
+    dropSwap: (label: string) => ` → swap with “${label}”`,
     noDrop: 'No target – drag to an edge (striped = insert) or onto another tile (swap or drop in).',
     edgeTitle: 'Drag: change size',
   },

@@ -3558,7 +3558,10 @@ button.is-off:hover,
 }
 .radar__tile.is-drop .radar__droplabel { background: rgba(var(--drop-in-rgb), 0.55); }
 .radar__tile.is-drop.is-no .radar__droplabel { background: rgba(110, 110, 110, 0.7); }
-.radar__tile.is-dock .radar__droplabel { background: rgba(var(--accent-rgb), 0.35); }
+/* A519 (F-153): Umschalt beim Ziehen = Platz tauschen, wie auf dem Desk */
+.radar__tile.is-swap { border: var(--swap-line); background: var(--swap-fill); }
+.radar__tile.is-swap .radar__droplabel,
+.radar__tile.is-dock .radar__droplabel { background: rgba(28, 30, 36, 0.72); } /* A519: vorher Akzentfarbe, bei hellem Akzent stand Weiß auf Weiß */
 .radar__map.is-dock::after {
   content: attr(data-droplabel);
   display: grid;
@@ -3571,6 +3574,7 @@ button.is-off:hover,
 }
 @media (forced-colors: active) {
   .radar__droplabel { background: Canvas !important; color: CanvasText; text-shadow: none; }
+  .radar__tile.is-swap,
   .radar__tile.is-drop { border-color: Highlight; }
 }
 /* F-155: Größen-Modus – das aktive Panel trägt einen gestrichelten Rahmen, unten die Hilfe */

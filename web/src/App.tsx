@@ -5964,29 +5964,29 @@ function DeskApp(props: DeskProps) {
   };
   const tellLoaded = (text: string, undo: Action, undone: string, at: Element | null, more: FlashAction[] = []) =>
     tellAt(text, at, [...more, { label: SLOT_FILE_TEXT.undo, run: () => (dispatch(undo), tellAt(undone, at)) }]);
-  const loadSlotAt = (text: string, at: Element | null = gearBtn()) => {
+  const loadSlotAt = (text: string, at: Element | null = gearBtn(), missing = 0) => {
     const r = loadSlotText(text);
     if ('error' in r) return tellAt(r.error, at);
-    tellLoaded(SLOT_FILE_TEXT.loaded(r.name), { type: 'slotUnload', undo: r.undo }, SLOT_FILE_TEXT.undone, at);
+    tellLoaded(SLOT_FILE_TEXT.loaded(r.name, missing), { type: 'slotUnload', undo: r.undo }, SLOT_FILE_TEXT.undone, at);
   };
   /**
    * A517: Dateien, die etwas dazulegen (Slot, Pad, Layouts, Board-Vorlage) – über „Aus Datei laden …“ und beim Hineinziehen;
-   * `at` = Ort der Meldung. false = keine solche Datei oder ihr Bereich fehlt hier.
+   * `at` = Ort der Meldung, `missing` = Bilder, die hier fehlen (A519). false = keine solche Datei oder ihr Bereich fehlt hier.
    */
-  const loadPartAt = (text: string, at: Element | null = gearBtn()): boolean => {
+  const loadPartAt = (text: string, at: Element | null = gearBtn(), missing = 0): boolean => {
     // F-158: Slot-Datei → als neuen Slot laden statt Fehlermeldung
     if (isSlotFile(text)) {
-      loadSlotAt(text, at);
+      loadSlotAt(text, at, missing);
       return true;
     }
     // A514: Pad-Datei ebenso – als neues Pad auf diesem Desk
     if (isPadFile(text) && !notesOff) {
       const r = loadPadText(text);
       if ('error' in r) setNotice(r.error);
-      else tellLoaded(PAD_FILE_TEXT.loaded(r.name), { type: 'padUnload', id: r.id }, PAD_FILE_TEXT.undone, at);
+      else tellLoaded(PAD_FILE_TEXT.loaded(r.name, missing), { type: 'padUnload', id: r.id }, PAD_FILE_TEXT.undone, at);
       return true;
     }
-    const plan = planLayoutLoad(ws, here, text, { notes: !notesOff, tasks: !phone });
+    const plan = planLayoutLoad(ws, here, text, { notes: !notesOff, tasks: !phone }, missing);
     if (!plan) return false;
     if ('error' in plan) {
       setNotice(plan.error);
@@ -6014,15 +6014,18 @@ function DeskApp(props: DeskProps) {
     if (files.length > 1) return tellAt(DROP_FILE_TEXT.one, at);
     const [f] = files;
     if (await looksLikeBackup(f).catch(() => false)) return tellAt(FILE_KIND_TEXT.desks, at);
-    const raw = f.size <= DROP_MAX ? await readPart(f).catch(() => '') : '';
-    if (!loadPartAt(raw, at)) tellAt(readTransferFile(raw).ok ? FILE_KIND_TEXT.desks : (wrongFile(raw) ?? DROP_FILE_TEXT.other), at);
+    const none = { text: '', missing: 0 };
+    const { text: raw, missing } = f.size <= DROP_MAX ? await readPart(f).catch(() => none) : none;
+    if (!loadPartAt(raw, at, missing)) tellAt(readTransferFile(raw).ok ? FILE_KIND_TEXT.desks : (wrongFile(raw) ?? DROP_FILE_TEXT.other), at);
   };
   const dropRef = useRef(dropFiles);
   dropRef.current = dropFiles;
   const importSlotFile = async (input: HTMLInputElement) => {
     const chosen = input.files?.[0];
     input.value = '';
-    if (chosen) loadSlotAt(await readPart(chosen));
+    if (!chosen) return;
+    const { text, missing } = await readPart(chosen);
+    loadSlotAt(text, undefined, missing);
   };
   // A480 (F-80, Schritt 4): „Alles sichern“ und eine solche Datei laden
   const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -6073,8 +6076,8 @@ function DeskApp(props: DeskProps) {
     input.value = ''; // dieselbe Datei darf später noch einmal gewählt werden
     if (!chosen) return;
     if (await looksLikeBackup(chosen).catch(() => false)) return loadFull(chosen);
-    const raw = await readPart(chosen);
-    if (loadPartAt(raw)) return;
+    const { text: raw, missing } = await readPart(chosen);
+    if (loadPartAt(raw, undefined, missing)) return;
     const result = readTransferFile(raw);
     if (!result.ok) {
       setNotice(wrongFile(raw, 'desks') ?? result.error);
@@ -7636,8 +7639,9 @@ function DeskApp(props: DeskProps) {
           onLayout={(w, tree) => {
             // F-153: Anordnung auch für ein anderes Fenster (dessen zuletzt gesehene Einstellung).
             const s = w === win ? setup : setupOfWindow(ws, w);
-            if (w === win) layoutTo(tree);
-            else if (s) dispatch({ type: 'setLayout', setup: s, tree });
+            if (w === win) return layoutTo(tree);
+            if (s) dispatch({ type: 'setLayout', setup: s, tree });
+            return !!s;
           }}
           onDismiss={() => {
             setOverview(false);

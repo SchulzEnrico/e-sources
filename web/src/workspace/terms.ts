@@ -4752,7 +4752,7 @@ export const PROJECTS_TEXT = {
   liveLocked: 'Live-Projekt – zum Ausprobieren.',
   liveEditHint: 'Alles lässt sich ändern und bleibt in diesem Browser; nur Claudes Angaben (Titel und Text, Aufwand, Gliederung) springen zurück.',
   liveLockedMore: (chat: string) => `Stand ${chat}. Abhaken, Termine, Zuständig, eigene Aufgaben und Meldungen bleiben gespeichert – auch mit der nächsten Fassung. Nur Claudes Angaben (Titel und Text, Aufwand, Gliederung) sind geschützt; mit „Kopie anlegen“ ist auch das frei.`,
-  liveBlocked: 'Nicht gespeichert: Das Live-Projekt ist nur zum Ansehen.',
+  liveBlocked: 'Nicht gespeichert: Titel, Text, Aufwand und Gliederung gibt hier Claude vor.',
   liveCopy: 'Kopie anlegen',
   liveCopyHint: 'Eigenes, bearbeitbares Projekt mit allen Vorgängen, Zielen und Formularen des Live-Projekts',
   liveCopied: (name: string) => `Kopie „${name}“ angelegt – sie lässt sich frei bearbeiten.`,

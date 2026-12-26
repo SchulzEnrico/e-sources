@@ -4,6 +4,8 @@
  * - Abstand: „07.12.2026 bis 29.01.2027“, „bis 29.01.“, „seit 07.12.2026“ zeigt Tage und Arbeitstage.
  * - Arbeitstage zählen nach dem Arbeitskalender (Mo–Fr, ohne die eingestellten Feiertage). Der erste Tag zählt nicht mit,
  *   der letzte schon, damit „+ 10 Arbeitstage“ und der Abstand dieselbe Zahl ergeben.
+ * - Kalenderwoche (A529): „KW 3“ oder „KW 3 2027“ zeigt Montag bis Sonntag, „KW 29.01.“ oder „welche KW ist heute“ die Woche
+ *   zu einem Tag, „KW“ allein die laufende. Gezählt nach ISO 8601: Woche 1 ist die mit dem ersten Donnerstag im Jahr.
  * - Ein Datum allein bleibt eine Suche. Ohne Jahr gilt das nächstliegende, beim Ende das erste nach dem Anfang.
  * Reine Funktionen (mit Test); „heute“ kommt als Tag herein.
  */
@@ -78,9 +80,24 @@ function readDay(s: string, today: string, how: Near): string | null {
   return all.sort((a, b) => Math.abs(at(a) - at(ref)) - Math.abs(at(b) - at(ref)))[0] ?? null;
 }
 
+/** Montag der Woche `w` im ISO-Jahr `y`; null = die Woche gibt es in dem Jahr nicht. */
+function mondayOf(y: number, w: number): string | null {
+  const jan4 = `${y}-01-04`; // liegt immer in Woche 1
+  const first = plusDays(jan4, -((new Date(at(jan4)).getUTCDay() + 6) % 7));
+  const d = plusDays(first, (w - 1) * 7);
+  return w >= 1 && weekOf(d).y === y ? d : null;
+}
+/** ISO-Woche und das Jahr, zu dem sie zählt (01.01.2027 gehört zu Woche 53 von 2026). */
+function weekOf(d: string): { w: number; y: number } {
+  const thu = plusDays(d, 3 - ((new Date(at(d)).getUTCDay() + 6) % 7));
+  const y = Number(thu.slice(0, 4));
+  return { w: Math.floor((at(thu) - at(`${y}-01-01`)) / DAY / 7) + 1, y };
+}
+const KW = '(?:kw|kalenderwoche|cw|calendar week|week)';
+
 const WORDS = {
-  de: { to: 'bis', day: ['Tag', 'Tage'], week: ['Woche', 'Wochen'], month: ['Monat', 'Monate'], year: ['Jahr', 'Jahre'], work: ['Arbeitstag', 'Arbeitstage'] },
-  en: { to: 'to', day: ['day', 'days'], week: ['week', 'weeks'], month: ['month', 'months'], year: ['year', 'years'], work: ['working day', 'working days'] },
+  de: { to: 'bis', week1: 'KW', day: ['Tag', 'Tage'], week: ['Woche', 'Wochen'], month: ['Monat', 'Monate'], year: ['Jahr', 'Jahre'], work: ['Arbeitstag', 'Arbeitstage'] },
+  en: { to: 'to', week1: 'week', day: ['day', 'days'], week: ['week', 'weeks'], month: ['month', 'months'], year: ['year', 'years'], work: ['working day', 'working days'] },
 } as const;
 
 /** „heute + 14 Tage“ oder „bis 29.01.“ als Treffer der Suche; null = keine Frage nach einem Datum. */
@@ -91,6 +108,30 @@ export function datesOf(query: string, lang: UiLang, today: string): Calc | null
   const loc = lang === 'de' ? 'de-DE' : 'en-GB';
   const show = (d: string, weekday?: 'long') => new Date(at(d)).toLocaleDateString(loc, { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', ...(weekday ? { weekday } : {}) });
   const count = (n: number, u: Unit) => `${n.toLocaleString(loc)} ${WORDS[lang][u][n === 1 ? 0 : 1]}`;
+
+  // Kalenderwoche
+  const byNo = new RegExp(`^${KW} ?(\\d{1,2})(?:(?: ?/ ?| )(\\d{4}))?$`, 'i').exec(s);
+  if (byNo) {
+    const w = +byNo[1];
+    const y = Number(today.slice(0, 4));
+    const mon = byNo[2]
+      ? mondayOf(+byNo[2], w)
+      : ([y - 1, y, y + 1].map((x) => mondayOf(x, w)).filter((d): d is string => !!d).sort((p, q) => Math.abs(at(p) - at(today)) - Math.abs(at(q) - at(today)))[0] ?? null);
+    if (!mon || mon < '1900-01-01' || mon > '2199-12-31') return null;
+    const span = `${show(mon)} ${WORDS[lang].to} ${show(plusDays(mon, 6))}`;
+    return { sum: `${WORDS[lang].week1} ${w} ${weekOf(mon).y}`, shown: span, copy: span, forced };
+  }
+  const byDay = new RegExp(`^(?:(?:welche |which |what )?${KW}(?: (?:ist|is|hat|am|vom|on|of))*(?: (?:der|dem|the))?(?: (\\S+(?: \\S+)*?))?|(\\S+(?: \\S+)*?) ${KW})$`, 'i').exec(s.replace(/ ?\?$/, ''));
+  // „week“ oder „Woche“ allein ist ein gewöhnliches Suchwort, „KW“ nicht
+  const bare = !!byDay && !byDay[1] && !byDay[2];
+  if (byDay && (!bare || /^(kw|cw)$/i.test(s))) {
+    const d = bare ? today : readDay(byDay[1] ?? byDay[2], today, { near: today });
+    if (d) {
+      const { w, y } = weekOf(d);
+      const no = `${WORDS[lang].week1} ${w}`;
+      return { sum: show(d, 'long'), shown: `${no}${String(y) === d.slice(0, 4) ? '' : ` ${lang === 'de' ? 'von' : 'of'} ${y}`}`, copy: no, forced };
+    }
+  }
 
   // Tag plus oder minus
   const plus = /^(.+?) ?([+-]) ?(\d{1,5}) ?([a-z][a-z ]*)$/i.exec(s);

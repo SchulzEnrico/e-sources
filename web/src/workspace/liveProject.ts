@@ -290,6 +290,14 @@ export function liveChanged(prev: Workspace, next: Workspace): boolean {
   return !same(prev.feedback, next.feedback, (f) => f.project === LIVE_PROJECT) || !same(prev.decisions, next.decisions, (d) => d.projectId === LIVE_PROJECT);
 }
 
+/** A529: Weist der Schreibschutz die Änderung an dieser Notiz ab? Dann darf die Oberfläche keinen Erfolg melden. */
+export function liveRefuses(prev: Workspace, next: Workspace, id: string): boolean {
+  if (!lock || !id.startsWith(NOTE_PREFIX)) return false;
+  const o = notesOf(prev).find((n) => n.id === id);
+  const n = notesOf(next).find((x) => x.id === id);
+  return !!o && (!n || CLAUDE_FIELDS.some((k) => !same(o[k], n[k])));
+}
+
 /** V305: Claudes Angaben aus `prev` zurücklegen (und gelöschte Claude-Notizen bzw. das Projekt selbst); der Rest von `next` gilt. */
 export function keepLive(prev: Workspace, next: Workspace): Workspace {
   if (!lock || !liveChanged(prev, next)) return next;

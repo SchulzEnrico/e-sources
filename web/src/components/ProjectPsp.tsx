@@ -22,6 +22,7 @@ import * as Fk from '../workspace/formKit';
 import { projectById } from '../workspace/projects';
 import { GANTT_TEXT as G, PSP_TEXT as T, TERMS } from '../workspace/terms';
 import { noticeLater } from '../workspace/flash';
+import { liveRefuses } from '../workspace/liveProject';
 import { Icon } from './Icon';
 import { ModeWheel } from './ModeWheel';
 import { openNote } from './SourceChips';
@@ -80,7 +81,8 @@ export function usePspTree(ws: Workspace, p: Project, dispatch: (a: Action) => v
     const r = out ? Psp.outdentPsp(ws, p.id, id) : Psp.indentPsp(ws, p.id, id);
     if (!r.ok) return tell(T.shift[r.reason]);
     dispatch({ type: 'pspShift', project: p.id, id, out });
-    tell(T.moved(codeAfter(r.ws, id)));
+    // A529 (F-235): im Live-Projekt weist der Schreibschutz das Stufen ab, den Grund nennt der Hinweis oben
+    if (!liveRefuses(ws, r.ws, id)) tell(T.moved(codeAfter(r.ws, id)));
     focusRow(id);
   };
   const move = (id: string, by: number) => {

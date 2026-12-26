@@ -45,6 +45,7 @@ import { isTaskSheet } from '../workspace/taskDesk';
 import { type Calc, calcOf } from '../workspace/calc';
 import { unitsOf } from '../workspace/units';
 import { datesOf } from '../workspace/dates';
+import { timesOf } from '../workspace/times';
 import { isoDay } from '../workspace/kanbanViews';
 import { uiLang } from '../workspace/lang';
 
@@ -85,6 +86,9 @@ function tabNames(ws: Workspace, h: PanelHit): string[] {
 }
 
 type CaseHit = ReturnType<typeof searchCases>[number];
+/** „jetzt“ für das Rechnen mit Uhrzeiten: Minuten seit Mitternacht */
+const minuteNow = () => new Date().getHours() * 60 + new Date().getMinutes();
+
 type Item = { kind: 'calc'; hit: Calc } | { kind: 'project'; hit: ProjectHit } | { kind: 'wide'; hit: string } | { kind: 'case'; hit: CaseHit } | { kind: 'web'; hit: string } | { kind: 'panel'; hit: PanelHit } | { kind: 'bookmark'; hit: SearchHit } | { kind: 'help'; hit: HelpEntry } | { kind: 'question'; hit: QuestionHit } | { kind: 'note'; hit: NoteHit } | { kind: 'decision'; hit: Decision } | { kind: 'doc'; hit: DocFile };
 
 type Ranked = Item & { sk: SearchKind; title: string; extra: string[] };
@@ -190,7 +194,7 @@ export function Search(props: Props) {
   const counts = useMemo(() => chipCounts(ranked.map((r) => ({ kind: r.sk }))), [ranked]);
   const shownHits = useMemo(() => byChip(ranked.map((r) => ({ ...r, kind: r.sk })), chip), [ranked, chip]);
   // A525 (F-111): „12,5*4“ rechnet; ohne „=“ gehen eigene Inhalte vor (z. B. eine Notiz „1/2“), Hilfe und Fragen nicht
-  const calc = useMemo(() => datesOf(query, uiLang(), isoDay()) ?? calcOf(query, uiLang()) ?? unitsOf(query, uiLang()), [query]);
+  const calc = useMemo(() => datesOf(query, uiLang(), isoDay()) ?? timesOf(query, uiLang(), minuteNow()) ?? calcOf(query, uiLang()) ?? unitsOf(query, uiLang()), [query]);
   const calcLead = !!calc && (calc.forced || shownHits.every((r) => r.item.kind === 'help' || r.item.kind === 'question'));
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('');
   useEffect(() => setCopied(''), [query]);

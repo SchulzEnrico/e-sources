@@ -4047,7 +4047,7 @@ export const EN: EnglishTerms = {
     liveLocked: 'Live project – try it out.',
     liveEditHint: 'Everything can be changed and stays in this browser; only Claude’s entries (title and text, effort, structure) spring back.',
     liveLockedMore: (chat) => `Status ${chat}. Ticks, dates, assignees, your own tasks and reports stay saved – even with the next version. Only Claude’s entries (title and text, effort, structure) are protected; “Create copy” frees those too.`,
-    liveBlocked: 'Not saved: the live project is view only.',
+    liveBlocked: 'Not saved: title, text, effort and structure are set by Claude here.',
     liveCopy: 'Create copy',
     liveCopyHint: 'A project of your own you can edit, with all tasks, goals and forms of the live project',
     liveCopied: (name) => `Copy “${name}” created – you can edit it freely.`,

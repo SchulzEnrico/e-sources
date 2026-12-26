@@ -1374,6 +1374,8 @@ button.is-off:hover,
   color: var(--accent-ink);
   flex: none;
 }
+/* A529: direkt hinter dem Titel fehlte der Abstand („09.01.2027· ↵ kopieren“) */
+.search__title > .search__cat { margin-left: 0.4em; }
 .search__cat::before {
   content: '· ';
 }

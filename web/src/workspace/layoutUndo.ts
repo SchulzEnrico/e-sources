@@ -5,6 +5,7 @@
  * betroffenen Teile des Arbeitsbereichs; Strg/⌘+Z stellt den letzten Stand wieder her (bis zu UNDO_MAX Schritte).
  * Nur Anordnung – Inhalte (Notizen, Tabs, Sources) fasst das nicht an.
  */
+import { type CaseGone, canReopen } from './caseReopen';
 import { type DeskDropUndo, dropUndone } from './deskDrag';
 import type { Workspace } from './types';
 
@@ -19,6 +20,8 @@ export interface LayoutSnap {
   boards: Record<string, unknown>;
   /** A524: Umzug einer Collection oder zwischen Desks – zurück geht es mit `undoDeskDrop`, die Portale wechseln dabei auch den Desk */
   drop?: DeskDropUndo;
+  /** A543: „Case schließen“, zurück geht es mit `caseReopen` */
+  gone?: CaseGone;
 }
 
 export function layoutSnap(ws: Workspace): LayoutSnap {
@@ -48,7 +51,7 @@ export function restoreLayout(ws: Workspace, s: LayoutSnap): Workspace {
 /** Merkliste: vorne der älteste Stand. Gleiche Stände hintereinander zählen einmal. */
 export function pushSnap(list: readonly LayoutSnap[], s: LayoutSnap): LayoutSnap[] {
   const last = list[list.length - 1];
-  if (last && JSON.stringify(last) === JSON.stringify(s)) return [...list];
+  if (last && !s.gone && !last.gone && JSON.stringify(last) === JSON.stringify(s)) return [...list];
   return [...list, s].slice(-UNDO_MAX);
 }
 
@@ -57,7 +60,7 @@ export function popSnap(ws: Workspace, list: readonly LayoutSnap[]): { snap: Lay
   const rest = [...list];
   while (rest.length) {
     const snap = rest.pop()!;
-    if (snap.drop ? !dropUndone(ws, snap.drop) : !sameLayout(ws, snap)) return { snap, rest };
+    if (snap.gone ? canReopen(ws, snap.gone) : snap.drop ? !dropUndone(ws, snap.drop) : !sameLayout(ws, snap)) return { snap, rest };
   }
   return null;
 }

@@ -149,10 +149,10 @@ export function saveShowAll(win: string, all: boolean) {
  * Wie `setCalendar`: die App setzt bei jedem Zeichnen, was für diesen Desk gilt. Die Bausteine (Neue Notiz,
  * Suche, Cockpit „Notizen“, Fokus) lesen es, ohne dass jeder Aufruf das Projekt durchreichen muss.
  */
-let scope: { win: string; project?: string; assign: boolean; all: boolean } = { win: '', assign: false, all: true };
+let scope: { win: string; project?: string; assign: boolean; all: boolean; /** A543: Projekt des Case, dem dieser Desk gehört */ own?: string } = { win: '', assign: false, all: true };
 
-export function setDeskScope(s: { win?: string; project?: string; assign?: boolean; all?: boolean }) {
-  scope = { win: s.win ?? '', project: s.project, assign: !!s.project && s.assign !== false, all: !s.project || !!s.all };
+export function setDeskScope(s: { win?: string; project?: string; assign?: boolean; all?: boolean; caseProject?: string }) {
+  scope = { win: s.win ?? '', project: s.project, assign: !!s.project && s.assign !== false, all: !s.project || !!s.all, ...(s.project || !s.caseProject ? {} : { own: s.caseProject }) };
 }
 
 /** PD5: Zustand für die Anzeige „Nur <Projekt> · Alles zeigen“ – `project` fehlt = Desk nicht gebunden. */
@@ -173,8 +173,11 @@ export function toggleShowAll(): boolean {
   return all;
 }
 
-/** PD4: Projekt für neue Notizen – nur auf einem gebundenen Desk mit „Neue Notizen zuordnen“. */
-export const newNoteProject = (): string | undefined => (scope.assign ? scope.project : undefined);
+/**
+ * PD4: Projekt für neue Notizen – auf einem gebundenen Desk mit „Neue Notizen zuordnen“. A543: Auf dem Desk eines Case das Projekt des Case,
+ * ohne den Desk zu binden (er behielte sonst den Namen des Projekts und die Suche wäre begrenzt). Eine eigene Bindung geht vor.
+ */
+export const newNoteProject = (): string | undefined => (scope.assign ? scope.project : scope.own);
 
 /** PD5: Projekt, auf das Suche, Cockpit „Notizen“ und Fokus begrenzen – `undefined` = alles. */
 export const scopeProject = (): string | undefined => (scope.all ? undefined : scope.project);

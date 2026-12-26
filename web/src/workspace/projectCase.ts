@@ -49,6 +49,8 @@ export function makeProjectCase(ws: Workspace, w: CaseWish): Workspace {
   let next: Workspace = { ...r.ws, scenarios: casesOf(r.ws).map((c) => (c.id === w.id ? { ...c, project: p.id } : c)) };
   for (const m of w.make ?? []) {
     next = createView(next, m.kind, m.name, { id: m.id }).ws;
+    // A543: Die Liste gehört dem Projekt, neue Karten darin auch, gleich auf welchem Desk
+    if (m.kind === 'todo') next = { ...next, noteViews: viewsOf(next).map((v) => (v.id === m.id ? { ...v, owner: { kind: 'project', id: p.id } } : v)) };
     if (m.research && !researchView(next, p.id)) next = { ...next, noteViews: viewsOf(next).map((v) => (v.id === m.id ? { ...v, research: { project: p.id } } : v)) };
   }
   const sets = w.sets.filter((id) => (next.portalSets ?? []).some((s) => s.id === id));

@@ -23,6 +23,8 @@ import { joinTwins, spreadNames } from './setNames';
 import * as PP from './portalPlace';
 import { type CaseCall, callCase, setCaseSet } from './caseSets';
 import { caseIdOf, isCaseDesk } from './caseDeskId';
+import { sheetsFollow } from './caseNames';
+import { type CaseGone, caseGone, noteCaseGone, reopenCase } from './caseReopen';
 import * as Co from './caseOpen';
 import { deskOver } from './deskScroll';
 import { setCaseMeets, setCaseWhen } from './caseTime';
@@ -346,6 +348,8 @@ export type Action =
   | { type: 'casePick'; win: string; caseId: string | null; /** A504 (F-290 S9): seine benannten Portale mit aufrufen */ call?: CaseCall }
   /** A533 (F-290): Case als eigener Desk; `casePlan` ohne `setup` entfernt den Plan */
   | { type: 'caseOpen'; caseId: string; setup: ScreenSetup; max: number }
+  /** A543: „Case schließen“ zurücknehmen */
+  | { type: 'caseReopen'; gone: CaseGone }
   /** A540: Case-Vorlage gespeichert, entfernt oder angelegt. Anders als `replace` mit Zeiten und Löschvermerken für den Abgleich */
   | { type: 'caseTpl'; ws: Workspace }
   | { type: 'casePlan'; caseId: string; setup?: ScreenSetup }
@@ -730,7 +734,7 @@ export const idSeq = (ids: readonly string[]) => {
 const NEW_NOTE = new Set<Action['type']>(['padOpen', 'newNote', 'tabNote', 'noteForPage', 'sheetAdd', 'padNote', 'checkToTask', 'pspAdd', 'inboxCapture']);
 
 /** V129 (K10a): Aktionen, nach denen keine Regeln laufen (Abgleich, Rückgängig, Regeln selbst ändern). */
-const NO_RULES = new Set<Action['type']>(['remote', 'replace', 'exchange', 'layoutUndo', 'sheetRestore', 'noteUndoDiscard', 'tplRestore', 'ruleSweep', 'kitSave', 'kitOn', 'kitCopy', 'kitRemove', 'kitRestore', 'kitReset', 'kitMove', 'btnSave', 'btnCopy', 'btnRemove', 'btnRestore', 'btnMove', 'btnPress', 'ruleWhen', 'ruleSwitch']);
+const NO_RULES = new Set<Action['type']>(['remote', 'replace', 'exchange', 'layoutUndo', 'caseReopen', 'sheetRestore', 'noteUndoDiscard', 'tplRestore', 'ruleSweep', 'kitSave', 'kitOn', 'kitCopy', 'kitRemove', 'kitRestore', 'kitReset', 'kitMove', 'btnSave', 'btnCopy', 'btnRemove', 'btnRestore', 'btnMove', 'btnPress', 'ruleWhen', 'ruleSwitch']);
 
 /**
  * A522: Umschalten ist keine Änderung an einem Desk. Diese Aktionen laufen darum nicht durch Regeln und Zeitstempel, sonst gälten danach
@@ -1697,7 +1701,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'caseAdd':
       return Cs.addCase(ws, a.space, a.name, () => a.id, a.color).ws;
     case 'caseEdit':
-      return Cs.editCase(ws, a.id, a);
+      return sheetsFollow(ws, Cs.editCase(ws, a.id, a), a.id);
     case 'caseDelete':
       return Cs.deleteCase(ws, a.id);
     case 'projectCase':
@@ -1716,6 +1720,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return setCaseMeets(ws, a.caseId, a.on);
     case 'caseOpen':
       return Co.openCase(ws, a.caseId, a.setup, a.max)?.ws ?? ws;
+    case 'caseReopen':
+      return reopenCase(ws, a.gone);
     case 'caseTpl':
       return a.ws;
     case 'casePlan':
@@ -1841,7 +1847,7 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'setArrangement':
       return W.setArrangement(ws, a.setup, a.arr);
     case 'renameWindow':
-      return caseIdOf(a.win) && Co.caseOfDesk(ws, a.win) ? Cs.editCase(ws, caseIdOf(a.win), { name: a.name }) : Win.renameWindow(ws, a.win, a.name);
+      return caseIdOf(a.win) && Co.caseOfDesk(ws, a.win) ? sheetsFollow(ws, Cs.editCase(ws, caseIdOf(a.win), { name: a.name }), caseIdOf(a.win)) : Win.renameWindow(ws, a.win, a.name);
     case 'move':
       return Mv.movePanels(ws, a.ids, a.from, a.win, a.area);
     case 'seen':
@@ -1882,13 +1888,17 @@ export function useWorkspace() {
     // A524: Umziehen einer Collection und Ablegen auf einem anderen Desk – die Meldung mit „Rückgängig“ steht nur 2 Sekunden
     const moved = movedBy(wsRef.current, a);
     if (moved) undoList.current = LU.pushSnap(undoList.current, { ...LU.layoutSnap(wsRef.current), drop: moved });
+    // A543: „Case schließen“ geht genauso zurück, mit ⌘Z und Alt/⌥+Z
+    const gone = a.type === 'returnAll' && isCaseDesk(a.win) ? caseGone(wsRef.current, a.win) : undefined;
+    if (gone) { noteCaseGone(gone); undoList.current = LU.pushSnap(undoList.current, { ...LU.layoutSnap(wsRef.current), gone }); }
     raw(a);
   }).current;
-  /** Letzte Anordnung zurück; false = nichts mehr rückgängig zu machen. */
-  const undoLayout = useRef((): boolean => {
+  /** Letzte Anordnung zurück; false = nichts mehr rückgängig zu machen. Ein geschlossener Case kommt als Ergebnis, die Oberfläche öffnet seinen Desk */
+  const undoLayout = useRef((): boolean | CaseGone => {
     const r = LU.popSnap(wsRef.current, undoList.current);
     if (!r) return false;
     undoList.current = r.rest;
+    if (r.snap.gone) return r.snap.gone;
     raw(r.snap.drop ? { type: 'deskDropUndo', undo: r.snap.drop } : { type: 'layoutUndo', snap: r.snap });
     return true;
   }).current;

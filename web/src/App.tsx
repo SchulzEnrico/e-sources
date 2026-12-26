@@ -174,6 +174,8 @@ import type { LayoutOps } from './components/DeskLayouts';
 import { type DeletedLayout, type LayoutContent, activeLayout, deleteLayout, findLayout, layoutsOf, resetToStandard, standardContent } from './workspace/deskLayouts';
 import { type CaseCall, callCase } from './workspace/caseSets';
 import { caseOfDesk, openCase } from './workspace/caseOpen';
+import { type CaseGone, caseGone, lastCaseGone } from './workspace/caseReopen';
+import { projectOfCase } from './workspace/projectCase';
 import { freeDeskOf, loadFreeDesk, noteTurn, turnedHere } from './workspace/caseWheel';
 import { CaseWheel } from './components/CaseWheel';
 import { isCaseDesk } from './workspace/caseDeskId';
@@ -393,7 +395,7 @@ interface DeskProps {
   ws: Workspace;
   dispatch: (a: Action) => void;
   /** V111: letzte Anordnung zurück (Strg/⌘+Z); false = nichts mehr da */
-  undoLayout: () => boolean;
+  undoLayout: () => boolean | CaseGone;
   /** Desk, den dieses Browserfenster zeigt ('' = Main Desk). */
   win: string;
   /** true, wenn dieses Fenster schon einen anderen Desk gezeigt hat (dann keine Begrüßung). */
@@ -493,7 +495,8 @@ function DeskApp(props: DeskProps) {
   };
   // PD4/PD5 für alle Bausteine dieses Fensters (wie der Arbeitskalender: bei jedem Zeichnen)
   const binding = Dp.bindingOf(ws, win);
-  Dp.setDeskScope({ win, project: binding ? deskShown : undefined, assign: binding?.assign !== false, all: showAll });
+  const caseHere = caseOfDesk(ws, win);
+  Dp.setDeskScope({ win, project: binding ? deskShown : undefined, assign: binding?.assign !== false, all: showAll, caseProject: caseHere && projectOfCase(ws, caseHere)?.id });
   useEffect(() => {
     document.title = win ? `${winLabel} – E-Sources` : 'E-Sources';
   }, [win, winLabel]);
@@ -1210,7 +1213,7 @@ function DeskApp(props: DeskProps) {
   useEffect(() => {
     const on = (e: Event) => {
       const r = (e as CustomEvent<FlashRequest>).detail;
-      if (r?.text) notify(r.text, r.ms, false, r.action);
+      if (r?.text) notify(r.text, r.ms, false, r.action, r.at ? document.querySelector(r.at) : undefined);
     };
     window.addEventListener(FLASH_EVENT, on);
     return () => window.removeEventListener(FLASH_EVENT, on);
@@ -4079,6 +4082,9 @@ function DeskApp(props: DeskProps) {
     // V278 (Regel „Was man schließt, holt Alt+Z zurück“): steht noch „Pad geschlossen · Rückgängig“, ist das Pad das
     // zuletzt Geschlossene – Alt/⌥+Z holt es zurück (vorher: „Nichts zum Wiederherstellen“)
     if (!entry && padGone) return undoPadGone();
+    // A543: dasselbe für einen Case, solange danach nichts anderes geschlossen wurde
+    const gone = entry ? undefined : lastCaseGone(ws, closedOf(ws, win)[0]?.at);
+    if (gone) return caseBack(gone);
     const r = restoreClosed(ws, setup, entry);
     const text = restoredSaid(r);
     notify(text);
@@ -4658,6 +4664,7 @@ function DeskApp(props: DeskProps) {
       if (t?.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) return;
       e.preventDefault();
       const ok = props.undoLayout();
+      if (typeof ok === 'object') return caseBack(ok);
       notify(ok ? LAYOUT_UNDO_TEXT.done : LAYOUT_UNDO_TEXT.none, 2500);
     };
     window.addEventListener('keydown', onKey);
@@ -4797,6 +4804,13 @@ function DeskApp(props: DeskProps) {
     if (!openRef.current.has(to)) return props.onSwitch(to, said);
     window.close();
     window.setTimeout(() => props.onSwitch(to, said), 300);
+  };
+  /** A543 (F-290): „Case schließen“ zurücknehmen, sein Desk liegt wieder da wie vorher */
+  const caseBack = (gone: CaseGone) => {
+    const said = CASE_SET_TEXT.reopened(windowName(gone.before, gone.win));
+    dispatch({ type: 'caseReopen', gone });
+    props.onSwitch(gone.win, said);
+    window.setTimeout(() => flashOut({ text: said, ms: 2000, at: '.tb-win' }), 450);
   };
   // F-190: Gibt es den Desk dieses Fensters nicht mehr, wird es zum Main Desk (bzw. schließt sich,
   // wenn der Main Desk schon in einem anderen Fenster offen ist). Kurz warten, bis sich die offenen
@@ -6489,9 +6503,13 @@ function DeskApp(props: DeskProps) {
               title={isCaseDesk(win) ? CASE_SET_TEXT.closeHint(winLabel) : APP_TEXT.allBack(winLabel, MAIN_NAME)}
               onClick={() => {
                 const go = (dissolve: boolean) => {
+                  const gone = caseGone(ws, win);
                   dispatch({ type: 'returnAll', win, dissolve });
                   // F-190: keine neuen Fenster – schließen oder hier zum Main Desk werden
-                  isCaseDesk(win) ? leaveDesk(CASE_SET_TEXT.closed(winLabel), freeDeskOf(ws, win, loadFreeDesk())) : leaveDesk(DESK_GONE_TEXT.returned); // A534: zurück auf den freien Desk, von dem du gekommen bist
+                  if (!isCaseDesk(win)) return leaveDesk(DESK_GONE_TEXT.returned);
+                  leaveDesk(CASE_SET_TEXT.closed(winLabel), freeDeskOf(ws, win, loadFreeDesk())); // A534: zurück auf den freien Desk, von dem du gekommen bist
+                  // A543: „Rückgängig“ gleich in der Meldung, danach mit Strg/⌘+Z oder Alt/⌥+Z
+                  if (gone) window.setTimeout(() => flashOut({ text: CASE_SET_TEXT.closed(winLabel), ms: 2000, at: '.tb-win', action: { label: DESK_DRAG_TEXT.undo, run: () => caseBack(gone) } }), 450);
                 };
                 // F-51: gespeicherte Layouts gingen verloren – erst nachfragen
                 const others = layoutsOf(ws, win).list.length - 1;

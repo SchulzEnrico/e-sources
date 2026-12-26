@@ -8,6 +8,8 @@ export interface FlashRequest {
   text: string;
   ms?: number;
   action?: { label: string; run: () => void };
+  /** A543: fester Ort (Selektor) statt des Bedienelements mit dem Fokus, etwa nach einem Desk-Wechsel */
+  at?: string;
 }
 
 export function flash(r: FlashRequest): void {

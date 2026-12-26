@@ -7840,7 +7840,8 @@ export const CASE_SET_TEXT = {
   opened: (c: string, sets: number, pages: number, out: number) => `Case „${c}“ ist offen: ${sets} ${sets === 1 ? 'Collection' : 'Collections'}, ${pages} ${pages === 1 ? 'Seite' : 'Seiten'}${out ? `, ${out} nur außerhalb` : ''}`,
   there: (c: string) => `Case „${c}“, so wie du ihn verlassen hast`,
   close: 'Case schließen',
-  closeHint: (c: string) => `Schließt den Case „${c}“ mit seinen Portalen und Pads. Plan, Collections und Notizen bleiben`,
+  closeHint: (c: string) => `Schließt den Case „${c}“ mit seinen Portalen und Pads. Plan, Collections und Notizen bleiben. Strg/⌘+Z holt ihn zurück`,
+  reopened: (c: string) => `Case „${c}“ ist wieder offen, so wie du ihn geschlossen hast`,
   closed: (c: string) => `Case „${c}“ ist geschlossen. Hier ist wieder dein freier Desk.`,
   /** A534 (P9): Cases & Spaces als Karten im Cockpit */
   newCaseHint: 'z. B. Bewerbung',

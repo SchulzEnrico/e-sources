@@ -400,7 +400,8 @@ export function addTask(ws: Workspace, viewId: string, title: string, opts: No.A
   // V120: Karten auf dem Kanban eines Projekts gehören zum Projekt
   // V320 (allgemeine Regel): Ein Sheet, das keine Projekt-Vorgänge zeigt (persönliche Matrix, E3), gibt neuen Einträgen
   // auch nicht das Projekt des Desks – sonst verschwände die eben angelegte Aufgabe sofort wieder
-  const pj = v.owner?.kind === 'project' ? { project: v.owner.id } : !showsProjectNotes(v) ? { project: undefined } : {};
+  // A543: Eine To-do-Liste kann ihr Projekt überleben, dann gilt wieder die allgemeine Regel
+  const pj = v.owner?.kind === 'project' && (v.kind !== 'todo' || (ws.projects ?? []).some((p) => p.id === v.owner!.id)) ? { project: v.owner.id } : !showsProjectNotes(v) ? { project: undefined } : {};
   // V285: Text unter der Überschrift (eingefügte Tabellenzeilen) – jede Zeile ein Absatz
   const body = opts.body?.trim() ? `\n\n${opts.body.trim().split(/\n\n/).map((l) => (opts.bodyMd ? l : ND.escInline(l))).join('\n\n')}` : '';
   const c = No.createNote(ws, { title: '', text: headText(title) + body, ...pj }, opts);

@@ -13,7 +13,7 @@ import type { ScreenSetup } from './screen';
 import { opensOutside } from './sourceOpen';
 import { parseTint } from './tint';
 import type { PanelMeta, PortalSet, Tint, Workspace } from './types';
-import { STACK_MAX, TAB_MAX, addArea, addPanel, addTab, areaOf, canAddArea, hostOf, navigatePanel, selectTab, viewOf } from './workspace';
+import { STACK_MAX, TAB_MAX, addArea, addPanel, addTab, areaOf, canAddArea, fromDock, hostOf, navigatePanel, newPanel, selectTab, setArrangement, viewOf } from './workspace';
 
 /** „Portal 3“ vergibt E-Sources selbst, ein Untersuchen-Reiter ist kein Thema: beides steht nicht in der Übersicht (S6) */
 export const isOwnName = (name: string): boolean => !!name.trim() && !/^Portal \d+$/.test(name.trim());
@@ -148,9 +148,18 @@ export function lastSlot(ws: Workspace, setup: ScreenSetup, id: string): string 
   const slot = viewOf(ws, setup).slots.find((s) => s.id === at);
   return slot && slot.panels.length < STACK_MAX ? at : undefined;
 }
+/** F-292: neues Portal auf den Slot `own`, solange dort Platz ist, sonst ins Dock. `near` holt es von dort gleich nach vorn */
+function openDocked(ws: Workspace, setup: ScreenSetup, own?: string, near?: string): Workspace {
+  if (own) { const w = addPanel(ws, setup, own); if (w !== ws) return w; }
+  const p = { ...newPanel(`Portal ${ws.nextNumber}`), ...(setup.win ? { win: setup.win } : {}) }; const v = viewOf(ws, setup); const next = { ...ws, panels: [...ws.panels, p], nextNumber: ws.nextNumber + 1 };
+  if (!v.arrangement) return next;
+  const docked = setArrangement(next, setup, { ...v.arrangement, dock: [...(v.arrangement.dock ?? []), p.id] });
+  return near ? fromDock(docked, setup, p.id, near) : docked;
+}
 /**
- * Portal mit allen Seiten öffnen (S3). A523: zuerst dort, wo es auf diesem Desk zuletzt lag (M7, gilt auch für Cases, M8). `max` = empfohlene Zahl Slots; ist sie erreicht, kommt es als Stapel auf den Slot `near`.
- * Mehr als neun Seiten: Der Rest kommt in ein zweites Portal im selben Stapel.
+ * Portal mit allen Seiten öffnen (S3). A523: zuerst dort, wo es auf diesem Desk zuletzt lag (M7, gilt auch für Cases, M8). `max` = empfohlene Zahl Slots; ist sie erreicht, liegt es im
+ * Dock (F-292), mit `near` tauscht es den Platz mit dem vorderen Portal dieses Slots.
+ * Mehr als sieben Seiten: Der Rest kommt in ein zweites Portal im selben Stapel.
  */
 export function openSet(ws: Workspace, setup: ScreenSetup, id: string, max: number, near?: string): Workspace {
   const s = setOf(ws, id); if (!s) return ws;
@@ -161,7 +170,7 @@ export function openSet(ws: Workspace, setup: ScreenSetup, id: string, max: numb
   while (count === 0 || (rest.length && count < STACK_MAX)) {
     const had = new Set(next.panels.map((p) => p.id)); const v = viewOf(next, at); const own = last ? areaOf(v, last) ?? undefined : undefined;
     const mem = last ? undefined : lastSlot(next, at, id);
-    const made = mem ? addPanel(next, at, mem) : !last && canAddArea(next, at) && v.slots.length < max ? addArea(next, at, 'right') : addPanel(next, at, own ?? near ?? v.slots[0]?.id);
+    const made = mem ? addPanel(next, at, mem) : !last && canAddArea(next, at) && v.slots.length < max ? addArea(next, at, 'right') : openDocked(next, at, own, last ? undefined : near);
     const fresh = made.panels.find((p) => !had.has(p.id)); if (!fresh) break;
     count++; last = fresh.id; const name = count > 1 ? `${s.name} ${count}` : s.name;
     const r = fill({ ...made, panels: made.panels.map((p) => (p.id === fresh.id ? { ...p, name, set: s.id, ...(s.tint ? { tint: s.tint } : {}), ...(s.linkTo ? { linkTo: s.linkTo } : {}) } : p)) }, fresh.id, rest); next = r.ws; rest = r.rest;

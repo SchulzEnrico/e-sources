@@ -25,7 +25,7 @@ describe('A523 Collection im gewählten Slot', () => {
   it('geht mit allen Seiten in genau diesem Slot auf, was dort lag, bleibt dahinter', () => {
     for (const k of ['a', 'b'] as const) { const s = start(); const n = put(s.w, s[k]); expect(at(n, 's')).toBe(s[k]); expect(front(n, s[k]).tabs.map((t) => t.url)).toEqual(['https://seite0.example/', 'https://seite1.example/']); expect(slots(n)).toHaveLength(2); expect(slots(n).find((x) => x.id === s[k])!.panels).toHaveLength(2); }
   });
-  it('mehr als neun Seiten: zweites Portal im selben Slot', () => { const { w, a } = start(12); const n = put(w, a); expect(slots(n).find((s) => s.id === a)!.panels).toHaveLength(3); expect(panelsOfSet(n, 's').map((p) => p.tabs.length)).toEqual([9, 3]); expect(front(n, a).name).toBe('Jobsuche'); });
+  it('mehr als sieben Seiten: zweites Portal im selben Slot', () => { const { w, a } = start(12); const n = put(w, a); expect(slots(n).find((s) => s.id === a)!.panels).toHaveLength(3); expect(panelsOfSet(n, 's').map((p) => p.tabs.length)).toEqual([7, 5]); expect(front(n, a).name).toBe('Jobsuche'); });
   it('voller Slot: nichts wird verdrängt', () => { let { w, a } = start(); while (!stackFull(w, setup, a)) w = reducer(w, { type: 'add', setup, area: a }); expect(PP.placeSet(w, setup, 's', { win: '', area: a })).toBeNull(); expect(put(w, a).panels).toBe(w.panels); });
   it('schon in diesem Slot: kommt nach vorn, nur Fehlendes geht auf', () => {
     const { w, a } = start(); let n = put(w, a); const ids = panelsOfSet(n, 's').map((p) => p.id); n = run(n, { type: 'add', setup, area: a }); expect(front(n, a).set).not.toBe('s');

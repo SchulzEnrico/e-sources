@@ -216,8 +216,8 @@ function PlanEdit(props: { profile: D.Profile; plan: string; onClose: () => void
       </form>
       {hidden.length > 0 && <details className="more" data-fb="Ausgeblendete Übungen"><summary>Ausgeblendet ({hidden.length})</summary><ul className="rows">{hidden.map((e) => <li key={e.id} className="row"><span className="row__what"><b className="exn">{e.name}</b>{e.swap?.by ? <small className="soft"> · am {T.dayLabel(e.swap.day)} ersetzt durch „{plan.ex.find((x) => x.id === e.swap!.by)?.name ?? 'eine andere Übung'}“</small> : null}</span><button type="button" className="btn" onClick={() => put(T.showExIn(plan, e.id))}>Wieder zeigen</button></li>)}</ul></details>}
       <button type="button" className="btn btn--wide" onClick={() => void shareOrDownload(new Blob([planFile(plan)], { type: 'application/json' }), `${PLAN_FILE}-${plan.name.replace(/[^\p{L}\d]+/gu, '-')}.json`)}><Icon name="export" size={18} /> Plan als Datei sichern</button>
-      {!sure ? <button type="button" className="link link--wide" onClick={() => setSure(true)}>Plan löschen</button>
-        : <p className="hint hint--left" role="alert">Plan „{plan.name}“ löschen? Eingetragene Trainings bleiben mit ihren Werten stehen. <button type="button" className="link" onClick={() => { edit(p.id, (y) => T.dropPlan(y, plan.id)); dropRun(p.id, plan.id); props.onBack(); }}>Ja, löschen</button> <button type="button" className="link" autoFocus onClick={() => setSure(false)}>Nein</button></p>}
+      {!sure ? <button data-del="" type="button" className="link link--wide" onClick={() => setSure(true)}>Plan löschen</button>
+        : <p className="hint hint--left" role="alert">Plan „{plan.name}“ löschen? Eingetragene Trainings bleiben mit ihren Werten stehen. <button data-del="" type="button" className="link" onClick={() => { edit(p.id, (y) => T.dropPlan(y, plan.id)); dropRun(p.id, plan.id); props.onBack(); }}>Ja, löschen</button> <button type="button" className="link" autoFocus onClick={() => setSure(false)}>Nein</button></p>}
     </Sheet>
   );
 }
@@ -429,7 +429,7 @@ function TrainToday(props: { profile: D.Profile; plan: string; session?: T.Sessi
       {!items.length && <p className="hint" role="status">Noch nichts gespeichert.</p>}
       {!s && begun(run) && (!sure ? <button type="button" className="link link--wide" data-fb="Angefangenes Training verwerfen" onClick={() => setSure(true)}>Angefangenes Training verwerfen</button>
         : <p className="hint hint--left" role="alert">Angefangenes Training verwerfen? {items.length ? `${items.length === 1 ? 'Eine gespeicherte Übung ist' : `${items.length} gespeicherte Übungen sind`} dann weg.` : 'Es ist noch keine Übung gespeichert.'} <button type="button" className="link" onClick={() => { gone.current = true; dropRun(p.id, props.plan, props.day); props.onClose(); }}>Ja, verwerfen</button> <button type="button" className="link" autoFocus onClick={() => { setSure(false); focusSoon('[data-fb="Angefangenes Training verwerfen"]'); }}>Nein</button></p>)}
-      {s && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => T.dropSession(y, s.id)); props.onClose(); }}>Training löschen</button>}
+      {s && <button data-del="" type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => T.dropSession(y, s.id)); props.onClose(); }}>Training löschen</button>}
       {timer && <TrainTimer name={timer.name} seconds={timer.sec} onClose={() => setTimer(null)} />}
     </Sheet>
   );

@@ -146,7 +146,7 @@ export function BookmarkEditor(props: {
         <>
           {!props.isNew &&
             (confirmDelete ? (
-              <button
+              <button data-del=""
                 type="button"
                 className="drawer__danger"
                 onClick={() => {
@@ -157,7 +157,7 @@ export function BookmarkEditor(props: {
                 {SOURCE_FORM_TEXT.deleteSure}
               </button>
             ) : (
-              <button type="button" className="drawer__quiet" onClick={() => setConfirmDelete(true)}>
+              <button data-del="" type="button" className="drawer__quiet" onClick={() => setConfirmDelete(true)}>
                 {SOURCE_FORM_TEXT.delete}
               </button>
             ))}
@@ -615,7 +615,7 @@ export function CollectionDrawer(props: {
                     ✎
                   </button>
                   {deleteCat === catId ? (
-                    <button
+                    <button data-del=""
                       type="button"
                       className="bm-icon bm-icon--danger"
                       title={LIB_TEXT.deleteCategoryHint}
@@ -979,7 +979,7 @@ export function PickBar(props: { ws: Workspace; shownIds: string[]; picked: Set<
                 {BULK_TEXT.removeSure(pickedIds.length)}
               </button>
             ) : (
-              <button type="button" className="drawer__quiet" onClick={() => setSure(true)}>
+              <button data-del="" type="button" className="drawer__quiet" onClick={() => setSure(true)}>
                 {BULK_TEXT.remove}
               </button>
             )}

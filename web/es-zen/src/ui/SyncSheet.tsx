@@ -165,7 +165,7 @@ function Connected({ profile: p, st }: { profile: Profile; st: Y.SyncState }) {
         {/* A384 (Doc A382, D1): Zurücknehmen des Abgleichs löscht auch den Briefkasten – aber nur auf Wunsch, andere Geräte brauchen ihn vielleicht noch */}
         {hasBox(p.id) && <p className="hint hint--left">{BOX_END}</p>}
         <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Weiter abgleichen</button><button type="button" className="btn" onClick={() => Y.disconnect(p.id)}>Beenden</button>
-        {hasBox(p.id) && <button type="button" className="btn" onClick={() => { const t = c?.token; void (t ? dropBox(p.id, t) : Promise.resolve(false)).finally(() => Y.disconnect(p.id)); }}>Beenden und Briefkasten löschen</button>}</div>
+        {hasBox(p.id) && <button data-del="" type="button" className="btn" onClick={() => { const t = c?.token; void (t ? dropBox(p.id, t) : Promise.resolve(false)).finally(() => Y.disconnect(p.id)); }}>Beenden und Briefkasten löschen</button>}</div>
         : <button type="button" className="btn btn--wide" onClick={() => setSure(true)}><Icon name="close" size={18} /> Abgleich auf diesem Gerät beenden …</button>}
     </>
   );

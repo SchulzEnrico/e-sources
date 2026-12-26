@@ -21,7 +21,7 @@ import type { Action } from '../workspace/useWorkspace';
 import type { MoveTarget } from '../workspace/move';
 import { bookmarkOf, collectionSize, searchAll } from '../workspace/bookmarks';
 import { BookmarkEditor, CollectionDrawer, CollectionIcon, draftFor } from './Bookmarks';
-import { FOCUS_WARN, NEW_AREA, TAB_MAX, reloadStep, rulerShown, activeTab, canGoBack, canGoForward, hostOf, isSelfUrl, loadColor, normalizeUrl, tabLabel } from '../workspace/workspace';
+import { NEW_AREA, TAB_MAX, TAB_WARN, reloadStep, rulerShown, activeTab, canGoBack, canGoForward, hostOf, isSelfUrl, normalizeUrl, stackColor, tabColor, tabLabel } from '../workspace/workspace';
 import { StackBar, type StackProps, useSwipe } from './StackBar';
 import { Ruler } from './Ruler';
 import * as FH from '../workspace/frameHistory';
@@ -122,6 +122,8 @@ interface Props {
   /** F-162: Dialog „Farben“ öffnen. */
   onColors?: () => void;
   /** F-158: Slot dieses Portals als Datei speichern. */
+  /** A532 (F-292): Portal ins Dock legen; fehlt = geht nicht (letztes auf dem Desk) */
+  onDock?: () => void;
   onExportSlot?: () => void;
   /** F-163: Kategorie des Portals – Name und ihre Rahmenfarbe (falls gesetzt), in der Kopfzeile. */
   category?: { name: string; color?: string; icon?: IconName };
@@ -935,11 +937,11 @@ export function PanelFrame(p: Props) {
   /** F-06: Tab mit Adresse, der gerade nicht geladen ist. */
   const isPaused = (t: { id: string; url?: string }) => !!t.url && (t.id === tab.id ? !!p.asleep : !!p.awake && !p.awake(t.id));
 
-  /** Neuer Tab mit Ampel-Regel (F-26): Hinweis bei 5, Grenze bei 9. */
+  /** Neuer Tab mit Ampel-Regel (F-26, F-292): Hinweis bei Gelb. Ist das Portal voll, öffnet die App ein neues im selben Stack. */
   const addTab = () => {
-    if (tabCount >= TAB_MAX) return p.onHint(H.tabMaxSay(TAB_MAX));
     p.onAddTab();
-    if (tabCount + 1 === FOCUS_WARN) p.onHint(H.focusWarn(FOCUS_WARN));
+    if (tabCount >= TAB_MAX) return;
+    if (tabCount + 1 === TAB_WARN) p.onHint(H.focusWarn(TAB_WARN));
     // V282 (F-267, Regel „Was eine Aktion öffnet, bekommt den Fokus“): „+“ setzt den Fokus in den neuen Tab – in die
     // Adresszeile (Recherche zuerst), sonst auf das Rad „Zeigen“; vorher blieb er auf „+“. Der neue Tab erscheint erst
     // nach dem nächsten Zeichnen – bis zu 10 Bilder lang suchen.
@@ -1061,7 +1063,7 @@ export function PanelFrame(p: Props) {
       data-panel-id={p.panel.id}
       style={
         {
-          '--load': loadColor(load),
+          '--load': stackColor(load),
           ...devColorVars(devColor),
           // F-162: eigene Farben gelten nur in diesem Portal
           ...(!devLook && p.tint?.frame ? { '--frame': p.tint.frame } : {}),
@@ -1564,6 +1566,7 @@ export function PanelFrame(p: Props) {
                   <li className="menu__sep" role="separator" />
                   <Item icon="move" onClick={() => go('panel')}>{H.movePortal}</Item>
                   {p.stack && <Item icon="move" onClick={() => go('area')}>{H.moveSlot}</Item>}
+                  {p.onDock && !tab.inspect && <Item icon="dock" title={TERMS.portalDock} onClick={run(p.onDock)}>{H.toDock}</Item>}
                   {p.places && !tab.inspect && <Item icon="move" onClick={() => go('tab')}>{DESK_DRAG_TEXT.tabMove}</Item>}
                   {p.stack &&
                     (() => {
@@ -1780,7 +1783,7 @@ export function PanelFrame(p: Props) {
           className={['tabs', p.stack && 'tabs--stacked', tabsOver && 'tabs--drop'].filter(Boolean).join(' ') + tabsOvf.cls}
           role="tablist"
           aria-label={H.tabs}
-          style={{ '--tabload': loadColor(tabCount) } as CSSProperties}
+          style={{ '--tabload': tabColor(tabCount) } as CSSProperties}
           title={tabsOver ? WEB_TEXT.tabbar : undefined}
           // F-189: Link von außen auf die Tab-Leiste = neuer Tab
           onDragOver={(e) => {
@@ -1806,7 +1809,7 @@ export function PanelFrame(p: Props) {
             <div
               key={t.id}
               // F-68 (V200): Equalizer auch für Tabs (F-21) – jeder Tab in der Ampelfarbe seiner Nummer, weich zum nächsten
-              style={{ '--eq': loadColor(i + 1), '--eq-next': loadColor(Math.min(i + 2, p.panel.tabs.length)) } as CSSProperties}
+              style={{ '--eq': tabColor(i + 1), '--eq-next': tabColor(Math.min(i + 2, p.panel.tabs.length)) } as CSSProperties}
               role="tab"
               aria-selected={t.id === tab.id}
               // F-23: nur der sichtbare Tab liegt in der Tab-Reihenfolge; Pfeile wechseln (Muster „Tabs“ der WAI-ARIA)
@@ -1923,7 +1926,6 @@ export function PanelFrame(p: Props) {
             data-ovf-keep=""
             className={`tabs__add${p.fx && tabCount < TAB_MAX ? ' has-fx' : ''}`}
             onClick={addTab}
-            disabled={tabCount >= TAB_MAX}
             title={tabCount >= TAB_MAX ? H.tabMax(TAB_MAX) : `${H.newTab}${p.fx ? ` – ${p.fx.tab.text}` : ''}`}
             aria-label={`${H.newTab}${p.fx && tabCount < TAB_MAX ? `, ${p.fx.tab.text}` : ''}`}
             // V313: Ampelfarbe als Variable – auf hellen Flächen dunkelt CSS sie ab (Regel „Ampel als Schrift lesbar“)

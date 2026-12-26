@@ -168,7 +168,9 @@ export type Action =
   | ({ type: 'savePreferred' } & S)
   | ({ type: 'clearPreferred' } & S)
   | ({ type: 'resetLayout' } & S)
-  | ({ type: 'stackFront'; id: string } & S)
+  | ({ type: 'stackFront'; id: string; /** A532: Slot, mit dem ein Portal aus dem Dock tauscht */ near?: string } & S)
+  /** A532 (F-292): Portal ins Dock legen */
+  | ({ type: 'portalDock'; id: string } & S)
   | ({ type: 'stackStep'; area: string; step: number } & S)
   /** F-128: Area umbenennen; Stapel ohne Namen benennen. */
   | ({ type: 'renameArea'; area: string; name: string } & S)
@@ -1503,7 +1505,9 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'resetLayout':
       return W.resetLayout(ws, a.setup);
     case 'stackFront':
-      return W.setStackFront(ws, a.setup, a.id);
+      return a.near ? W.setStackFront(W.fromDock(ws, a.setup, a.id, a.near), a.setup, a.id) : W.setStackFront(ws, a.setup, a.id);
+    case 'portalDock':
+      return W.toDock(ws, a.setup, [a.id]) ?? ws;
     case 'stackStep':
       return W.stepStack(ws, a.setup, a.area, a.step);
     case 'renameArea':

@@ -215,7 +215,7 @@ function PageSheet(props: { profile: D.Profile; page: B.Page; today: string; onC
           <h3>Stand</h3>
           <ModeDial small label="Stand" options={B.STATUS} value={page.status} onChange={(status) => edit((x) => B.putPage(x, { ...x.pages.find((y) => y.id === page.id)!, status }))} />
           <PdfButton label="Diesen Eintrag als PDF" make={(m) => m.pagesPdf(p, [page], book.name)} />
-          <button type="button" className="link link--wide" onClick={() => { update((s) => D.dropPage(s, p.id, page.id)); props.onGone(); }}>Eintrag löschen</button>
+          <button data-del="" type="button" className="link link--wide" onClick={() => { update((s) => D.dropPage(s, p.id, page.id)); props.onGone(); }}>Eintrag löschen</button>
         </>
       )}
       {ink && <ScribbleSheet title={ink.name} hint={ink.hint} value={B.isInk(page.values[ink.id]) ? (page.values[ink.id] as B.Ink) : undefined} onChange={(v) => set(ink, v)} onClose={() => setInk(null)} />}

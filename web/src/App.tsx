@@ -1,7 +1,7 @@
 import { panelsOfSet, planOpen, setOf } from './workspace/portalSets';
 import * as PP from './workspace/portalPlace';
 import { SlotAsk } from './components/SlotAsk';
-import { NAMED_TEXT, SLOT_ASK_TEXT } from './workspace/terms';
+import { NAMED_TEXT, PORTAL_DOCK_TEXT, SLOT_ASK_TEXT } from './workspace/terms';
 import { linkTarget } from './workspace/linkTo';
 import { LINK_TO_TEXT } from './workspace/terms';
 import { isSeat, keepsDetails, keepsPasswords, showsPages, signOutPages, whenBarred, whenDetails } from './workspace/webPage';
@@ -81,7 +81,7 @@ import { loadFailed } from './workspace/loadGuard';
 import { Search } from './components/Search';
 import { Tooltips, focusQuiet } from './components/Tooltip';
 import { FocusMeter, Overview } from './components/Overview';
-import { arrangeText, colorWord, deskFocusOf, effectOf, focusOf, placeText, pointsText, radarOf, ruleOf } from './workspace/focus';
+import { arrangeText, colorWord, effectOf, focusOf, placeText, pointsText, radarOf, ruleOf } from './workspace/focus';
 import { snapColors, snapDesign } from './workspace/reset';
 import { loadRecent, newestSources, recentLists, recentSources, saveRecent, touch } from './workspace/recent';
 import { edgeFor, sizeCmdOf, sizeStep } from './workspace/sizing';
@@ -146,7 +146,7 @@ import { type SlotLoaded, importSlot, isSlotFile, readSlotFile, slotFileName, sl
 import { type NoteHit, tabShowing, titleOf as noteTitleOf, viewById, viewsOf as noteViewsOf, idsIn as noteIdsIn, noteById as noteByIdOf, dayOf as dayOfLocal } from './workspace/notes';
 import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
 import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
-import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
+import { activeTab, loadColor, STACK_WARN, toDock, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, overflowOf, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
 import { DESK_MODE_ORDER, type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
 import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, DROP_FILE_TEXT, FILE_KIND_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_FILE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
@@ -156,6 +156,8 @@ import { browserOf, currentUa, modKey } from './workspace/browser';
 import { useSendReceiver } from './workspace/useSend';
 import { setCompact, setDockOpacity, setFavicons, setPadOpacity } from './workspace/display';
 import { useDisplay } from './components/SiteIcon';
+import { PortalDock } from './components/PortalDock';
+import { takeTrim } from './workspace/limits';
 import { categoryIcon, type IconName } from './workspace/icons';
 import { clearDeskTints, deskTintCount, shownTint, slotTint } from './workspace/tint';
 import { categoryOf, categoryPortals, categoryTint, suggestCategory } from './workspace/category';
@@ -614,18 +616,6 @@ function DeskApp(props: DeskProps) {
   const [overviewTop, setOverviewTop] = useState(0);
   const toolbarRef = useRef<HTMLElement>(null);
   const meterRef = useRef<HTMLButtonElement>(null);
-  /** F-29: Gesamtfokus, ändert sich sofort mit Panels und Tabs. */
-  const focus = useMemo(() => focusOf(ws), [ws]);
-  /** F-167: Plus-Knöpfe in der Ampelfarbe danach (+1 Portal bzw. +1 Tab); Desk-Name in der Farbe seines Fokus. */
-  const fx = useMemo(() => {
-    const of = (e: { level: number; text: string }) => ({ color: loadColor(e.level), text: e.text });
-    return { panel: of(effectOf(ws, 1)), tab: of(effectOf(ws, 0, 1)) };
-  }, [ws]);
-  const deskFx = (id: string) => {
-    const f = deskFocusOf(ws, id);
-    const word = colorWord(f.color);
-    return { color: f.level ? loadColor(f.level) : undefined, text: FOCUS_SHOW_TEXT.desk(word, pointsText(f.points), f.panels), word };
-  };
   /** V90 (Enrico): im Notes & Docs Desk öffnet das Cockpit gleich in „Notizen“. */
   const notesModeRef = useRef(false);
   const tasksModeRef = useRef(false);
@@ -1052,6 +1042,19 @@ function DeskApp(props: DeskProps) {
   // F-52: mit Nachfrage bis doppelt so viele Slots wie empfohlen
   const rec = screenClass(cls).capacity;
   const setup = useMemo(() => ({ ...setupFor(ws, cls, orientation, win), capacity: rec * 2 }), [ws.lines, cls, orientation, win, rec]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** F-29: Gesamtfokus, ändert sich sofort mit Panels und Tabs. */
+  // F-292: nur der Desk, den man sieht
+  const focus = useMemo(() => focusOf(ws, setup), [ws, setup]);
+  /** F-167: Plus-Knöpfe in der Ampelfarbe danach (+1 Portal bzw. +1 Tab); Desk-Name in der Farbe seines Fokus. */
+  const fx = useMemo(() => {
+    const of = (e: { level: number; text: string }) => ({ color: loadColor(e.level), text: e.text });
+    return { panel: of(effectOf(ws, 1, 0, setup)), tab: of(effectOf(ws, 0, 1, setup)) };
+  }, [ws, setup]);
+  const deskFx = (id: string) => {
+    const f = focusOf(ws, id === win ? setup : id);
+    const word = colorWord(f.color);
+    return { color: f.level ? loadColor(f.level) : undefined, text: FOCUS_SHOW_TEXT.desk(word, pointsText(f.points), f.panels), word };
+  };
   const view = useMemo(() => viewOf(ws, setup), [ws, setup]); // eslint-disable-line react-hooks/exhaustive-deps
   /** F-27: offene Fenster; ein anderes Fenster kann hier ein Panel nach vorn holen lassen. */
   const windows = useOpenWindows(win, (id) => {
@@ -1421,7 +1424,7 @@ function DeskApp(props: DeskProps) {
   };
 
   /**
-   * Neues Panel mit Ampel-Regel (F-26): Hinweis bei 5, Grenze bei 9 Panels je Area.
+   * Neues Panel mit Ampel-Regel (F-26): Hinweis bei 3 (gelb), Grenze bei 5 Panels je Area (F-292).
    * Mit `area` kommt es auf diese Area obendrauf (F-09).
    */
   const addPanel = (area?: string) => {
@@ -1441,11 +1444,12 @@ function DeskApp(props: DeskProps) {
     const after = at ? arr!.areas[at].panels.length : 1;
     dispatch({ type: 'add', setup, area, id });
     offerColors(TINT_TEXT.added(`Portal „${added.name}“`), added.id);
-    if (after === FOCUS_WARN) {
+    if (!at) notify(PORTAL_DOCK_TEXT.docked(added.name));
+    if (after === STACK_WARN) {
       // F-114: am neuen Portal, das jetzt vorn auf dem Stack liegt
       setHint({
         id: added.id,
-        text: APP_TEXT.stackWarn(FOCUS_WARN, target),
+        text: APP_TEXT.stackWarn(STACK_WARN, target),
       });
     }
   };
@@ -3790,14 +3794,14 @@ function DeskApp(props: DeskProps) {
       return sayLive(text);
     }
     const name = ws.panels.find((x) => x.id === id)?.name ?? '';
-    const r = openBookmark(ws, id, url).result;
-    if (r === 'full') return notify(SEND_TEXT.full(name, TAB_MAX));
+    const { result: r, panel: at } = openBookmark(ws, id, url);
     dispatch({ type: 'stackFront', setup, id });
     dispatch({ type: 'openBookmark', panel: id, url });
+    if (at !== id) dispatch({ type: 'stackFront', setup, id: at });
     rememberUrl(url);
-    setActive(id);
-    if (mode.kind === 'max' && mode.id !== id) setMode({ kind: 'max', id });
-    const text = r === 'here' ? SEND_TEXT.here(host, name) : r === 'tab' ? SEND_TEXT.tab(host, name) : SEND_TEXT.switched(host, name);
+    setActive(at);
+    if (mode.kind === 'max' && mode.id !== at) setMode({ kind: 'max', id: at });
+    const text = r === 'here' ? SEND_TEXT.here(host, name) : r === 'more' ? APP_TEXT.tabMore(name, TAB_MAX) : r === 'tab' ? SEND_TEXT.tab(host, name) : SEND_TEXT.switched(host, name);
     notify(text);
     sayLive(text);
   };
@@ -4002,25 +4006,24 @@ function DeskApp(props: DeskProps) {
     openHitIn(id, h.bookmark.url, name);
   };
   const openHitIn = (id: string, url: string, name: string) => {
-    if (openBookmark(ws, id, url).result === 'full')
-      return notify(APP_TEXT.tabsFull(name, TAB_MAX));
+    const { result, panel: at } = openBookmark(ws, id, url);
     dispatch({ type: 'stackFront', setup, id });
     dispatch({ type: 'openBookmark', panel: id, url });
+    if (at !== id) dispatch({ type: 'stackFront', setup, id: at });
+    if (result === 'more') notify(APP_TEXT.tabMore(name, TAB_MAX));
     rememberUrl(url);
-    setActive(id);
-    if (mode.kind === 'max' && mode.id !== id) setMode({ kind: 'max', id });
+    setActive(at);
+    if (mode.kind === 'max' && mode.id !== at) setMode({ kind: 'max', id: at });
   };
 
   /** A508 (F-108): Link aus Portal `from` in das verknüpfte Portal. Gearbeitet wird in `from` weiter; false = nicht verknüpft. */
   const openLinked = (from: string, url: string): boolean => {
     const to = linkTarget(ws, from);
     if (!to || opensOutside(ws, url)) return false;
-    if (openBookmark(ws, to.id, url).result === 'full') {
-      setHint({ id: from, text: LINK_TO_TEXT.full(to.name, TAB_MAX) });
-      return true;
-    }
+    const more = openBookmark(ws, to.id, url).panel;
     dispatch({ type: 'stackFront', setup, id: to.id });
     dispatch({ type: 'openBookmark', panel: to.id, url });
+    if (more !== to.id) dispatch({ type: 'stackFront', setup, id: more });
     rememberUrl(url);
     // Ist das Ziel in „Solo“ oder „2“ nicht zu sehen, kommt es nach vorn
     const at = areaOf(view, to.id);
@@ -4071,20 +4074,22 @@ function DeskApp(props: DeskProps) {
       if (!id) return notify(APP_TEXT.slotFirstSource);
       let next = ws;
       let n = 0;
+      let at = id;
       for (const b of items) {
         if (!to && opensOutside(ws, b.url)) continue;
         const r = openBookmark(next, id, b.url);
         if (r.result === 'full') continue;
         next = r.ws;
+        at = r.panel;
         n++;
         dispatch({ type: 'openBookmark', panel: id, url: b.url });
         rememberUrl(b.url);
       }
       const name = ws.panels.find((x) => x.id === id)?.name ?? '';
       if (n) {
-        dispatch({ type: 'stackFront', setup, id });
-        setActive(id);
-        if (mode.kind === 'max' && mode.id !== id) setMode({ kind: 'max', id });
+        dispatch({ type: 'stackFront', setup, id: at });
+        setActive(at);
+        if (mode.kind === 'max' && mode.id !== at) setMode({ kind: 'max', id: at });
         leave();
       }
       notify(SOURCE_ACT_TEXT.opened(n, name, items.length - n));
@@ -4290,6 +4295,11 @@ function DeskApp(props: DeskProps) {
     if (f) notify(FIXED_TEXT.loadFailed(f.error), 60000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // A532 (F-292): beim ersten Start mit den neuen Grenzen sagen, was geschlossen wurde
+  useEffect(() => {
+    const t = takeTrim();
+    if (t) window.setTimeout(() => (notify(PORTAL_DOCK_TEXT.trimmed(t.tabs, t.portals)), sayLive(PORTAL_DOCK_TEXT.trimmed(t.tabs, t.portals))), 1500);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!takePruefNew()) return;
     // ohne Aufräumen: im Entwicklungsmodus läuft der Effekt zweimal, der Merker gilt aber nur beim ersten Mal
@@ -4589,6 +4599,29 @@ function DeskApp(props: DeskProps) {
     setSetCall(null);
     if (at) showPanel(at.id);
   }, [setCall]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** A532 (F-292): Portal aus dem Dock – freier Slot, sonst Tausch mit dem vorderen Portal des aktiven Slots */
+  const openDocked = (id: string) => {
+    const cur = shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()));
+    dispatch({ type: 'stackFront', setup, id, ...(cur && cur.id !== fixedStage() && shownView.slots.length >= rec ? { near: cur.id } : {}) });
+    setActive(id);
+    if (mode.kind === 'max') setMode({ kind: 'max', id });
+    window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-panel-id="${id}"] [role="tab"][aria-selected="true"]`), { preventScroll: true }), 50);
+  };
+  /** A532 (F-292): Der achte Tab liegt in einem neuen Portal im selben Stack – dort geht es weiter */
+  const showMore = (id: string, from: string) => {
+    dispatch({ type: 'stackFront', setup, id });
+    setActive(id);
+    if (mode.kind === 'max') setMode({ kind: 'max', id });
+    notify(APP_TEXT.tabMore(from, TAB_MAX));
+    sayLive(APP_TEXT.tabMore(from, TAB_MAX));
+  };
+  const dockPortal = (id: string) => {
+    if (stageLockOf(id)?.single) return notify(STAGE_TEXT.lockedClose);
+    dispatch({ type: 'portalDock', setup, id });
+    const name = ws.panels.find((x) => x.id === id)?.name ?? '';
+    notify(PORTAL_DOCK_TEXT.docked(name));
+    sayLive(PORTAL_DOCK_TEXT.docked(name));
+  };
   const showPanel = (id: string, tabId?: string) => {
     // F-27: Liegt das Panel in einem anderen Fenster, holt jenes es nach vorn.
     const other = ws.panels.find((x) => x.id === id && (x.win ?? '') !== win);
@@ -4760,14 +4793,14 @@ function DeskApp(props: DeskProps) {
   };
 
   /**
-   * F-27/F-28: Panels aus anderen Fenstern hierher holen – nur so viele, wie Platz haben
-   * (freie Areas, dann Stapel bis STACK_MAX). Gibt die Ansage zurück.
+   * F-27/F-28: Panels aus anderen Fenstern hierher holen – auf freie Areas, der Rest
+   * liegt im Dock (F-292). Gibt die Ansage zurück.
    */
   const fetchHere = (ids: string[]): string => {
-    const { moved } = fetchPanels(ws, ids, setup);
+    const { moved, ws: after } = fetchPanels(ws, ids, setup);
     if (moved > 0) dispatch({ type: 'fetch', ids, setup });
-    const full = RADAR_TEXT.fetchFull(view.spec.capacity, STACK_MAX);
-    const text = moved === ids.length ? RADAR_TEXT.fetched(moved) : moved === 0 ? RADAR_TEXT.fetchedNone(full) : RADAR_TEXT.fetchedSome(moved, ids.length, full);
+    const docked = viewOf(after, setup).dock.filter((p) => ids.includes(p.id)).length;
+    const text = `${RADAR_TEXT.fetched(moved)}${docked ? ` ${PORTAL_DOCK_TEXT.some(docked)}` : ''}`;
     notify(text);
     return text;
   };
@@ -5156,7 +5189,7 @@ function DeskApp(props: DeskProps) {
     }, wait);
   };
   const keptSrc = useMemo(() => keptSources(ws), [ws.bookmarks]);
-  const { isAwake, asleep, touch: usedNow, pauseNow } = usePause(shownView.slots.flatMap((s) => s.panels), pauseShown, pauseMinutes(ws), shownMinutes(ws), active, keptSrc);
+  const { isAwake, asleep, touch: usedNow, pauseNow } = usePause([...shownView.slots.flatMap((s) => s.panels), ...shownView.dock], pauseShown, pauseMinutes(ws), shownMinutes(ws), active, keptSrc);
   /** F-06 Stufe 2: Tab geladen? „Nicht pausieren“ (Portal oder Tab) immer; im pausierten Portal sonst nichts. */
   const tabAwake = (meta: PanelMeta, tab: string) => keepTabOf(meta, tab, keptSrc) || (!asleep(meta.id) && isAwake(tabKey(meta.id, tab)));
 
@@ -5364,6 +5397,7 @@ function DeskApp(props: DeskProps) {
         tint={shownTint(meta, slotOfMeta ? slotTint(ws, slotOfMeta) : undefined, categoryTint(ws, meta), Grp.groupFrameOf(ws, meta.win ?? '', meta.id)?.color)}
         tintVars={(t: string) => accentVars(t, shownTheme, inkBase)}
         onColors={() => setColorsFor(meta.id)}
+        onDock={slotOfMeta && toDock(ws, setup, [meta.id]) ? () => dockPortal(meta.id) : undefined}
         onExportSlot={() => void (slotOfMeta ? exportSlot(slotOfMeta.panels.map((x) => x.id), slotOfMeta.front.id) : exportSlot([meta.id], meta.id))}
         onCategory={() => (setColorsCat(true), setColorsFor(meta.id))}
         category={(() => {
@@ -5406,7 +5440,11 @@ function DeskApp(props: DeskProps) {
         onNavigate={(url) => dispatch({ type: 'setUrl', id: meta.id, url })}
         onHistory={(step) => dispatch({ type: 'history', id: meta.id, step })}
         onHome={() => dispatch({ type: 'home', id: meta.id })}
-        onAddTab={() => dispatch({ type: 'addTab', id: meta.id })}
+        onAddTab={() => {
+          const more = meta.tabs.length >= TAB_MAX ? overflowOf(ws, meta.id)?.id : undefined;
+          dispatch({ type: 'addTab', id: meta.id });
+          if (more) showMore(more, meta.name);
+        }}
         onCloseTab={(tab) => closeTabOf(meta.id, tab)}
         onSelectTab={(tab) => {
           usedNow(meta.id, true);
@@ -5480,9 +5518,10 @@ function DeskApp(props: DeskProps) {
         linkDrag={linkDrag}
         onLink={(url) => openLinked(meta.id, url)}
         onOpenNewTab={(url) => {
-          if (meta.tabs.length >= TAB_MAX) return notify(APP_TEXT.tabsMax(TAB_MAX));
+          const more = meta.tabs.length >= TAB_MAX ? overflowOf(ws, meta.id)?.id : undefined;
           dispatch({ type: 'addTab', id: meta.id, url });
-          setActive(meta.id);
+          if (more) showMore(more, meta.name);
+          else setActive(meta.id);
           sayLive(WEB_TEXT.openedNewTab(hostOf(url)));
         }}
         onZoom={meta.dev ? undefined : (z) => zoomPanel(meta.id, z)}
@@ -5547,10 +5586,10 @@ function DeskApp(props: DeskProps) {
           }
           // F-218 A9 (V92): schon in einem anderen Portal offen?
           if (!sameSourceOk(meta.id, url, () => (dispatch({ type: 'openBookmark', panel: meta.id, url }), rememberUrl(url)))) return;
-          // F-21: als Tab öffnen; bei voller Tab-Leiste (F-26) nur Hinweis
-          if (openBookmark(ws, meta.id, url).result === 'full')
-            return notify(APP_TEXT.tabsFullOther(TAB_MAX));
+          // F-21: als Tab öffnen; ist das Portal voll, in einem neuen im selben Stack (F-292)
+          const more = openBookmark(ws, meta.id, url).panel;
           dispatch({ type: 'openBookmark', panel: meta.id, url });
+          if (more !== meta.id) showMore(more, meta.name);
           rememberUrl(url);
         }}
         onClose={() => closePortal(meta.id)}
@@ -5898,7 +5937,8 @@ function DeskApp(props: DeskProps) {
     };
     const MAX_STYLE: CSSProperties = { left: 8, top: 8, width: 'calc(100% - 16px)', height: 'calc(100% - 16px)' };
     const slotOfId = new Map(shownView.slots.flatMap((sl) => sl.panels.map((m) => [m.id, sl] as const)));
-    const list = ws.panels.filter((m) => slotOfId.has(m.id) || (mode.kind === 'max' && m.id === mode.id));
+    const inDock = new Set(shownView.dock.map((m) => m.id)); // bleiben geladen wie Verdecktes im Stack
+    const list = ws.panels.filter((m) => slotOfId.has(m.id) || inDock.has(m.id) || (mode.kind === 'max' && m.id === mode.id));
     content = (
       <>
         {list.map((m) => {
@@ -5913,7 +5953,7 @@ function DeskApp(props: DeskProps) {
           // V195 (offen seit V192): Liegt das Portal auf der Main Stage, lädt es nur dort – die verdeckte Kopie im
           // Source Desk entfällt, solange der Task Desk offen ist (zurück im Source Desk lädt es einmal neu)
           if (tasksMode && taskStage?.kind === 'portal' && taskStage.id === m.id) return null;
-          const style = mode.kind === 'max' ? MAX_STYLE : mode.kind === 'split' ? (at >= 0 ? cellStyle(at) : undefined) : s ? px(fillRect ?? s.rect) : undefined;
+          const style = mode.kind === 'max' ? MAX_STYLE : mode.kind === 'split' ? (at >= 0 ? cellStyle(at) : undefined) : s || inDock.has(m.id) ? px(fillRect ?? (s ?? shownView.slots.at(-1))?.rect ?? FULL) : undefined;
           // V211: solange die Gruppe den Desk füllt, keine Griffe und Ablagen – der gespeicherte Aufbau bleibt unberührt
           const onSlot = mode.kind === 'area' && front && !groupFill && s;
           const over = onSlot && drag?.target === s.id ? drag.zone : null;
@@ -8093,6 +8133,9 @@ function DeskApp(props: DeskProps) {
         </main>
         </div>
         {dockEl}
+        {!notesMode && !tasksMode && !projectsMode && (
+          <PortalDock list={shownView.dock} onClose={closePortal} onOpen={openDocked} />
+        )}
       </div>
       {ask && (
         <div className="notice" role="alertdialog" aria-modal="true" aria-labelledby="ask-text" onClick={() => closeAsk()} onKeyDown={(e) => e.key === 'Escape' && closeAsk()}>

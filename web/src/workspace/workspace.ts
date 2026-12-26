@@ -70,19 +70,28 @@ export function setLines(ws: Workspace, cls: ScreenClassId, orientation: Orienta
 
 // ---------------------------------------------------------------- F-26 Ampel
 
-/** Ab dieser Zahl je Area bzw. Panel (Tabs) nehmen Fokus und Übersicht ab. */
-export const FOCUS_WARN = 5;
-/** Höchstzahl der Panels je Area. */
-export const STACK_MAX = 9;
-/** Höchstzahl der Tabs je Panel. */
-export const TAB_MAX = 9;
+/** Höchstzahl der Panels je Area (F-292, Enrico 26.12.2026; vorher 9). */
+export const STACK_MAX = 5;
+/** Höchstzahl der Tabs je Panel (F-292; vorher 9). Der nächste Tab öffnet ein neues Portal im selben Stapel. */
+export const TAB_MAX = 7;
+/** Ab hier wird die Farbe gelb, dann kommt auch der Hinweis. */
+export const STACK_WARN = 3;
+export const TAB_WARN = 4;
+
+/** Welche Portale ein zu voller Stapel behält: die ersten, das vordere immer. */
+export function stackKeeps(ids: readonly string[], front?: string): string[] {
+  if (ids.length <= STACK_MAX) return [...ids];
+  const keep = ids.slice(0, STACK_MAX);
+  if (front && ids.includes(front) && !keep.includes(front)) keep[STACK_MAX - 1] = front;
+  return keep;
+}
 
 const mix = (a: number[], b: number[], t: number) =>
   `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(', ')})`;
 
 /**
- * Farbe nach Anzahl (F-26): 1–5 von Dunkelgrün zu Neongrün in 20-%-Schritten,
- * 6 Gelb, 7 Orange, 8–9 Rot.
+ * Farbe eines Pegels von 1 bis 9 (Fokusanzeige, F-29): 1–5 von Dunkelgrün zu Neongrün in 20-%-Schritten,
+ * 6 Gelb, 7 Orange, 8–9 Rot. Für Anzahlen gelten `stackColor` und `tabColor`.
  */
 export function loadColor(n: number): string {
   if (n <= 5) return mix([22, 92, 44], [57, 255, 20], (Math.max(1, n) - 1) / 4);
@@ -90,6 +99,14 @@ export function loadColor(n: number): string {
   if (n === 7) return 'rgb(255, 140, 0)';
   return n === 8 ? 'rgb(255, 59, 48)' : 'rgb(208, 0, 0)';
 }
+
+const STACK_LEVELS = [1, 5, 6, 7, 9];
+const TAB_LEVELS = [1, 3, 5, 6, 6, 7, 9];
+const pick = (list: readonly number[], n: number) => list[Math.min(list.length, Math.max(1, n)) - 1]!;
+/** F-292: Farbe nach Portalen im Stapel: 1–2 grün, 3 gelb, 4 orange, 5 rot (voll). */
+export const stackColor = (n: number): string => loadColor(pick(STACK_LEVELS, n));
+/** F-292: Farbe nach Tabs im Portal: 1–3 grün, 4–5 gelb, 6 orange, 7 rot (voll). */
+export const tabColor = (n: number): string => loadColor(pick(TAB_LEVELS, n));
 
 // ---------------------------------------------------------------- Anordnung prüfen und herstellen
 
@@ -125,25 +142,32 @@ export function areaIn(arr: Arrangement | null | undefined, panelId: string): st
   return null;
 }
 
-/** Erste Anordnung: alle Panels gleich verteilt, überzählige als Stapel auf der letzten Area. */
+/** Anordnung mit diesen Portalen im Dock; ein leeres Dock steht nicht im Stand. */
+function withDock(arr: Arrangement, dock: readonly string[]): Arrangement {
+  const { dock: _old, ...rest } = arr; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return dock.length ? { ...rest, dock: [...dock] } : rest;
+}
+
+/** Erste Anordnung: alle Panels gleich verteilt, überzählige liegen im Dock (F-292: nichts stapelt sich von selbst). */
 function initial(panels: PanelMeta[], spec: ScreenSpec): Arrangement | null {
   if (panels.length === 0) return null;
   const cap = spec.capacity;
   const ids = panels.map((p) => p.id);
-  const groups = ids.length <= cap ? ids.map((id) => [id]) : [...ids.slice(0, cap - 1).map((id) => [id]), ids.slice(cap - 1)];
+  const groups = ids.slice(0, cap).map((id) => [id]);
   const areas: Record<string, Area> = {};
   for (const g of groups) {
     const id = newAreaId(g[0], areas);
     areas[id] = { id, panels: g, front: g[0] };
   }
   const tree = T.standard(Object.keys(areas), spec.lines, spec.perLine, spec.orientation);
-  return tree ? { tree, areas } : null;
+  return tree ? withDock({ tree, areas }, ids.slice(cap)) : null;
 }
 
 /**
  * Bringt eine gespeicherte Anordnung in einen gültigen Zustand: entfernt geschlossene Panels und
  * leere Areas, gibt neuen Panels eine eigene Area, solange die Bildschirmklasse noch eine
- * zeigt, und legt sie sonst auf die Area ganz rechts (F-08).
+ * zeigt, und legt sie sonst ins Dock (F-292). Ein Stapel über STACK_MAX (ältere Geräte und Dateien)
+ * behält seine ersten Portale und das vordere, der Rest liegt ebenfalls im Dock.
  */
 export function normalize(panels: PanelMeta[], stored: Arrangement | null | undefined, spec: ScreenSpec): Arrangement | null {
   if (panels.length === 0) return null;
@@ -152,10 +176,13 @@ export function normalize(panels: PanelMeta[], stored: Arrangement | null | unde
   const seen = new Set<string>();
   let tree: T.Node | null = stored.tree;
   const areas: Record<string, Area> = {};
+  const dock: string[] = [];
   for (const id of T.leaves(stored.tree)) {
     const old = stored.areas[id];
-    const members = (old?.panels ?? []).filter((m) => exists.has(m) && !seen.has(m));
-    members.forEach((m) => seen.add(m));
+    const all = (old?.panels ?? []).filter((m) => exists.has(m) && !seen.has(m));
+    all.forEach((m) => seen.add(m));
+    const members = areas[id] ? all : stackKeeps(all, old?.front);
+    dock.push(...all.filter((m) => !members.includes(m)));
     if (members.length === 0 || areas[id]) {
       tree = tree && T.removeLeaf(tree, id);
       continue;
@@ -163,20 +190,22 @@ export function normalize(panels: PanelMeta[], stored: Arrangement | null | unde
     areas[id] = { id, panels: members, front: members.includes(old.front) ? old.front : members[0] };
   }
   // F-52: Mehr Slots als die Klasse vorsieht (nach „Grenzen aufheben“) bleiben stehen; neu verteilt
-  // wird nur bei unsinnigen Mengen. Neue Portale kommen dann in den Stack ganz rechts.
+  // wird nur bei unsinnigen Mengen. Neue Portale kommen dann ins Dock.
   if (!tree || T.leaves(tree).length > Math.max(spec.capacity, SLOTS_MAX)) return initial(panels, spec);
+  for (const id of Array.isArray(stored.dock) ? stored.dock : []) {
+    if (!exists.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    dock.push(id);
+  }
   for (const p of panels) {
     if (seen.has(p.id)) continue;
     if (T.leaves(tree).length < spec.capacity) {
       const id = newAreaId(p.id, areas);
       areas[id] = { id, panels: [p.id], front: p.id };
       tree = T.addToLargest(tree, id, spec.aspect);
-    } else {
-      const right = areas[T.rightmost(tree)];
-      areas[right.id] = { ...right, panels: [...right.panels, p.id] };
-    }
+    } else dock.push(p.id);
   }
-  return { tree, areas };
+  return withDock({ tree, areas }, dock);
 }
 
 export interface View {
@@ -186,6 +215,8 @@ export interface View {
   tree: T.Node | null;
   /** Areas auf der Fläche mit ihren Panels. */
   slots: Slot[];
+  /** A532 (F-292): offene Portale, die gerade keinen Slot haben. */
+  dock: PanelMeta[];
 }
 
 /** Areas mit Lage und Panels zu einer Anordnung. */
@@ -199,7 +230,8 @@ export function describe(ws: Workspace, key: string, spec: ScreenSpec, arrangeme
     if (panels.length === 0) continue;
     slots.push({ id, rect, panels, front: panels.find((m) => m.id === area.front) ?? panels[0] });
   }
-  return { key, spec, arrangement, tree, slots };
+  const dock = (arrangement?.dock ?? []).map((m) => byId.get(m)).filter((m): m is PanelMeta => !!m);
+  return { key, spec, arrangement, tree, slots, dock };
 }
 
 export function viewOf(ws: Workspace, setup: ScreenSetup): View {
@@ -236,7 +268,7 @@ const withTree = (arr: Arrangement, tree: T.Node): Arrangement => ({ ...arr, tre
 
 /**
  * Panel anlegen. Ohne Angabe der Area teilt es sich das größte Panel; zeigt die Bildschirmklasse
- * keine Area mehr, kommt es auf die Area ganz rechts. Mit Angabe der Area (F-09) kommt es dort
+ * keine Area mehr, kommt es ins Dock (F-292). Mit Angabe der Area (F-09) kommt es dort
  * obendrauf. Liegt es in einem Stapel, wird es dort angezeigt. Mehr als STACK_MAX Panels je
  * Area gehen nicht (F-26): dann bleibt alles, wie es ist.
  */
@@ -255,6 +287,7 @@ export function addPanel(ws: Workspace, setup: ScreenSetup, onArea?: string, id?
   }
   const pid = areaIn(arr, meta.id);
   const area = pid ? arr!.areas[pid] : null;
+  if (arr?.dock?.includes(meta.id)) return commit(next, v.key, arr);
   if (!arr || !area) return ws;
   if (area.panels.length > STACK_MAX) return ws;
   if (area.panels.length > 1) arr = withArea(arr, { ...area, front: meta.id });
@@ -284,6 +317,7 @@ export function addArea(ws: Workspace, setup: ScreenSetup, side: T.Side, near?: 
   if (!v.arrangement) return ensureAreaNames(commit(next, v.key, normalize(panelsIn(next.panels, setup.win), null, v.spec)), setup);
   const id = newAreaId(meta.id, v.arrangement.areas);
   const arr: Arrangement = {
+    ...v.arrangement,
     tree: near && T.hasLeaf(v.arrangement.tree, near) ? T.insertAt(v.arrangement.tree, near, id, side) : T.addAtSide(v.arrangement.tree, id, side),
     areas: { ...v.arrangement.areas, [id]: { id, panels: [meta.id], front: meta.id } },
   };
@@ -298,7 +332,7 @@ export function stackFull(ws: Workspace, setup: ScreenSetup, onArea?: string): b
 /** Nimmt ein Panel aus einer Anordnung. Wird eine Area leer, übernimmt der Nachbar die Fläche (F-02). */
 function takeOut(arr: Arrangement, panelId: string): Arrangement | null {
   const pid = areaIn(arr, panelId);
-  if (!pid) return arr;
+  if (!pid) return arr.dock?.includes(panelId) ? withDock(arr, arr.dock.filter((m) => m !== panelId)) : arr;
   const area = arr.areas[pid];
   const rest = area.panels.filter((m) => m !== panelId);
   if (rest.length === 0) {
@@ -306,7 +340,7 @@ function takeOut(arr: Arrangement, panelId: string): Arrangement | null {
     if (!tree) return null;
     const areas = { ...arr.areas };
     delete areas[pid];
-    return { tree, areas };
+    return { ...arr, tree, areas };
   }
   const i = area.panels.indexOf(panelId);
   const front = area.front === panelId ? rest[Math.min(i, rest.length - 1)] : area.front;
@@ -440,10 +474,75 @@ export function setHome(ws: Workspace, id: string): Workspace {
   });
 }
 
-/** Neuer Tab am Ende, wird gleich angezeigt; optional mit Adresse. Höchstens TAB_MAX (F-26). */
+/** Zuletzt gesehene Einstellung des Desks, auf dem ein Portal liegt. */
+function setupOfPanel(ws: Workspace, p: PanelMeta): ScreenSetup | null {
+  const key = ws.winSetup?.[p.win ?? ''];
+  const s = key ? parseLayoutKey(key) : null;
+  return s && (s.win ?? '') === (p.win ?? '') ? s : null;
+}
+
+/**
+ * A532 (F-292): Portal für den Tab nach dem siebten. Gibt es im Stapel schon ein Folge-Portal mit Platz, gilt das.
+ * Die Kennung folgt aus dem vollen Portal, damit Oberfläche und Reducer auf dasselbe Portal kommen.
+ */
+export function overflowOf(ws: Workspace, id: string): { id: string; made: boolean } | null {
+  const p = ws.panels.find((x) => x.id === id);
+  if (!p) return null;
+  const base = id.replace(/~\d+$/, '');
+  for (let n = 2; n < 1000; n++) {
+    const next = `${base}~${n}`;
+    const at = ws.panels.find((x) => x.id === next);
+    if (!at) return { id: next, made: true };
+    if (next !== id && (at.win ?? '') === (p.win ?? '') && at.tabs.length < TAB_MAX) return { id: next, made: false };
+  }
+  return null;
+}
+
+/** Tab in das Folge-Portal legen: im selben Stapel nach vorn, ist der voll, ins Dock. */
+export function addOverflowTab(ws: Workspace, id: string, tab: Tab): Workspace {
+  const p = ws.panels.find((x) => x.id === id);
+  const to = overflowOf(ws, id);
+  if (!p || !to) return ws;
+  const setup = setupOfPanel(ws, p);
+  const show = (w: Workspace) => (setup ? setStackFront(w, setup, to.id, false) : w);
+  if (!to.made) return show(mapPanel(ws, to.id, (x) => ({ ...x, tabs: [...x.tabs, tab], activeTab: tab.id })));
+  // „Portal 3“ bekommt die nächste laufende Nummer, eigene Namen eine 2, 3 … dahinter
+  const plain = /^Portal \d+$/.test(p.name);
+  const base = /~\d+$/.test(id) ? p.name.replace(/ \d+$/, '') : p.name;
+  const meta: PanelMeta = {
+    id: to.id,
+    name: plain ? `Portal ${ws.nextNumber}` : `${base} ${to.id.split('~').at(-1)}`,
+    tabs: [tab],
+    activeTab: tab.id,
+    ...(p.win ? { win: p.win } : {}),
+    ...(p.set ? { set: p.set } : {}),
+    ...(p.tint ? { tint: p.tint } : {}),
+    ...(p.linkTo ? { linkTo: p.linkTo } : {}),
+    ...(p.sphere !== undefined ? { sphere: p.sphere } : {}),
+    ...(p.areaName ? { areaName: p.areaName } : {}),
+  };
+  const next: Workspace = { ...ws, panels: [...ws.panels, meta], ...(plain ? { nextNumber: ws.nextNumber + 1 } : {}) };
+  if (!setup) return next;
+  const v = viewOf(ws, setup);
+  const at = areaIn(v.arrangement, id);
+  if (!v.arrangement) return next;
+  const area = at ? v.arrangement.areas[at] : undefined;
+  if (area && area.panels.length < STACK_MAX) {
+    const i = area.panels.indexOf(id) + 1;
+    return ensureAreaNames(commit(next, v.key, withArea(v.arrangement, { ...area, panels: [...area.panels.slice(0, i), to.id, ...area.panels.slice(i)], front: to.id })), setup);
+  }
+  return commit(next, v.key, withDock(v.arrangement, [...(v.arrangement.dock ?? []), to.id]));
+}
+
+/** Neuer Tab am Ende, wird gleich angezeigt; optional mit Adresse. Nach TAB_MAX öffnet er ein neues Portal im selben Stapel (F-292). */
 export function addTab(ws: Workspace, id: string, input = ''): Workspace {
   const p = ws.panels.find((x) => x.id === id);
-  if (!p || p.tabs.length >= TAB_MAX) return ws;
+  if (!p) return ws;
+  if (p.tabs.length >= TAB_MAX) {
+    const to = overflowOf(ws, id);
+    const next = addOverflowTab(ws, id, newTab());
+    return input && to ? navigatePanel(next, to.id, input) : next;
+  }
   const tab = newTab();
   const added = mapPanel(ws, id, (x) => ({ ...x, tabs: [...x.tabs, tab], activeTab: tab.id }));
   return input ? navigatePanel(added, id, input) : added;
@@ -606,12 +705,49 @@ export function learnBarred(ws: Workspace, url: string): Workspace {
 
 // ---------------------------------------------------------------- F-08, F-09 Stapel
 
-/** Panel in seinem Stapel nach vorn holen. */
-export function setStackFront(ws: Workspace, setup: ScreenSetup, panelId: string): Workspace {
+/**
+ * Panel in seinem Stapel nach vorn holen. Liegt es im Dock (F-292), kommt es auf den Desk – so führt jeder Weg zu einem
+ * Portal auch dorthin. `undock: false` lässt es dort liegen.
+ */
+export function setStackFront(ws: Workspace, setup: ScreenSetup, panelId: string, undock = true): Workspace {
+  if (undock && viewOf(ws, setup).arrangement?.dock?.includes(panelId)) return fromDock(ws, setup, panelId);
   return change(ws, setup, (arr) => {
     const pid = areaIn(arr, panelId);
     return pid ? withArea(arr, { ...arr.areas[pid], front: panelId }) : null;
   });
+}
+
+/**
+ * A532 (F-292): Portal aus dem Dock holen. Mit `near` tauscht es den Platz mit dem vorderen Portal dieses
+ * Slots. Ohne `near` bekommt es einen eigenen Slot, solange einer frei ist, sonst den ganz rechts; eine Main Stage bleibt dabei stehen.
+ */
+export function fromDock(ws: Workspace, setup: ScreenSetup, panelId: string, near?: string): Workspace {
+  const v = viewOf(ws, setup);
+  const arr = v.arrangement;
+  if (!arr?.dock?.includes(panelId)) return ws;
+  const rest = arr.dock.filter((m) => m !== panelId);
+  if (!near && T.leaves(arr.tree).length < v.spec.capacity) {
+    const id = newAreaId(panelId, arr.areas);
+    const next = { tree: T.addToLargest(arr.tree, id, v.spec.aspect), areas: { ...arr.areas, [id]: { id, panels: [panelId], front: panelId } } };
+    return ensureAreaNames(commit(ws, v.key, withDock(next, rest)), setup);
+  }
+  const stage = ws.deskNotes?.[setup.win ?? '']?.stage?.area;
+  const order = T.readingOrder(arr.tree);
+  const at = near && arr.areas[near] ? near : (order.includes(T.rightmost(arr.tree)) && T.rightmost(arr.tree) !== stage ? T.rightmost(arr.tree) : (order.filter((id) => id !== stage).at(-1) ?? T.rightmost(arr.tree)));
+  const area = arr.areas[at];
+  const out = area.front;
+  const next = withArea(arr, { ...area, panels: area.panels.map((m) => (m === out ? panelId : m)), front: panelId });
+  return pruneAreaNames(ensureAreaNames(commit(ws, v.key, withDock(next, [...rest, out])), setup));
+}
+
+/** A532: Portale ins Dock legen. null = geht nicht (danach läge auf dem Desk nichts mehr). */
+export function toDock(ws: Workspace, setup: ScreenSetup, ids: readonly string[]): Workspace | null {
+  const v = viewOf(ws, setup);
+  let out: Arrangement | null = v.arrangement;
+  const mine = ids.filter((id) => areaIn(out, id));
+  if (!out || !mine.length) return null;
+  for (const id of mine) out = out && takeOut(out, id);
+  return out ? pruneAreaNames(commit(ws, v.key, withDock(out, [...(out.dock ?? []), ...mine]))) : null;
 }
 
 /** Wechselt im Stapel einer Area um `step` Panels weiter (−1 = zurück); am Ende geht es vorne weiter. */
@@ -752,28 +888,13 @@ export function swapPanels(ws: Workspace, setup: ScreenSetup, a: string, b: stri
 }
 
 /**
- * F-187: Slot schließen – seine Portale wandern in einen Nachbar-Slot (in Lesereihenfolge erst
- * der davor, dann der danach), der Slot fällt weg. Passt der Stapel nirgends (STACK_MAX), kommt null.
+ * F-187: Slot schließen – der Slot fällt weg, seine Portale liegen danach im Dock (F-292, vorher wanderten sie in den
+ * Stapel daneben). null = es ist der letzte Slot.
  */
-export function closeSlot(ws: Workspace, setup: ScreenSetup, area: string): { ws: Workspace; into: string } | null {
-  const v = viewOf(ws, setup);
-  const arr = v.arrangement;
-  const src = arr?.areas[area];
-  if (!arr || !src || T.leaves(arr.tree).length < 2) return null;
-  const order = T.readingOrder(arr.tree);
-  const at = order.indexOf(area);
-  const near = order
-    .filter((id) => id !== area)
-    .sort((a, b) => {
-      const da = Math.abs(order.indexOf(a) - at) * 2 + (order.indexOf(a) > at ? 1 : 0);
-      const db = Math.abs(order.indexOf(b) - at) * 2 + (order.indexOf(b) > at ? 1 : 0);
-      return da - db;
-    });
-  for (const target of near) {
-    const next = tryPlace(ws, setup, [...src.panels], target);
-    if (next) return { ws: next, into: target };
-  }
-  return null;
+export function closeSlot(ws: Workspace, setup: ScreenSetup, area: string): { ws: Workspace } | null {
+  const src = viewOf(ws, setup).arrangement?.areas[area];
+  const next = src && toDock(ws, setup, src.panels);
+  return next ? { ws: next } : null;
 }
 
 /** Ziehen & Ablegen einer Area samt Stapel: Mitte = tauschen, Rand = andocken. */
@@ -815,7 +936,7 @@ export function clearPreferred(ws: Workspace, setup: ScreenSetup): Workspace {
 
 /**
  * Ganze Anordnung zurücksetzen: auf die Wunsch-Anordnung, sonst auf die Standard-Verteilung.
- * Es werden keine Panels gelöscht; neu dazugekommene landen auf einer freien Area oder im Stapel.
+ * Es werden keine Panels gelöscht; neu dazugekommene landen auf einer freien Area oder im Dock.
  */
 export function resetLayout(ws: Workspace, setup: ScreenSetup): Workspace {
   const key = layoutKey(setup);
@@ -825,7 +946,7 @@ export function resetLayout(ws: Workspace, setup: ScreenSetup): Workspace {
 
 /**
  * F-52: Auf die empfohlene Zahl Slots zurück – gleich verteilt wie beim ersten Anzeigen; was nicht
- * auf einen eigenen Slot passt, liegt im Stack ganz rechts.
+ * auf einen eigenen Slot passt, liegt im Dock (F-292). Stapel lösen sich dabei auf.
  */
 export function fitSlots(ws: Workspace, setup: ScreenSetup): Workspace {
   return commit(ws, layoutKey(setup), initial(panelsIn(ws.panels, setup.win), specOf(setup)));
@@ -969,7 +1090,7 @@ export function tryPlace(ws: Workspace, setup: ScreenSetup, ids: string[], targe
   const arr = v.arrangement;
   if (!arr || ids.length === 0 || new Set(ids).size !== ids.length) return null;
   const from = ids.map((id) => areaIn(arr, id));
-  if (from.some((a) => !a)) return null;
+  if (ids.some((id, i) => !from[i] && !arr.dock?.includes(id))) return null;
   let out: Arrangement | null = arr;
   let clear = ids;
   if (target !== NEW_AREA) {
@@ -990,12 +1111,12 @@ export function tryPlace(ws: Workspace, setup: ScreenSetup, ids: string[], targe
     }
   } else {
     // Wer allein auf seiner Area liegt, hat schon eine eigene.
-    const sources = new Set(from as string[]);
-    if (!fresh && [...sources].every((a) => arr.areas[a].panels.every((m) => ids.includes(m)))) return null;
+    const sources = new Set(from.filter((a): a is string => !!a));
+    if (!fresh && sources.size && [...sources].every((a) => arr.areas[a].panels.every((m) => ids.includes(m)))) return null;
     for (const id of ids) out = out && takeOut(out, id);
     if (!out || T.leaves(out.tree).length >= (v.spec.max ?? v.spec.capacity)) return null;
     const id = newAreaId(ids[0], out.areas);
-    out = { tree: T.addToLargest(out.tree, id, v.spec.aspect), areas: { ...out.areas, [id]: { id, panels: [...ids], front: ids[0] } } };
+    out = { ...out, tree: T.addToLargest(out.tree, id, v.spec.aspect), areas: { ...out.areas, [id]: { id, panels: [...ids], front: ids[0] } } };
   }
   const drop = new Set(clear);
   const panels = ws.panels.map((p): PanelMeta => {

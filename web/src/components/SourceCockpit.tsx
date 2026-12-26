@@ -88,6 +88,45 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
   const dropInto = (category: string, at: HTMLElement | null) => {
     if (drag && dropSources(p.ws, p.dispatch, drag, category, at) && drag.some((id) => picked.has(id))) setPicked(new Set());
   };
+  // A532 (Enrico 26.12. 10:03): Kategorien durch Ziehen am Namen ordnen, per Tastatur am Griff mit den Pfeilen
+  const [catDrag, setCatDrag] = useState<string | null>(null);
+  const [catOver, setCatOver] = useState<{ id: string; after: boolean } | null>(null);
+  const endCat = () => (setCatDrag(null), setCatOver(null));
+  const placeCat = (id: string, near: string, after: boolean) => {
+    const from = p.ws.categories.findIndex((c) => c.id === id);
+    const at = p.ws.categories.filter((c) => c.id !== id).findIndex((c) => c.id === near);
+    const to = at + (after ? 1 : 0);
+    if (from < 0 || at < 0 || to === from) return;
+    p.dispatch({ type: 'moveCategory', id, to });
+    const name = p.ws.categories[from]!.name;
+    window.setTimeout(() => {
+      groupsRef.current?.querySelector<HTMLElement>(`[data-cat="${id}"] .srcc__catgrip`)?.focus({ preventScroll: true });
+      flash({ text: SOURCE_ACT_TEXT.catMoved(name), action: { label: PAUSE_TEXT.undo, run: () => (p.dispatch({ type: 'moveCategory', id, to: from }), flash({ text: PAUSE_TEXT.undone })) } });
+    }, 0);
+  };
+  /** Nachbar in der gezeigten Reihenfolge, auch bei gesetztem Filter */
+  const stepCat = (id: string, step: -1 | 1) => {
+    const ids = list.flatMap((g) => (g.category && g.category.id !== NO_CATEGORY ? [g.category.id] : []));
+    const near = ids[ids.indexOf(id) + step];
+    if (near) placeCat(id, near, step > 0);
+  };
+  const catTarget = (id: string | undefined) => ({
+    onDragOverCapture: (e: DragEvent<HTMLElement>) => {
+      if (!catDrag || !id || id === catDrag) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const r = e.currentTarget.getBoundingClientRect();
+      const after = e.clientX > r.left + r.width / 2;
+      if (catOver?.id !== id || catOver.after !== after) setCatOver({ id, after });
+    },
+    onDropCapture: (e: DragEvent<HTMLElement>) => {
+      if (!catDrag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (catOver) placeCat(catDrag, catOver.id, catOver.after);
+      endCat();
+    },
+  });
   const addBtn = useRef<HTMLButtonElement>(null);
   const [catSaid, setCatSaid] = useState('');
   const sayCat = (t: string) => (noteT.stop(), setCatSaid(t), noteT.arm(() => setCatSaid('')));
@@ -114,6 +153,11 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
   const jumps = !drag
     ? list.length > 1 ? list.map((g) => ({ key: g.category?.id ?? 'none', name: g.category?.name ?? CATEGORY_TEXT.none, n: g.items.length })) : []
     : [...p.ws.categories.map((c) => ({ key: c.id, name: c.name })), { key: 'none', name: CATEGORY_TEXT.none }].map((c) => ({ ...c, n: list.find((g) => (g.category?.id ?? 'none') === c.key)?.items.length ?? 0 }));
+  const goCat = (key: string) => {
+    const h = groupsRef.current?.querySelector<HTMLElement>(`[data-cat="${key}"] .srcc__cat`);
+    h?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    h?.focus({ preventScroll: true });
+  };
   const shownIds = list.flatMap((g) => g.items.map((b) => b.id));
   if (p.ws.bookmarks.length === 0) return <p className="overview__empty">{DESK_LAYOUT_TEXT.sourcesEmpty}</p>;
   return (
@@ -144,7 +188,14 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
         <label className="srcc__only" title={SOURCE_MAP_TEXT.onlyOpenTitle}>
           <input type="checkbox" checked={onlyOpen} onChange={() => setOnlyOpen(!onlyOpen)} /> {SOURCE_MAP_TEXT.onlyOpen}
         </label>
-        {jumps.map(({ key, name, n }) => {
+        {/* A532 (Enrico 26.12. 10:21: „unübersichtlich“): ein Auswahlfeld statt einer Wolke aus allen Namen. Beim Ziehen stehen sie da, als Ziele */}
+        {!drag && jumps.length > 0 && (
+          <select className="srcc__goto" value="" aria-label={SOURCE_MAP_TEXT.index} onChange={(e) => goCat(e.target.value)}>
+            <option value="" disabled hidden>{SOURCE_ACT_TEXT.goto}</option>
+            {jumps.map(({ key, name, n }) => <option key={key} value={key}>{`${name} (${n})`}</option>)}
+          </select>
+        )}
+        {drag && jumps.map(({ key, name, n }) => {
             return (
               <button
                 key={key}
@@ -152,11 +203,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
                 className={over === `top:${key}` ? 'srcc__jump is-over' : 'srcc__jump'}
                 aria-label={SOURCE_MAP_TEXT.jump(name, n)}
                 {...target(`top:${key}`, (e) => dropInto(key === 'none' ? NO_CATEGORY : key, e.currentTarget))}
-                onClick={() => {
-                  const h = groupsRef.current?.querySelector<HTMLElement>(`[data-cat="${key}"] .srcc__cat`);
-                  h?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-                  h?.focus({ preventScroll: true });
-                }}
+                onClick={() => goCat(key)}
               >
                 {name} <span className="bm-cat__count">{n}</span>
               </button>
@@ -180,8 +227,8 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
         {[...list].sort((a, b) => wide(a) - wide(b)).map((g) => {
           const name = g.category?.name ?? CATEGORY_TEXT.none; const key = g.category?.id ?? 'none';
           return (
-            <section key={key} data-cat={key} className={['srcc__group', wide(g) && 'is-wide', over === key && 'is-over'].filter(Boolean).join(' ')} {...target(key, (e) => dropInto(key === 'none' ? NO_CATEGORY : key, (e.target as Element).closest?.('.srcc__row')?.querySelector<HTMLElement>('.bm-pick') ?? e.currentTarget.querySelector<HTMLElement>('.srcc__cat')))} aria-label={`${name}, ${g.items.length}`}>
-              <CatHead ws={p.ws} dispatch={p.dispatch} category={g.category} name={name} n={g.items.length} />
+            <section key={key} data-cat={key} {...catTarget(g.category && g.category.id !== NO_CATEGORY ? g.category.id : undefined)} className={['srcc__group sunken', wide(g) && 'is-wide', over === key && 'is-over', catDrag === key && 'is-moving', catOver?.id === key && (catOver.after ? 'is-after' : 'is-before')].filter(Boolean).join(' ')} {...target(key, (e) => dropInto(key === 'none' ? NO_CATEGORY : key, (e.target as Element).closest?.('.srcc__row')?.querySelector<HTMLElement>('.bm-pick') ?? e.currentTarget.querySelector<HTMLElement>('.srcc__cat')))} aria-label={`${name}, ${g.items.length}`}>
+              <CatHead ws={p.ws} dispatch={p.dispatch} category={g.category} name={name} n={g.items.length} onStep={stepCat} onDrag={(id) => (id ? window.setTimeout(() => setCatDrag(id), 0) : endCat())} />
               <CatPick name={name} ids={g.items.map((b) => b.id)} picked={picked} setPicked={setPicked} />
               {g.items.length === 0 && (
                 <div className="srcc__none">
@@ -270,7 +317,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
 }
 
 /** Überschrift einer Kategorie. A531 (Enrico 26.12. 09:12): Name hier ändern – Stift, Doppelklick oder F2 */
-function CatHead(p: { ws: Workspace; dispatch: (a: Action) => void; category?: Category | null; name: string; n: number }) {
+function CatHead(p: { ws: Workspace; dispatch: (a: Action) => void; category?: Category | null; name: string; n: number; onStep: (id: string, step: -1 | 1) => void; onDrag: (id: string | null) => void }) {
   const c = p.category && p.category.id !== NO_CATEGORY ? p.category : undefined;
   const [draft, setDraft] = useState<string | null>(null);
   const head = useRef<HTMLHeadingElement>(null);
@@ -314,8 +361,38 @@ function CatHead(p: { ws: Workspace; dispatch: (a: Action) => void; category?: C
       </div>
     );
   return (
-    <h4 ref={head} className="srcc__cat" tabIndex={-1} onDoubleClick={start} onKeyDown={(e) => { if (e.key === 'F2' && c) (e.preventDefault(), start()); }}>
+    <h4
+      ref={head}
+      className={c ? 'srcc__cat is-movable' : 'srcc__cat'}
+      tabIndex={-1}
+      draggable={!!c}
+      onDragStart={(e) => {
+        if (!c) return;
+        e.stopPropagation();
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', c.name);
+        p.onDrag(c.id);
+      }}
+      onDragEnd={() => p.onDrag(null)}
+      onDoubleClick={start} onKeyDown={(e) => { if (e.key === 'F2' && c) (e.preventDefault(), start()); }}>
       {icon} {p.name} <span className="bm-cat__count">{p.n}</span>
+      {c && (
+        <button
+          type="button"
+          className="srcc__catname srcc__catgrip"
+          title={LIB_TEXT.moveCategoryHint}
+          aria-label={LIB_TEXT.moveCategory(p.name, p.ws.categories.findIndex((x) => x.id === c.id) + 1, p.ws.categories.length)}
+          onKeyDown={(e) => {
+            const step = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : 0;
+            if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+            e.preventDefault();
+            e.stopPropagation();
+            p.onStep(c.id, step);
+          }}
+        >
+          <span aria-hidden="true">⠿</span>
+        </button>
+      )}
       {c && (
         <button type="button" className="srcc__catname" title={SOURCE_ACT_TEXT.catRename} aria-label={SOURCE_ACT_TEXT.catRenameOf(p.name)} onClick={start}>
           <Icon name="edit" size={12} />

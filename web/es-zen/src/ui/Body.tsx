@@ -93,7 +93,7 @@ export function VitalSheet(props: { profile: D.Profile; kind: V.VitalId; vital?:
       {timed ? <><div className="wheels wheels--time"><Clock name="" value={time} onChange={setTime} /></div><p className="hint">Uhrzeit: {time} <button type="button" className="link" onClick={() => setTimed(false)}>ohne Uhrzeit</button></p></> : <p className="hint">Ohne Uhrzeit <button type="button" className="link" onClick={() => setTimed(true)}>Uhrzeit angeben</button></p>}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
       <p className="hint hint--left">Woher der Wert kommt: {k.from}.</p>
-      {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => V.dropVital(y, x.id)); props.onDeleted(x); }}>Wert löschen</button>}
+      {x && <button data-del="" type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => V.dropVital(y, x.id)); props.onDeleted(x); }}>Wert löschen</button>}
     </Sheet>
   );
 }

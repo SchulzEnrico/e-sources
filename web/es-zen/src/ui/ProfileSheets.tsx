@@ -163,7 +163,7 @@ export function ProfileSheet(props: { profile: D.Profile; today: string; onClose
         <div className="ask" role="group" aria-label="Profil wirklich löschen?">
           <p>{D.dropText(p)} Das lässt sich nicht zurückholen. Sichere vorher eine Datei, wenn du unsicher bist.</p>
           <button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button>
-          <button type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); dropSnap(p.id); forgetProfile(p.id); { const t = connOf(p.id)?.token; if (t) void M.dropBox(p.id, t); } /* A384: Briefkasten mit löschen */ disconnect(p.id); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
+          <button data-del="" type="button" className="btn" onClick={() => { clearProfileDrafts(p.id, p.entries.map((e) => e.id)); dropSnap(p.id); forgetProfile(p.id); { const t = connOf(p.id)?.token; if (t) void M.dropBox(p.id, t); } /* A384: Briefkasten mit löschen */ disconnect(p.id); update((s) => D.removeProfile(s, p.id)); props.onClose(); }}>Endgültig löschen</button>
         </div>
       ) : <button type="button" className="btn" onClick={() => setSure(true)}><Icon name="trash" size={18} /> Dieses Profil löschen …</button>}
     </Sheet>

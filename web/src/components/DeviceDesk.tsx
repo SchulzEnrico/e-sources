@@ -115,7 +115,7 @@ export function DeviceRows(p: P & { when: (name: string) => string | null }) {
         <li key={d.id}>
           <span><strong>{d.id === own ? T.thisOne(d.name) : d.name}</strong>{at ? ` · ${T.sent(at)}` : ''}</span>
           {d.id !== own && d.id !== p.ws.deskOwner && (ask === d.id
-            ? <span className="devrows__ask">{T.dropAsk(d.name)} <button type="button" autoFocus onClick={() => { p.dispatch({ type: 'deviceDrop', id: d.id, own, now: Date.now() }); p.say(T.dropped(d.name)); setAsk(null); }}>{T.dropYes}</button> <button type="button" onClick={() => setAsk(null)}>{T.dropNo}</button></span>
+            ? <span className="devrows__ask">{T.dropAsk(d.name)} <button data-del="" type="button" autoFocus onClick={() => { p.dispatch({ type: 'deviceDrop', id: d.id, own, now: Date.now() }); p.say(T.dropped(d.name)); setAsk(null); }}>{T.dropYes}</button> <button type="button" onClick={() => setAsk(null)}>{T.dropNo}</button></span>
             : <button type="button" aria-label={T.dropLabel(d.name)} title={T.dropLabel(d.name)} onClick={() => setAsk(d.id)}><Icon name="trash" size={13} /></button>)}
         </li>
       ); })}

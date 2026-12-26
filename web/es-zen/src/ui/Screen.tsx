@@ -55,8 +55,8 @@ export function ScreenSheet(props: { profile: D.Profile; today: string; start?: 
           {res.answers && <PdfButton label="Ausgefüllt als PDF" hint="Mit deinen Antworten, zum Mitnehmen. Nicht verschlüsselt." make={(m) => m.auditPdf({ name: p.name, day: res.t.day, answers: res.answers })} />}
           <button type="button" className="btn btn--wide" onClick={props.onHelp}><Icon name="help" size={18} /> Hilfe und Beratung</button>
           {res.old && (sure
-            ? <div className="ask" role="group" aria-label="Ergebnis wirklich löschen?"><p>Dieses Ergebnis löschen? Das lässt sich nicht zurückholen.</p><button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button><button type="button" className="btn" onClick={() => { edit((x) => T.dropTest(x, res.t.id)); setRes(null); setAt(null); }}>Löschen</button></div>
-            : <button type="button" className="link link--wide" onClick={() => setSure(true)}>Ergebnis löschen …</button>)}
+            ? <div className="ask" role="group" aria-label="Ergebnis wirklich löschen?"><p>Dieses Ergebnis löschen? Das lässt sich nicht zurückholen.</p><button type="button" className="btn" autoFocus onClick={() => setSure(false)}>Behalten</button><button data-del="" type="button" className="btn" onClick={() => { edit((x) => T.dropTest(x, res.t.id)); setRes(null); setAt(null); }}>Löschen</button></div>
+            : <button data-del="" type="button" className="link link--wide" onClick={() => setSure(true)}>Ergebnis löschen …</button>)}
         </>
       ) : at?.id === 'audit' ? <Audit onDone={(a) => show({ id: D.newId(), kind: 'audit', day: today, points: T.sumOf(a)! }, a)} />
         : at ? <Enter ask={at} onDone={(n, sub) => show({ id: D.newId(), kind: at.id, day: today, points: n, ...(sub ? { sub } : {}) })} />

@@ -44,7 +44,7 @@ describe('A504 aufrufen', () => {
   });
   it('voller Desk (S9e): auf verschiedene Slots verteilt, zuerst der aktive', () => {
     const w0 = mit(); const v = viewOf(w0, setup); const n = v.slots.length; const w = ruf(w0, { max: n, near: v.slots[1]!.id }); const at = viewOf(w, setup).slots.map((s) => s.panels.filter((p) => p.set).length);
-    expect(viewOf(w, setup).slots).toHaveLength(n); expect(at).toEqual([1, 2]); expect(viewOf(w, setup).slots[1]!.panels.find((p) => p.set)!.set).toBe('a');
+    expect(viewOf(w, setup).slots).toHaveLength(n); expect(at).toEqual([1, 1]); expect(viewOf(w, setup).slots[1]!.panels.find((p) => p.set)!.set).toBe('a');
   });
   it('alte Zuordnung zu Layouts (S9b, S9c entfallen, A507): das Layout bleibt, nichts wird angeboten', () => {
     let w = mit(); const alt = layoutsOf(w, '').active; w = run(w, { type: 'layoutAdd', win: '', setup, from: 'even', name: 'Neu' }); const neu = layoutsOf(w, '').active;
@@ -63,8 +63,8 @@ describe('A504 aufrufen', () => {
     for (const id of ['a', 'b', 'd']) expect(g.panels).toContain(panelsOfSet(x, id)[0]!.id); expect(g.panels).toContain(w.panels[0]!.id);
   });
   it('abwählen (S9h): Offenes bleibt offen', () => { const w = ruf(mit()); const x = run(w, { type: 'casePick', win: '', caseId: null, call }); expect(x.activeCase).toBeUndefined(); expect(da(x)).toEqual([1, 1, 1]); });
-  it('im Stapel nach hinten gerutscht: ein Aufruf holt es nach vorn', () => {
-    const w0 = mit(); const v = viewOf(w0, setup); let w = ruf(w0, { max: v.slots.length }); for (const p of w0.panels) w = run(w, { type: 'stackFront', setup, id: p.id }); const x = ruf(w, { max: v.slots.length });
+  it('ins Dock gerutscht: ein Aufruf holt es nach vorn (F-292)', () => {
+    const w0 = mit(); const v = viewOf(w0, setup); let w = ruf(w0, { max: v.slots.length }); w0.panels.slice(0, v.slots.length).forEach((p, i) => { w = run(w, { type: 'stackFront', setup, id: p.id, near: viewOf(w, setup).slots[i]!.id }); }); const x = ruf(w, { max: v.slots.length });
     for (const s of Object.values(Object.values(x.layouts)[0]!.areas)) expect(x.panels.find((p) => p.id === s.front)!.set).toBeTruthy();
   });
 });

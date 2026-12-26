@@ -9,8 +9,8 @@ import { activeCaseOf, casesOf, pickCase } from './cases';
 import { applyCaseGroup, groupById, setMember } from './groups';
 import { openSet, panelsOfSet, planOpen, setOf } from './portalSets';
 import type { ScreenSetup } from './screen';
-import type { Case, PortalSet, Workspace } from './types';
-import { STACK_MAX, areaOf, setStackFront, viewOf } from './workspace';
+import type { Case, PortalSet, Slot, Workspace } from './types';
+import { areaOf, fromDock, setStackFront, viewOf } from './workspace';
 
 /** Benannte Portale eines Cases, in der Reihenfolge der Zuordnung; gelöschte fehlen */
 export const setsOfCase = (ws: Workspace, c: Case): PortalSet[] => (c.sets ?? []).flatMap((id) => setOf(ws, id) ?? []);
@@ -32,28 +32,28 @@ export interface Called {
   away: number;
 }
 
-/** Slot für das nächste Portal, wenn kein neuer mehr passt: der mit den wenigsten Portalen dieses Cases, zuerst der aktive */
-function slotFor(ws: Workspace, setup: ScreenSetup, mine: ReadonlySet<string>, near?: string): string | undefined {
-  const slots = viewOf(ws, setup).slots; const from = Math.max(0, slots.findIndex((s) => s.id === near));
-  const count = (s: (typeof slots)[number]) => s.panels.filter((p) => mine.has(p.set ?? '')).length;
-  return [...slots.slice(from), ...slots.slice(0, from)].filter((s) => s.panels.length < STACK_MAX).sort((a, b) => count(a) - count(b))[0]?.id;
-}
-
 /** Case wählen und seine Portale aufrufen */
 export function callCase(ws: Workspace, win: string, caseId: string | null, call: CaseCall): Called {
   let next = pickCase(ws, win, caseId); const c = activeCaseOf(next, win); const sets = c ? setsOfCase(next, c) : [];
   if (!c || !sets.length) return { ws: c ? applyCaseGroup(next, win, c.id) : next, sets: [], pages: 0, out: 0, away: 0 };
-  let pages = 0, out = 0, away = 0; const mine = new Set(sets.map((s) => s.id));
+  let pages = 0, out = 0, away = 0;
   for (const s of sets) {
     const plan = planOpen(next, s.id, win); pages += plan.missing.length; out += plan.out;
     if (plan.live.length && (plan.live[0]!.win ?? '') !== win) away++;
-    next = openSet(next, call.setup, s.id, call.max, slotFor(next, call.setup, mine, call.near));
+    next = openSet(next, call.setup, s.id, call.max); // F-292: Was keinen Slot mehr bekommt, liegt im Dock
   }
-  // Im Stapel nach vorn: je Slot das erste Portal dieses Cases, so sind möglichst viele zu sehen
-  const done = new Set<string>();
+  // Nach vorn: je Slot das erste Portal dieses Cases, so sind möglichst viele zu sehen. Was im Dock liegt, tauscht mit dem vorderen
+  // Portal eines Slots, der noch keines dieses Cases zeigt, zuerst mit dem aktiven (F-292). Eine feste Main Stage bleibt.
+  const done = new Set<string>(); const st = next.deskNotes?.[win]?.stage; if (st?.fixed) done.add(st.area);
   for (const s of sets) for (const p of panelsOfSet(next, s.id, win)) {
-    const slot = areaOf(viewOf(next, call.setup), p.id); if (!slot || done.has(slot)) continue;
-    done.add(slot); next = setStackFront(next, call.setup, p.id);
+    const v = viewOf(next, call.setup); let slot = areaOf(v, p.id);
+    if (!slot && v.dock.some((x) => x.id === p.id)) {
+      const busy = (x: Slot) => done.has(x.id) || x.panels.some((q) => sets.some((k) => k.id === q.set));
+      slot = (v.slots.find((x) => x.id === call.near && !busy(x)) ?? v.slots.find((x) => !busy(x)))?.id ?? null;
+      if (slot) next = fromDock(next, call.setup, p.id, slot);
+    }
+    if (!slot || done.has(slot)) continue;
+    done.add(slot); next = setStackFront(next, call.setup, p.id, false);
   }
   // Hebt der Case eine Gruppe hervor, gehören seine Portale dazu – sonst träten sie gleich wieder zurück
   if (c.group && groupById(next, win, c.group)) for (const s of sets) for (const p of panelsOfSet(next, s.id, win)) next = setMember(next, win, c.group, p.id, true);

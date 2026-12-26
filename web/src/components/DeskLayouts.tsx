@@ -375,7 +375,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
   const closeSel = () => {
     if (!selSlot) return;
     const before = DL.contentOf(ws, win, shown.id);
-    if (!before || !DL.closeLayoutSlot(ws, win, shown.id, setup, selSlot.id)) return say(v.slots.length < 2 ? LT.slotLast : LT.slotNoRoom);
+    if (!before || !DL.closeLayoutSlot(ws, win, shown.id, setup, selSlot.id)) return say(LT.slotLast);
     dispatch({ type: 'layoutSlotClose', win, id: shown.id, setup, area: selSlot.id });
     const text = LT.slotClosed(selSlot.title, selSlot.count);
     setSlotUndo({ id: shown.id, content: before, text });
@@ -533,7 +533,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
             <div className="layouts__ask" role="group" aria-labelledby="lc-ask">
               {nameLine}
               <span id="lc-ask">{LT.askRemove(shown.name, v.portals)}</span>
-              <button type="button" className="help__run" autoFocus onClick={() => { setAsking(false); ops.onDelete(shown.id); focusLater(() => document.getElementById('lc-undo')?.focus()); }}>
+              <button data-del="" type="button" className="help__run" autoFocus onClick={() => { setAsking(false); ops.onDelete(shown.id); focusLater(() => document.getElementById('lc-undo')?.focus()); }}>
                 {LT.remove}
               </button>
               <button type="button" className="help__run" onClick={() => { setAsking(false); focusLater(() => document.getElementById('lc-del')?.focus()); }}>
@@ -554,7 +554,7 @@ export function LayoutCockpit({ ws, win, desk, setup: real, ops, dispatch, say, 
               <button type="button" className="help__run" aria-disabled={full} title={full ? LT.full(DL.LAYOUT_MAX) : undefined} onClick={() => (full ? setError(LT.full(DL.LAYOUT_MAX)) : ops.onCopy(shown.id))}>
                 <Icon name="copy" size={13} className="icon icon--inline" /> {LT.copy}
               </button>
-              <button type="button" id="lc-del" className="help__run" aria-disabled={d.list.length < 2} title={d.list.length < 2 ? LT.last : undefined} onClick={() => (d.list.length < 2 ? setError(LT.last) : setAsking(true))}>
+              <button data-del="" type="button" id="lc-del" className="help__run" aria-disabled={d.list.length < 2} title={d.list.length < 2 ? LT.last : undefined} onClick={() => (d.list.length < 2 ? setError(LT.last) : setAsking(true))}>
                 <Icon name="remove" size={13} className="icon icon--inline" /> {LT.remove}
               </button>
               <button type="button" id="lc-file" className="help__run" title={LT.saveFileHint} onClick={() => void saveFile()}>

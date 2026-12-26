@@ -27,7 +27,7 @@ export function WeightSheet(props: { profile: D.Profile; day: string; today: str
       <p className="hint" role="status">{de(t / 10)} kg</p>
       <p className="hint hint--tight">Drehen oder links in der Mitte antippen und das Gewicht tippen, zum Beispiel 71,5</p>
       <button type="button" className="go" onClick={save}>{done ? 'Eingetragen ✓' : now === undefined ? 'Eintragen' : 'Speichern'}</button>
-      {now !== undefined && <button type="button" className="link link--wide" onClick={() => { set(null); props.onClose(); }}>Gewicht an diesem Tag löschen</button>}
+      {now !== undefined && <button data-del="" type="button" className="link link--wide" onClick={() => { set(null); props.onClose(); }}>Gewicht an diesem Tag löschen</button>}
       <p className="hint hint--left">Den Verlauf siehst du im Überblick unter „Gewicht“.</p>
     </Sheet>
   );

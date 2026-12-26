@@ -828,7 +828,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'drag',
       title: 'Treffer herüberziehen',
       target: P,
-      text: 'Zieh einen Treffer aus dem Suchfenster in E-Sources: auf ein leeres Portal = dort öffnen; auf ein Portal mit Seite erscheint „Hier öffnen | Als neuer Tab“; auf die Tab-Leiste = neuer Tab (bis 9 Tabs). Lesezeichen aus der Lesezeichenleiste des Browsers ziehst du genauso.',
+      text: 'Zieh einen Treffer aus dem Suchfenster in E-Sources: auf ein leeres Portal = dort öffnen; auf ein Portal mit Seite erscheint „Hier öffnen | Als neuer Tab“; auf die Tab-Leiste = neuer Tab (bis 7 Tabs). Lesezeichen aus der Lesezeichenleiste des Browsers ziehst du genauso.',
     },
     {
       id: 'keys',

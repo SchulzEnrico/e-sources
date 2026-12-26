@@ -173,7 +173,7 @@ export function recentLists(
       win: w.win,
       id: w.win,
       name: w.title,
-      where: where(w.areas.filter((a) => a.panels.length > 0).length, w.areas.reduce((n, a) => n + a.panels.length, 0)),
+      where: where(w.areas.filter((a) => a.panels.length > 0 && !a.dock).length, w.areas.reduce((n, a) => n + a.panels.length, 0)),
       portal: p.meta.id,
       here: w.here,
       front: false,

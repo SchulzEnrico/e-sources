@@ -1,7 +1,7 @@
 /** A467 (F-200, Doc A466): „Untersuchen“ als eigener Slot; Lineal folgt dem Raster (Enrico 22.12. 13:33) */
 import { describe, expect, it } from 'vitest';
 import * as Dv from './dev';
-import { deskFocusOf, focusOf } from './focus';
+import { focusOf } from './focus';
 import * as IP from './inspectPlace';
 import { parseWorkspace } from './storage';
 import { viewOf, areaOf, defaultWorkspace, tabLabel, navigatePanel, toggleDevPanel, setupFor, TAB_MAX } from './workspace';
@@ -77,7 +77,7 @@ describe('A467 Untersuchen als eigener Slot', () => {
     const { ws, setup, a, b } = start();
     const open = run(ws, { type: 'inspectOpen', id: a, setup, beside: true }, { type: 'inspectOpen', id: b, setup, beside: true });
     expect(focusOf(open)).toEqual(focusOf(ws));
-    expect(deskFocusOf(open, '')).toEqual(deskFocusOf(ws, ''));
+    expect(focusOf(open, '')).toEqual(focusOf(ws, ''));
   });
   it('höchstens neun Reiter, sonst geht es daneben nicht', () => {
     const { ws, setup, a, b } = start();

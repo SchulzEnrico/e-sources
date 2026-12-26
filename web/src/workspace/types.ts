@@ -215,6 +215,8 @@ export interface Area {
 export interface Arrangement {
   tree: Node;
   areas: Record<string, Area>;
+  /** A532 (F-292): offene Portale ohne Slot, sie liegen im Dock. Reihenfolge = Reihenfolge dort. Fehlt = nichts im Dock */
+  dock?: string[];
 }
 
 /** Eine Area für die Anzeige, mit Lage als Anteil der Fläche. */

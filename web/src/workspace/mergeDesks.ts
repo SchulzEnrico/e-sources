@@ -62,7 +62,7 @@ function deskValue(ws: Workspace, win: string): unknown {
     tasks: shown(dn?.tasks),
   };
 }
-const bare = (a: Arrangement): unknown => ({ tree: a.tree, areas: Object.fromEntries(Object.entries(a.areas).map(([k, { front: _f, ...x }]) => [k, x])) });
+const bare = (a: Arrangement): unknown => ({ ...a, tree: a.tree, areas: Object.fromEntries(Object.entries(a.areas).map(([k, { front: _f, ...x }]) => [k, x])) });
 
 const VALUES: Record<PartId, (ws: Workspace) => Vals> = {
   desks: (ws) => new Map(deskIds(ws).map((w) => [w, deskValue(ws, w)])),
@@ -302,7 +302,7 @@ function copyContent(c: LayoutContent, known: ReadonlySet<string>): LayoutConten
   const ids = new Map(c.panels.filter((p) => known.has(p.id)).map((p) => [p.id, newId()]));
   const to = (id: string) => ids.get(id) ?? id;
   const rec = (r: Record<string, Arrangement>) =>
-    Object.fromEntries(Object.entries(r).map(([k, a]) => [k, { tree: a.tree, areas: Object.fromEntries(Object.entries(a.areas).map(([i, x]) => [i, { ...x, panels: x.panels.map(to), front: to(x.front) }])) }]));
+    Object.fromEntries(Object.entries(r).map(([k, a]) => [k, { tree: a.tree, areas: Object.fromEntries(Object.entries(a.areas).map(([i, x]) => [i, { ...x, panels: x.panels.map(to), front: to(x.front) }])), ...(a.dock ? { dock: a.dock.map(to) } : {}) }]));
   return { panels: c.panels.map((p) => ({ ...moveLinkTo(p, to), id: to(p.id) })), layouts: rec(c.layouts), preferred: rec(c.preferred), areaNames: c.areaNames };
 }
 

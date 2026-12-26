@@ -320,7 +320,7 @@ export function ProjectGantt({ ws, p, dispatch, say, onPickProject }: { ws: Work
           <button type="button" className="fbq__save" title={explain(TERMS.baseline)} onClick={saveBase}>{hasBase ? G.baseReplace : G.baseSave}</button>
           {hasBase && (
             <>
-              <button type="button" className="help__run" onClick={dropBase}>{G.baseDrop}</button>
+              <button data-del="" type="button" className="help__run" onClick={dropBase}>{G.baseDrop}</button>
               <label className="pc__check">
                 <input type="checkbox" checked={prefs.base} onChange={(e) => setPref({ base: e.target.checked })} />
                 {G.baseShow}

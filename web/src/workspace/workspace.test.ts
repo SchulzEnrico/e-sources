@@ -188,21 +188,22 @@ describe('F-01 lückenlos, F-10 anlegen', () => {
 });
 
 describe('F-08, F-09 Stapel', () => {
-  it('Smartphone: alle Panels liegen auf einer Area', () => {
+  it('Smartphone: ein Portal zu sehen, die anderen im Dock (F-292)', () => {
     const v = W.viewOf(W.defaultWorkspace(), PHONE);
     expect(v.slots).toHaveLength(1);
-    expect(v.slots[0].panels).toHaveLength(3);
+    expect(v.slots[0].panels).toHaveLength(1);
+    expect(v.dock).toHaveLength(2);
   });
 
-  it('ist der Bildschirm voll, kommt das neue Panel auf die Area ganz rechts und wird angezeigt', () => {
+  it('ist der Bildschirm voll, kommt das neue Panel ins Dock, nie von selbst in einen Stapel (F-292)', () => {
     let ws = addN(W.defaultWorkspace(), LAPTOP1, 1); // 4 Panels nebeneinander
     const right = W.viewOf(ws, LAPTOP1).slots.find((s) => close(s.rect.x + s.rect.w, 1))!;
     ws = W.addPanel(ws, LAPTOP1);
     const v = W.viewOf(ws, LAPTOP1);
     expect(v.slots).toHaveLength(4);
     const after = v.slots.find((s) => s.id === right.id)!;
-    expect(after.panels.map((m) => m.id)).toEqual([right.front.id, ws.panels[4].id]);
-    expect(after.front.id).toBe(ws.panels[4].id);
+    expect(after.panels.map((m) => m.id)).toEqual([right.front.id]);
+    expect(v.dock.map((m) => m.id)).toEqual([ws.panels[4].id]);
   });
 
   it('F-114: addPanel übernimmt eine vorgegebene Id (Probe und echtes Portal gleich)', () => {
@@ -231,12 +232,14 @@ describe('F-08, F-09 Stapel', () => {
     expect(W.viewOf(ws, LAPTOP2).slots).toHaveLength(4);
   });
 
-  it('nimmt bis zu 9 Panels je Area auf (F-26), insgesamt bleibt die Zahl frei', () => {
-    const ws = addN(W.defaultWorkspace(), LAPTOP2, 20);
+  it('nimmt bis zu 5 Panels je Area auf (F-292), insgesamt bleibt die Zahl frei', () => {
+    let ws = addN(W.defaultWorkspace(), LAPTOP2, 20);
+    expect(W.stackFull(ws, LAPTOP2)).toBe(false); // ins Dock geht es immer
+    const full = W.viewOf(ws, LAPTOP2).slots[0].id;
+    while (!W.stackFull(ws, LAPTOP2, full)) ws = W.addPanel(ws, LAPTOP2, full);
     const v = W.viewOf(ws, LAPTOP2);
     expect(v.slots).toHaveLength(4);
     expect(Math.max(...v.slots.map((s) => s.panels.length))).toBe(W.STACK_MAX);
-    expect(W.stackFull(ws, LAPTOP2)).toBe(true);
     // Eine andere Area nimmt weiter Panels auf, ein größerer Bildschirm auch.
     const other = v.slots.find((s) => s.panels.length === 1)!;
     expect(W.stackFull(ws, LAPTOP2, other.id)).toBe(false);
@@ -248,6 +251,7 @@ describe('F-08, F-09 Stapel', () => {
     let ws = W.defaultWorkspace();
     const ids = ws.panels.map((p) => p.id);
     const area = W.viewOf(ws, PHONE).slots[0].id;
+    ws = W.placePanels(W.placePanels(ws, PHONE, [ids[1]], area), PHONE, [ids[2]], area);
     ws = W.setStackFront(ws, PHONE, ids[0]);
     ws = W.stepStack(ws, PHONE, area, 1);
     expect(W.viewOf(ws, PHONE).slots[0].front.id).toBe(ids[1]);
@@ -258,6 +262,8 @@ describe('F-08, F-09 Stapel', () => {
   it('schließt man das sichtbare Panel eines Stapels, rückt das nächste nach vorn', () => {
     let ws = W.defaultWorkspace();
     const ids = ws.panels.map((p) => p.id);
+    const area = W.viewOf(ws, PHONE).slots[0].id;
+    ws = W.placePanels(W.placePanels(ws, PHONE, [ids[1]], area), PHONE, [ids[2]], area);
     ws = W.setStackFront(ws, PHONE, ids[1]);
     ws = W.removePanel(ws, ids[1]);
     const s = W.viewOf(ws, PHONE).slots[0];
@@ -266,7 +272,8 @@ describe('F-08, F-09 Stapel', () => {
   });
 
   it('tauscht ein Panel auf der Fläche mit einem Panel im Stapel', () => {
-    let ws = addN(W.defaultWorkspace(), LAPTOP1, 3); // 6 Panels: 3 einzeln + Stapel mit 3
+    let ws = addN(W.defaultWorkspace(), LAPTOP1, 1);
+    ws = W.addPanel(ws, LAPTOP1, W.viewOf(ws, LAPTOP1).slots[3].id); // 3 einzeln + Stapel mit 2
     const v = W.viewOf(ws, LAPTOP1);
     const single = v.slots.find((s) => s.panels.length === 1)!;
     const stack = v.slots.find((s) => s.panels.length > 1)!;
@@ -550,16 +557,19 @@ describe('Speichern', () => {
 });
 
 describe('Ampel (F-26)', () => {
-  it('färbt nach Anzahl und begrenzt den Stapel auf 9', () => {
+  it('färbt nach Anzahl und begrenzt den Stapel auf 5 (F-292)', () => {
     expect(W.loadColor(1)).toBe('rgb(22, 92, 44)');
     expect(W.loadColor(5)).toBe('rgb(57, 255, 20)');
     expect(W.loadColor(6)).toBe('rgb(255, 214, 10)');
     expect(W.loadColor(9)).toBe('rgb(208, 0, 0)');
-    // Smartphone: eine Area, alles im Stapel.
+    expect([1, 2, 3, 4, 5].map(W.stackColor)).toEqual([1, 5, 6, 7, 9].map(W.loadColor));
+    expect([1, 2, 3, 4, 5, 6, 7].map(W.tabColor)).toEqual([1, 3, 5, 6, 6, 7, 9].map(W.loadColor));
+    // Smartphone: eine Area
     let ws = W.defaultWorkspace();
-    while (!W.stackFull(ws, PHONE)) ws = W.addPanel(ws, PHONE);
+    const one = W.viewOf(ws, PHONE).slots[0].id;
+    for (let i = 0; i < 6; i++) ws = W.addPanel(ws, PHONE, one);
     expect(W.viewOf(ws, PHONE).slots[0].panels).toHaveLength(W.STACK_MAX);
-    expect(W.addPanel(ws, PHONE)).toBe(ws);
+    expect(W.addPanel(ws, PHONE, one)).toBe(ws);
   });
 });
 
@@ -637,13 +647,14 @@ describe('F-21, F-22 Tabs', () => {
     expect(ws.panels).toHaveLength(3);
   });
 
-  it('Reihenfolge per Ziehen, höchstens 9 Tabs (F-26)', () => {
+  it('Reihenfolge per Ziehen, höchstens 7 Tabs (F-292)', () => {
     let ws = W.defaultWorkspace();
     const id = ws.panels[0].id;
     const ids = () => ws.panels[0].tabs.map((t) => t.id);
     for (let i = 0; i < 12; i++) ws = W.addTab(ws, id, `s${i}.de`);
     expect(ids()).toHaveLength(W.TAB_MAX);
-    expect(W.addTab(ws, id)).toBe(ws);
+    // der achte öffnet ein neues Portal, dort geht es weiter
+    expect(ws.panels.find((p) => p.id === `${id}~2`)!.tabs).toHaveLength(6);
     const [t0, t1] = ids();
     ws = W.moveTab(ws, id, t0, 2);
     expect(ids()[0]).toBe(t1);
@@ -819,7 +830,9 @@ describe('F-30 bis F-32 Lesezeichen', () => {
     expect(r.result).toBe('switched');
     expect(W.panelUrl(r.ws.panels[0])).toBe('https://a.de');
     for (let i = 0; i < 10; i++) ws = W.addTab(ws, p, `https://x${i}.de`);
-    expect(B.openBookmark(ws, p, 'https://neu.de').result).toBe('full');
+    const more = B.openBookmark(ws, p, 'https://neu.de');
+    expect(more.result).toBe('more');
+    expect(W.panelUrl(more.ws.panels.find((x) => x.id === more.panel)!)).toBe('https://neu.de');
   });
 
   it('Speicher v6: Lesezeichen bleiben erhalten, kaputte Einträge fallen weg, v5 bekommt eine leere Sammlung', () => {
@@ -897,13 +910,16 @@ describe('F-128 Area', () => {
     ws = W.renameArea(ws, MONITOR2, P(ws, MONITOR2, a), '  Jobs  ');
     expect(W.areaLabel(ws, slotWith(ws, MONITOR2, a))).toBe('Jobs');
     expect(W.renameArea(ws, MONITOR2, P(ws, MONITOR2, a), '   ')).toBe(ws);
-    // Auf dem Handy liegen alle Panels in einem Stapel: der Name gilt dort auch
-    ws = W.setStackFront(ws, PHONE, added);
+    // Der Name gilt auch auf dem Handy, sobald sie dort im selben Stapel liegen
+    ws = W.placePanels(ws, PHONE, [added], W.viewOf(ws, PHONE).slots[0].id);
     expect(W.areaLabel(ws, slotWith(ws, PHONE, a))).toBe('Jobs');
   });
 
   it('kleinerer Bildschirm: ensureAreaNames benennt den Stapel, überschreibt aber keine vorhandenen Namen', () => {
-    let ws = W.defaultWorkspace();
+    const raw = W.defaultWorkspace();
+    const [p0, p1] = raw.panels.map((p) => p.id);
+    const view = W.viewOf(raw, PHONE);
+    let ws = W.setArrangement(raw, PHONE, { tree: view.tree!, areas: { [view.slots[0].id]: { id: view.slots[0].id, panels: [p0, p1], front: p0 } } });
     expect(W.areaLabel(ws, slotWith(ws, PHONE, ws.panels[0].id))).toBe('');
     ws = W.ensureAreaNames(ws, PHONE);
     expect(W.areaLabel(ws, slotWith(ws, PHONE, ws.panels[0].id))).toBe('Slot 1');
@@ -913,7 +929,8 @@ describe('F-128 Area', () => {
     const [a, b] = ws2.panels.map((p) => p.id);
     ws2 = W.addPanel(ws2, MONITOR2, P(ws2, MONITOR2, a));
     ws2 = W.renameArea(ws2, MONITOR2, P(ws2, MONITOR2, a), 'Jobs');
-    ws2 = W.ensureAreaNames(ws2, PHONE); // alle 4 Panels in einem Stapel
+    ws2 = W.placePanels(ws2, PHONE, [b], W.viewOf(ws2, PHONE).slots[0].id); // auf dem Handy im selben Stapel
+    ws2 = W.ensureAreaNames(ws2, PHONE);
     expect(ws2.panels.find((p) => p.id === a)!.areaName).toBe(ws2.panels.find((p) => p.id === b)!.areaName);
     expect(ws2.areaNames.map((n) => n.name)).toEqual(['Jobs']);
   });
@@ -1200,7 +1217,7 @@ describe('F-144, F-145 Kategorien sortieren, Beispiel-Lesezeichen', () => {
 
 describe('F-28/F-29 Gesamtfokus und Übersicht', () => {
   it('Pegel folgt der Voreinstellung', () => {
-    expect([0, 1, 2, 4, 10, 11, 14, 15, 18, 19, 22, 23].map((p) => F.focusLevel(p))).toEqual([0, 1, 2, 3, 6, 6, 7, 7, 8, 8, 9, 9]);
+    expect([0, 1, 2, 4, 6, 6.5, 8, 8.5, 10, 10.5, 12, 12.5].map((p) => F.focusLevel(p))).toEqual([0, 1, 2, 4, 5, 6, 6, 7, 7, 8, 8, 9]);
     expect(F.colorOfLevel(5)).toBe('grün');
     expect(F.colorOfLevel(9)).toBe('rot');
   });
@@ -1266,8 +1283,9 @@ describe('F-27 Panels herauslösen (Fenster)', () => {
     expect(next.windows).toEqual([{ id: 'w2', name: 'Desk 2' }]);
     expect(W.viewOf(next, MONITOR2).slots.flatMap((s) => s.panels.map((p) => p.id))).not.toContain(id);
     expect(W.viewOf(next, W2).slots.flatMap((s) => s.panels.map((p) => p.id))).toEqual([id]);
-    // Gesamtfokus zählt alle Fenster
-    expect(F.focusOf(next).panels).toBe(3);
+    // F-292: gezählt wird nur der sichtbare Desk
+    expect(F.focusOf(next).panels).toBe(2);
+    expect(F.focusOf(next, 'w2').panels).toBe(1);
   });
 
   it('Zurückholen leert das Fenster, die Liste räumt sich auf', () => {
@@ -1402,7 +1420,7 @@ describe('F-28 Verschieben und Gruppieren', () => {
     expect(W.placePanels(ws, PHONE, [b], 'unbekannt')).toBe(ws);
   });
 
-  it('Ganze Area auf eine andere legen: Namen der Gruppe bleibt, höchstens 9 je Stapel', () => {
+  it('Ganze Area auf eine andere legen: Namen der Gruppe bleibt, höchstens 5 je Stapel', () => {
     let { ws, a, b, c } = three();
     ws = W.placePanels(ws, MONITOR2, [a], areaOfId(ws, MONITOR2, b));
     ws = W.renameArea(ws, MONITOR2, areaOfId(ws, MONITOR2, a), 'Recherche');
@@ -1415,7 +1433,7 @@ describe('F-28 Verschieben und Gruppieren', () => {
     // Voller Stapel nimmt nichts mehr an
     let full = ws;
     for (let i = 0; i < 8; i++) full = W.addPanel(full, MONITOR2, areaOfId(full, MONITOR2, c));
-    expect(W.viewOf(full, MONITOR2).slots.find((s) => s.panels.some((p) => p.id === c))!.panels).toHaveLength(9);
+    expect(W.viewOf(full, MONITOR2).slots.find((s) => s.panels.some((p) => p.id === c))!.panels).toHaveLength(W.STACK_MAX);
     expect(W.placePanels(full, MONITOR2, [a], areaOfId(full, MONITOR2, c))).toBe(full);
   });
 
@@ -1484,7 +1502,7 @@ describe('F-152 Fokus-Radar als Lagekarte', () => {
     const wins = F.radarOf(ws, W.viewOf(ws, main).slots, main, new Set(['w2']));
     expect(wins.map((w) => [w.win, w.here, w.areas.length])).toEqual([['', true, 10], ['w2', false, 10]]);
     expect(wins[1].open).toBe(true);
-    expect(wins[1].areas.every((a) => a.rect !== null && a.panels.length === 9)).toBe(true);
+    expect(wins[1].areas.every((a) => a.rect !== null && a.panels.length === W.STACK_MAX)).toBe(true);
     expect(wins[0].areas[0].title).toBe('H Slot 1');
     const hits = wins.flatMap((w) => w.areas.flatMap((a) => a.panels.filter((x) => F.radarMatches(w, a, x, 'f2 3.4'))));
     expect(hits.map((x) => x.meta.name)).toEqual(['F2 3.4']);
@@ -1506,13 +1524,15 @@ describe('F-167 Fokus-Auswirkung der Plus-Knöpfe', () => {
     expect(F.effectOf(ws, 1).color).toBe('grün');
     expect(F.effectOf(ws, 1).text).toBe('danach Fokus grün (4 Punkte)');
     expect(F.effectOf(ws, 0, 1).points).toBe(3.5);
-    for (let i = 0; i < 6; i++) ws = Win.addDesk(ws, `d${i}`, W.newPanel(`P${i}`)); // 9 Punkte
+    for (let i = 0; i < 6; i++) ws = Win.addDesk(ws, `d${i}`, W.newPanel(`P${i}`)); // andere Desks zählen nicht
+    expect(F.effectOf(ws, 1).points).toBe(4);
+    ws = addN(ws, MONITOR2, 3); // 6 Punkte
     expect(F.effectOf(ws, 1).color).toBe('gelb');
     expect(F.effectOf(ws, 0, 1).color).toBe('gelb');
     expect(F.effectOf(ws, 8).color).toBe('rot');
-    expect(F.deskFocusOf(ws, '').points).toBe(3);
-    expect(F.deskFocusOf(ws, 'd0').points).toBe(1);
-    expect(F.deskFocusOf(ws, 'gibtsnicht').color).toBe('aus');
+    expect(F.focusOf(ws, '').points).toBe(6);
+    expect(F.focusOf(ws, 'd0').points).toBe(1);
+    expect(F.focusOf(ws, 'gibtsnicht').color).toBe('aus');
   });
 });
 
@@ -1533,22 +1553,21 @@ describe('F-165 + NewDesk', () => {
 });
 
 describe('F-27/F-28 Hierher holen mit Grenze', () => {
-  it('Volles Fenster nimmt nichts mehr an; sonst freie Areas, dann kleinste Stapel, nie über 9', () => {
+  it('erst freie Areas, der Rest ins Dock, nie in einen Stapel (F-292)', () => {
     const full = Probe.probeWorkspace();
     const main: ScreenSetup = { cls: 'superwide', orientation: 'landscape', lines: 2 };
     const fromW2 = full.panels.filter((p) => p.win === 'w2').map((p) => p.id);
     const none = M.fetchPanels(full, fromW2, main);
-    expect(none.moved).toBe(0);
-    expect(none.ws).toBe(full);
-    // Hauptfenster leer machen bis auf eine Area mit 9: dann passen 9 freie Areas × 9 = 81
+    expect(none.moved).toBe(fromW2.length);
+    expect(W.viewOf(none.ws, main).dock).toHaveLength(fromW2.length);
     const keep = full.panels.filter((p) => p.win === 'w2' || p.id.startsWith('p-H-1-'));
     const ws = { ...full, panels: keep };
     const r = M.fetchPanels(ws, fromW2, main);
-    expect(r.moved).toBe(81);
+    expect(r.moved).toBe(fromW2.length);
     const slots = W.viewOf(r.ws, main).slots;
     expect(slots).toHaveLength(10);
-    expect(slots.every((s) => s.panels.length <= 9)).toBe(true);
-    expect(r.ws.panels.filter((p) => p.win === 'w2')).toHaveLength(9);
+    expect(slots.map((s) => s.panels.length).sort()).toEqual([...Array(9).fill(1), W.STACK_MAX]);
+    expect(W.viewOf(r.ws, main).dock).toHaveLength(fromW2.length - 9);
   });
 });
 
@@ -1888,14 +1907,14 @@ describe('F-29 Rest Grenzen der Fokusanzeige', () => {
     let ws = W.defaultWorkspace(); // 3 Portale
     expect(F.focusOf(ws).color).toBe('grün');
     ws = F.setFocusRule(ws, { greenMax: 1, yellowMax: 2 });
-    expect(ws.focus).toEqual({ tabWeight: 0.5, greenMax: 1, yellowMax: 2, orangeMax: 16 });
+    expect(ws.focus).toEqual({ tabWeight: 0.5, greenMax: 1, yellowMax: 2, orangeMax: 10 });
     expect(F.focusOf(ws).color).toBe('orange');
     expect(F.effectOf(ws, 0).color).toBe('orange');
     ws = F.setFocusRule(ws, { tabWeight: 0 });
     expect(F.ruleOf(ws).tabWeight).toBe(0);
     ws = F.setFocusRule(ws, null);
     expect(ws.focus).toBeUndefined();
-    expect(F.setFocusRule(W.defaultWorkspace(), { greenMax: 9 }).focus).toBeUndefined();
+    expect(F.setFocusRule(W.defaultWorkspace(), { greenMax: 6 }).focus).toBeUndefined();
   });
   it('wird gespeichert und geladen', () => {
     const ws = F.setFocusRule(W.defaultWorkspace(), { orangeMax: 30 });
@@ -2858,13 +2877,14 @@ describe('F-187 Layouts im Cockpit', () => {
     expect(DL.layoutView(undo, '', old, setup).slots).toHaveLength(6);
   });
 
-  it('Slot schließen im aktiven Layout legt die Portale auf den Nachbarn', () => {
+  it('Slot schließen im aktiven Layout legt die Portale ins Dock (F-292)', () => {
     const { ws, even } = two();
     const s = DL.layoutView(ws, '', even, setup).slots;
     const next = DL.closeLayoutSlot(ws, '', even, setup, s[1].id)!;
     const v = DL.layoutView(next, '', even, setup);
     expect(v.slots).toHaveLength(3);
-    expect(v.slots[0].count).toBe(2);
+    expect(v.slots.every((x) => x.count === 1)).toBe(true);
+    expect(v.portals).toBe(4);
   });
 
   it('der letzte Slot lässt sich nicht schließen', () => {
@@ -4280,11 +4300,11 @@ describe('F-206 Schritt 3: Notizen finden und öffnen', () => {
     expect(ws.panels[0].tabs[1].view).toBe('v1');
     expect(No.openNoteIn(ws, pid, { note: 'fehlt' }).result).toBe('missing');
   });
-  it('volles Portal: „full“; über den Reducer', () => {
+  it('volles Portal: neues im selben Stapel (F-292); über den Reducer', () => {
     let ws = base();
     const pid = ws.panels[0].id;
     for (let i = 0; i < W.TAB_MAX; i++) ws = W.addTab(ws, pid, `a${i}.de`);
-    expect(No.openNoteIn(ws, pid, { note: 'n2' }).result).toBe('full');
+    expect(No.openNoteIn(ws, pid, { note: 'n2' })).toMatchObject({ result: 'opened', panel: `${pid}~2` });
     const w1 = base();
     const w2 = reducer(w1, { type: 'openNote', panel: w1.panels[0].id, ref: { note: 'n2' } });
     expect(w2.panels[0].tabs[0].note).toBe('n2');

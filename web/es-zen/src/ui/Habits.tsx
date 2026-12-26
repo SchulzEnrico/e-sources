@@ -189,7 +189,7 @@ export function HabitSheet(props: { state: D.State; profile: D.Profile; tile: H.
         {!kName.trim() && <p className="hint hint--left" role="status">Bitte einen Namen eintragen.</p>}</>} />}
       {ren.el}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
-      {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => H.dropHabit(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
+      {x && <button data-del="" type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => H.dropHabit(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
     </Sheet>
   );
 }

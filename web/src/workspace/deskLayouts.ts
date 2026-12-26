@@ -110,6 +110,7 @@ export function cloneContent(c: LayoutContent): LayoutContent {
     areas: Object.fromEntries(
       Object.entries(a.areas).map(([k, ar]) => [k, { ...ar, panels: ar.panels.map((m) => pid.get(m) ?? m), front: pid.get(ar.front) ?? ar.front }]),
     ),
+    ...(a.dock ? { dock: a.dock.map((m) => pid.get(m) ?? m) } : {}),
   });
   const mapRec = (r: Record<string, Arrangement>) => Object.fromEntries(Object.entries(r).map(([k, a]) => [k, mapArr(a)]));
   return {
@@ -359,7 +360,7 @@ export function swapSlots(ws: Workspace, win: string, id: string, setup: ScreenS
   return inLayout(ws, win, id, (w) => dropSlot(w, at(setup, win), a, b, 'center'));
 }
 
-/** F-187: Slot eines Layouts schließen (Portale in einen Nachbar-Slot); null = passt nirgends. */
+/** F-187: Slot eines Layouts schließen (Portale ins Dock); null = letzter Slot. */
 export function closeLayoutSlot(ws: Workspace, win: string, id: string, setup: ScreenSetup, area: string): Workspace | null {
   let ok = false;
   const next = inLayout(ws, win, id, (w) => {

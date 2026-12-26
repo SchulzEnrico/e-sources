@@ -464,7 +464,7 @@ export function NoteTab({ ws, noteId, dispatch, draft, sheet, fold }: NoteProps)
           <button ref={askFirst} type="button" onClick={() => remove(true)}>
             {NOTE_TEXT.askKeep}
           </button>
-          <button type="button" onClick={() => remove(false)}>
+          <button data-del="" type="button" onClick={() => remove(false)}>
             {NOTE_TEXT.askAll}
           </button>
           <button type="button" onClick={archive}>

@@ -369,7 +369,7 @@ export function ProjectBacklog({ ws, p, dispatch, say, onForm }: { ws: Workspace
             <button type="button" className="help__run" aria-expanded={editing === s.id} onClick={() => setEditing(editing === s.id ? undefined : s.id)}>
               {editing === s.id ? T.editDone : T.edit}
             </button>
-            <button
+            <button data-del=""
               type="button"
               className="help__run"
               onClick={() => {

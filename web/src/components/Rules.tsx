@@ -189,7 +189,7 @@ export function Rules(p: Props) {
               <button type="button" className="overview__tour" aria-expanded={editing} title={RULES_TEXT.editTitle(r.name)} aria-label={RULES_TEXT.editTitle(r.name)} onClick={() => (setEdit(editing ? null : r.id), setConfirm(null))}>
                 {editing ? RULES_TEXT.done : RULES_TEXT.edit}
               </button>
-              <button type="button" className="overview__tour" title={RULES_TEXT.delTitle(r.name)} aria-label={RULES_TEXT.delTitle(r.name)} onClick={() => (setConfirm(r.id), setEdit(null), focusLater(`[data-rule="${CSS.escape(r.id)}"] .rules__no`))}>
+              <button data-del="" type="button" className="overview__tour" title={RULES_TEXT.delTitle(r.name)} aria-label={RULES_TEXT.delTitle(r.name)} onClick={() => (setConfirm(r.id), setEdit(null), focusLater(`[data-rule="${CSS.escape(r.id)}"] .rules__no`))}>
                 {RULES_TEXT.del}
               </button>
             </span>
@@ -201,7 +201,7 @@ export function Rules(p: Props) {
         {confirm === r.id && (
           <div className="rules__confirm" role="group" aria-label={RULES_TEXT.ask(r.name)} onKeyDown={(e) => escape(e, () => (setConfirm(null), focusLater(`[data-rule="${CSS.escape(r.id)}"] input`)))}>
             <span>{RULES_TEXT.ask(r.name)}</span>
-            <button type="button" className="overview__tour" onClick={() => remove(r)}>
+            <button data-del="" type="button" className="overview__tour" onClick={() => remove(r)}>
               {RULES_TEXT.yes}
             </button>
             <button type="button" className="overview__tour rules__no" onClick={() => (setConfirm(null), focusLater(`[data-rule="${CSS.escape(r.id)}"] input`))}>

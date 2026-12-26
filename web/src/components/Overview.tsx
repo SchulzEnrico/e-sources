@@ -12,7 +12,7 @@ import { ARROWS, DOCK_BAND, MAP_BAND_PX, arrangeStep, nearestSide, sameTree } fr
 import * as T from '../workspace/tree';
 import type { ScreenSetup } from '../workspace/screen';
 import { windowName } from '../workspace/windows';
-import { DEFAULT_MIN, NEW_AREA, loadColor, newId } from '../workspace/workspace';
+import { DEFAULT_MIN, NEW_AREA, STACK_MAX, loadColor, newId, stackColor, tabColor } from '../workspace/workspace';
 import { requestTour } from '../workspace/tour';
 import type { MoveTarget } from '../workspace/move';
 import { DECISION_TEXT, FEEDBACK_COCKPIT_TEXT, NOTES_COCKPIT_TEXT, PERSONS_TEXT, FOCUS_TEXT, NT_TEXT, PAD_TEXT, ARRANGE_TEXT, COCKPIT_TEXT, NAMED_TEXT, DESK_LAYOUT_TEXT, JACKPOT_TEXT, RULES_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, DIALOG_TEXT, RADAR_TEXT } from '../workspace/terms';
@@ -440,7 +440,7 @@ export function Overview(p: OverviewProps) {
       <>
         <div className="radar__slotfile" role="group" aria-label={SLOT_FILE_TEXT.group}>
           <span className="muted" aria-hidden="true">{SLOT_FILE_TEXT.group}:</span>
-          {p.onExportSlot && !!t?.a.panels.length && (
+          {p.onExportSlot && !!t?.a.panels.length && !t.a.dock && (
             <button type="button" title={SLOT_FILE_TEXT.saveTitle} aria-label={`${SLOT_FILE_TEXT.save}: ${t.a.title}`} onClick={() => void saveSlot(t)}>
               <Icon name="transfer" size={13} className="icon icon--inline" /> {SLOT_FILE_TEXT.saveShort}
             </button>
@@ -651,7 +651,7 @@ export function Overview(p: OverviewProps) {
   const neighbour = (from: (typeof tiles)[number], dx: number, dy: number, sameWin = false) => {
     const c = (t: (typeof tiles)[number]) => {
       const r = t.a.rect ?? { x: 0, y: 0, w: 1, h: 1 };
-      return { x: r.x + r.w / 2, y: t.wi * 1.2 + r.y + r.h / 2 };
+      return { x: r.x + r.w / 2, y: t.wi * 1.2 + (t.a.dock ? 1.1 : r.y + r.h / 2) };
     };
     const o = c(from);
     let best: (typeof tiles)[number] | undefined;
@@ -844,10 +844,10 @@ export function Overview(p: OverviewProps) {
           />
         </li>
       );
-    const stacked = a.panels.length > 1;
+    const stacked = a.panels.length > 1 && !('dock' in a && a.dock);
     // F-68 (V200): Equalizer auch im Cockpit (F-28) – im Stack zeigt jede Zeile die Ampelfarbe ihrer Stelle, wie die Stack-Leiste
     const at = a.panels.findIndex((y) => y.meta.id === id);
-    const eq = stacked && at >= 0 ? ({ '--eq': loadColor(at + 1), '--eq-next': loadColor(Math.min(at + 2, a.panels.length)) } as unknown as CSSProperties) : undefined;
+    const eq = stacked && at >= 0 ? ({ '--eq': stackColor(at + 1), '--eq-next': stackColor(Math.min(at + 2, a.panels.length)) } as unknown as CSSProperties) : undefined;
     return (
       <li key={id} className={`overview__row${isActive ? ' is-active' : ''}${x.front ? ' is-front' : ''}${eq ? ' is-eq' : ''}`} style={eq}>
         <button
@@ -870,7 +870,7 @@ export function Overview(p: OverviewProps) {
             dismiss();
           }}
         >
-          <span className="overview__dot" style={{ background: loadColor(x.tabs) }} aria-hidden="true" />
+          <span className="overview__dot" style={{ background: tabColor(x.tabs) }} aria-hidden="true" />
           <span className="overview__name">{x.meta.name}</span>
           <span className="overview__host">{where}</span>
           <span className="overview__tabs">{x.tabs}</span>
@@ -951,7 +951,7 @@ export function Overview(p: OverviewProps) {
         data-win={w.win}
         style={{ ['--ar' as string]: w.aspect }}
       >
-        {w.areas.map((a) => {
+        {w.areas.filter((a) => !a.dock).map((a) => {
           const t = tiles.find((x) => x.a === a)!;
           const r = a.rect ?? { x: 0, y: 0, w: 1, h: 1 };
           const front = a.panels.find((x) => x.front) ?? a.panels[0];
@@ -1016,8 +1016,8 @@ export function Overview(p: OverviewProps) {
               <span className="radar__title">{a.title}</span>
               {n > 1 && front && <span className="radar__front">{front.meta.name}</span>}
               <span className="radar__eq" aria-hidden="true">
-                {Array.from({ length: 9 }, (_, i) => (
-                  <span key={i} className={i < n ? 'is-lit' : undefined} style={{ ['--c' as string]: loadColor(i + 1) }} />
+                {Array.from({ length: STACK_MAX }, (_, i) => (
+                  <span key={i} className={i < n ? 'is-lit' : undefined} style={{ ['--c' as string]: stackColor(i + 1) }} />
                 ))}
               </span>
             </button>
@@ -1052,6 +1052,30 @@ export function Overview(p: OverviewProps) {
               });
           })}
       </div>
+      {/* A532 (F-292): offene Portale ohne Slot; angewählt stehen sie rechts wie die eines Slots */}
+      {w.areas.filter((a) => a.dock).map((a) => (
+        <button
+          key={a.id}
+          ref={(el) => {
+            if (el) tileBtns.current.set(a.id, el);
+            else tileBtns.current.delete(a.id);
+          }}
+          type="button"
+          className={`radar__dock${a.id === selTile?.a.id ? ' is-sel' : ''}`}
+          title={TERMS.portalDock}
+          tabIndex={a.id === selTile?.a.id ? 0 : -1}
+          aria-pressed={a.id === selTile?.a.id}
+          onFocus={() => setSel(a.id)}
+          onClick={() => {
+            setSel(a.id);
+            setQuery('');
+          }}
+          onKeyDown={(e) => onTileKey(e, tiles.find((x) => x.a === a)!)}
+        >
+          <Icon name="dock" size={14} />
+          {a.title} · {RADAR_TEXT.portals(a.panels.length)}
+        </button>
+      ))}
     </section>
   );
 
@@ -1062,7 +1086,7 @@ export function Overview(p: OverviewProps) {
       : '';
   /** V54 (Wunsch Enrico): sagen, welcher Slot rechts steht – der aktive (mit dem Portal im Fokus) oder ein gewählter. */
   const selIsActive = !!selTile && selTile.a.panels.some((x) => x.meta.id === p.activeId);
-  const detailKind = q || !selTile ? '' : selIsActive ? COCKPIT_TEXT.activeSlot : COCKPIT_TEXT.pickedSlot;
+  const detailKind = q || !selTile || selTile.a.dock ? '' : selIsActive ? COCKPIT_TEXT.activeSlot : COCKPIT_TEXT.pickedSlot;
 
   return (
     <>
@@ -1166,14 +1190,14 @@ export function Overview(p: OverviewProps) {
               }
             }}
           />}
-          {/* F-160: Desks in diesem Fenster sammeln bzw. wieder auf Fenster verteilen */}
-          {p.ws.windows.length > 0 && p.onCollect && (
+          {/* F-160: Desks in diesem Fenster sammeln bzw. wieder auf Fenster verteilen. A532 (Enrico 26.12. 10:24: „verwirrt“): nur bei „Portale“, dort sind die Desks zu sehen */}
+          {mode === 'portals' && !rules && p.ws.windows.length > 0 && p.onCollect && (
             <button type="button" className="overview__tour" onClick={p.onCollect} title={TERMS.collectDesks}>
               <Icon name="collect" />
               <span className="c-label">{RADAR_TEXT.collect}</span>
             </button>
           )}
-          {p.ws.windows.length > 0 && p.onDistribute && (
+          {mode === 'portals' && !rules && p.ws.windows.length > 0 && p.onDistribute && (
             <button type="button" className="overview__tour" onClick={p.onDistribute} title={TERMS.distributeDesks}>
               <Icon name="spread" />
               <span className="c-label">{RADAR_TEXT.distribute}</span>

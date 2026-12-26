@@ -61,7 +61,7 @@ export function WorkSheet(props: { profile: D.Profile; shift?: W.Shift; day: str
       <p className="hint hint--left">Zähl als Pause alles ab 15 Minuten am Stück. Hast du an einem Tag zweimal gearbeitet, trag beides einzeln ein.</p>
       {young(p) && <p className="hint hint--left">Unter 18 gilt das Jugendarbeitsschutzgesetz. Es ist strenger, deshalb ordnet ES-zen hier nichts ein.</p>}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
-      {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => W.dropShift(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
+      {x && <button data-del="" type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => W.dropShift(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
     </Sheet>
   );
 }

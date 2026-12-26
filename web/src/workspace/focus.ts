@@ -12,8 +12,9 @@ import { FOCUS_SHOW_TEXT as FS, PLACE_TEXT } from './terms';
 // ---------------------------------------------------------------- F-29 Gesamtfokus
 
 /**
- * Voreinstellung des Gesamtfokus (F-29, Entscheidung 22.11.2026; bis 9 grün, 10–13 gelb, 14–16 orange, ab 17 rot): Es zählen nur Panels und Tabs.
- * Jedes Panel zählt 1 Punkt, jeder weitere Tab `tabWeight` Punkte. Bis `greenMax` grün,
+ * Voreinstellung des Gesamtfokus (F-292, Enrico 26.12.2026; bis dahin 9, 13 und 16): Es zählt nur der sichtbare Desk.
+ * Jedes vordere Panel zählt 1 Punkt, jeder weitere Tab darin `tabWeight` Punkte, jedes verdeckte Panel im Stapel
+ * `COVERED_WEIGHT` ohne seine Tabs. Was im Dock liegt, zählt nicht. Bis `greenMax` grün,
  * bis `yellowMax` gelb, bis `orangeMax` orange, darüber rot. F-29 Rest: in den Einstellungen änderbar
  * (Workspace.focus); fehlt sie, gilt FOCUS_RULE.
  */
@@ -24,7 +25,9 @@ export interface FocusRule {
   orangeMax: number;
 }
 
-export const FOCUS_RULE: FocusRule = { tabWeight: 0.5, greenMax: 9, yellowMax: 13, orangeMax: 16 };
+export const FOCUS_RULE: FocusRule = { tabWeight: 0.5, greenMax: 6, yellowMax: 8, orangeMax: 10 };
+/** F-292: ein verdecktes Portal im Stapel, seine Tabs zählen nicht. */
+export const COVERED_WEIGHT = 0.5;
 
 /** Wahl für das Gewicht eines weiteren Tabs. */
 export const TAB_WEIGHTS = [0, 0.25, 0.5, 1] as const;
@@ -60,7 +63,7 @@ export function setFocusRule(ws: Workspace, r: Partial<FocusRule> | null): Works
   return { ...ws, focus: next };
 }
 
-/** Bereiche als Satz, z. B. „grün bis 9 Punkte, gelb bis 13, orange bis 16, darüber rot; weiterer Tab 0,5“. */
+/** Bereiche als Satz, z. B. „grün bis 6 Punkte, gelb bis 8, orange bis 10, darüber rot; weiterer Tab 0,5“. */
 export function ruleText(r: FocusRule): string {
   return FS.rule(r.greenMax, r.yellowMax, r.orangeMax, pointsText(r.tabWeight));
 }
@@ -70,7 +73,9 @@ export type FocusColor = 'aus' | 'grün' | 'gelb' | 'orange' | 'rot';
 export interface Focus {
   points: number;
   panels: number;
-  /** Tabs über den ersten je Panel hinaus. */
+  /** davon verdeckt im Stapel */
+  covered: number;
+  /** Tabs über den ersten je vorderem Panel hinaus. */
   extraTabs: number;
   /** Pegel 0 (nichts offen) bis 9, in der Farblogik der Ampel (F-26): 1–5 grün, 6 gelb, 7 orange, 8–9 rot. */
   level: number;
@@ -93,15 +98,22 @@ export function colorOfLevel(level: number): FocusColor {
   return level === 7 ? 'orange' : 'rot';
 }
 
-/** Gesamtfokus der ganzen Arbeitsfläche (F-29). */
-export function focusOf(ws: Workspace, rule: FocusRule = ruleOf(ws)): Focus {
+/**
+ * Fokus eines Desks (F-29, seit F-292 nur der sichtbare). `at` = seine Einstellung oder seine Id; ohne bekannte Einstellung
+ * gelten alle seine Portale als vorn.
+ */
+export function focusOf(ws: Workspace, at: ScreenSetup | string = '', rule: FocusRule = ruleOf(ws)): Focus {
+  const setup = typeof at === 'string' ? setupOfWindow(ws, at) : at;
+  const win = typeof at === 'string' ? at : (at.win ?? '');
   // A467 (Doc A466): Untersuchen ist Werkzeug, kein Inhalt – Reiter und Slot dazu zählen nicht
-  const counts = ws.panels.map((p) => p.tabs.filter((t) => t.url || !t.inspect).length).filter((n) => n > 0);
-  const panels = counts.length;
-  const extraTabs = counts.reduce((n, c) => n + c - 1, 0);
-  const points = panels + extraTabs * rule.tabWeight;
+  const tabs = (p: PanelMeta) => p.tabs.filter((t) => t.url || !t.inspect).length;
+  const slots = setup ? viewOf(ws, setup).slots : panelsIn(ws.panels, win).map((p) => ({ front: p, panels: [p] }));
+  const front = slots.map((s) => tabs(s.front)).filter((n) => n > 0);
+  const covered = slots.reduce((n, s) => n + s.panels.filter((p) => p.id !== s.front.id && tabs(p) > 0).length, 0);
+  const extraTabs = front.reduce((n, c) => n + c - 1, 0);
+  const points = front.length + covered * COVERED_WEIGHT + extraTabs * rule.tabWeight;
   const level = focusLevel(points, rule);
-  return { points, panels, extraTabs, level, color: colorOfLevel(level) };
+  return { points, panels: front.length + covered, covered, extraTabs, level, color: colorOfLevel(level) };
 }
 
 /**
@@ -116,16 +128,11 @@ export interface Effect {
   text: string;
 }
 
-export function effectOf(ws: Workspace, panels: number, tabs = 0, rule: FocusRule = ruleOf(ws)): Effect {
-  const points = focusOf(ws, rule).points + panels + tabs * rule.tabWeight;
+export function effectOf(ws: Workspace, panels: number, tabs = 0, at: ScreenSetup | string = '', rule: FocusRule = ruleOf(ws)): Effect {
+  const points = focusOf(ws, at, rule).points + panels + tabs * rule.tabWeight;
   const level = focusLevel(points, rule);
   const color = colorOfLevel(level);
   return { points, level, color, text: FS.effect(colorWord(color), pointsText(points)) };
-}
-
-/** F-167: Fokus eines einzelnen Desks – gleiche Regel, nur seine Portale und Tabs. */
-export function deskFocusOf(ws: Workspace, win: string, rule: FocusRule = ruleOf(ws)): Focus {
-  return focusOf({ ...ws, panels: panelsIn(ws.panels, win) }, rule);
 }
 
 /** Punktzahl lesbar, mit Komma statt Punkt (z. B. „7,5“). */
@@ -137,7 +144,7 @@ export const colorWord = (c: FocusColor): string => FS.color[c] ?? c;
 /** Satz für Bildschirmleser und Tooltip. */
 export function focusText(f: Focus): string {
   if (f.panels === 0) return FS.none;
-  return FS.status(colorWord(f.color), pointsText(f.points), f.panels, f.extraTabs);
+  return FS.status(colorWord(f.color), pointsText(f.points), f.panels, f.extraTabs, f.covered);
 }
 
 // ---------------------------------------------------------------- F-28 Fokus-Radar (bisher Master-Panel)
@@ -201,6 +208,8 @@ export function overviewOf(ws: Workspace, slots: Slot[], win = '', open: Set<str
 export interface RadarArea extends OverviewArea {
   /** Lage auf dem Bildschirm des Fensters (Anteile 0–1); null = Anordnung unbekannt. */
   rect: FRect | null;
+  /** A532 (F-292): kein Slot, sondern die Portale im Dock dieses Desks. */
+  dock?: true;
   /** F-207 (V97, M7): dieser Slot ist die Main Stage seines Desks (fixed = fest im Layout). */
   stage?: { fixed: boolean };
 }
@@ -247,6 +256,9 @@ export function radarOf(ws: Workspace, slots: Slot[], setup: ScreenSetup, open: 
           ...(st?.area === sl.id ? { stage: { fixed: !!st.fixed } } : {}),
         }))
       : [{ id: `win:${w.id}`, win: w.id, other: true, open: isOpen, title: R.allPortals, panels: panels.map((p) => rowOf(p, true)), rect: null }];
+    const docked = s ? viewOf(ws, s).dock : [];
+    if (list && docked.length)
+      areas.push({ id: `dock:${w.id}`, win: w.id, other: !here, open: isOpen, title: R.inDock, panels: docked.map((p) => rowOf(p, false)), rect: null, dock: true });
     out.push({ win: w.id, title: w.name, here, open: isOpen, aspect: s ? specOf(s).aspect : 1.6, tree: v?.tree ?? null, areas });
   }
   return out.sort((a, b) => Number(b.here) - Number(a.here));

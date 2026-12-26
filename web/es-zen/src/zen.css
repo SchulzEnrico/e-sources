@@ -1058,3 +1058,8 @@ div.sharenote { display: block; } div.sharenote > p > svg { display: inline-bloc
 .mixes__it small { display: block; font-size: 13px; }
 .chips.habit__recent > .recent__item > .chip { flex-direction: column; gap: 0; overflow-wrap: normal; word-break: normal; } .chips.habit__recent .chip small { display: block; font-size: 13px; }
 .once__last > .mixes { flex: 1 0 100%; } /* A505: „Letztes Mal“ je Mittel, zweispaltig wie beim Essen */
+
+/* A532 (Enrico 26.12.2026, 10:05: „Eine Löschen-Auswahl sollte immer Rot sein“, global, auch in ES-zen): Papierkorb oder data-del am Knopf.
+   Der Test a532.loeschen.test.ts findet Löschen-Knöpfe ohne beides. */
+:is(button, [role='menuitem']):is([data-del], :has(> .i-trash)):not(:disabled, [aria-disabled='true']) { color: #ff5a4d !important; }
+[data-theme='light'] :is(button, [role='menuitem']):is([data-del], :has(> .i-trash)):not(:disabled, [aria-disabled='true']) { color: #b3140c !important; }

@@ -394,7 +394,7 @@ export function BoardTemplateGroup({ ws, win, dispatch, say, onNewBoard }: { ws:
           <div className="layouts__ask" role="group" aria-labelledby="bt-ask">
             {nameLine}
             <span id="bt-ask">{BTT.askRemove(shown.name)}</span>
-            <button type="button" className="help__run" autoFocus onClick={remove}>
+            <button data-del="" type="button" className="help__run" autoFocus onClick={remove}>
               {BTT.remove}
             </button>
             <button type="button" className="help__run" onClick={() => (setAsking(false), later(() => document.getElementById('bt-del')?.focus()))}>
@@ -415,7 +415,7 @@ export function BoardTemplateGroup({ ws, win, dispatch, say, onNewBoard }: { ws:
             <button type="button" className="help__run" aria-disabled={full} title={full ? BTT.full(BT.TEMPLATE_MAX) : BTT.copyHint} onClick={copy}>
               <Icon name="copy" size={13} className="icon icon--inline" /> {BTT.copy}
             </button>
-            <button type="button" id="bt-del" className="help__run" aria-disabled={!own} title={own ? undefined : BTT.builtInFixed} onClick={() => (own ? setAsking(true) : setError(BTT.builtInFixed))}>
+            <button data-del="" type="button" id="bt-del" className="help__run" aria-disabled={!own} title={own ? undefined : BTT.builtInFixed} onClick={() => (own ? setAsking(true) : setError(BTT.builtInFixed))}>
               <Icon name="remove" size={13} className="icon icon--inline" /> {BTT.remove}
             </button>
             <button type="button" className="help__run" onClick={saveFile}>

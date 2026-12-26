@@ -38,6 +38,7 @@ function rename(c: DL.LayoutContent, pid: ReadonlyMap<string, string>, nid: Read
         return [k, { ...ar, panels, front: pid.get(ar.front) ?? panels[0] ?? '' }];
       }),
     ),
+    ...(a.dock ? { dock: a.dock.flatMap((x) => pid.get(x) ?? []) } : {}),
   });
   const rec = (r: Record<string, Arrangement>) => Object.fromEntries(Object.entries(r).filter(([k]) => !k.includes('/')).map(([k, a]) => [k, arr(a)]));
   const panels = c.panels.map((p): PanelMeta => {

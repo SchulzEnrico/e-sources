@@ -14,6 +14,7 @@ export const TERMS = {
   productBacklog: 'Product Backlog = alle offenen Stories des Projekts ohne Sprint; oben steht das Wichtigste',
   sprintBacklog: 'Sprint Backlog = die Stories, die für einen Sprint eingeplant sind',
   story: 'Story = ein Vorgang des Projekts, der in einem Sprint erledigt werden soll',
+  portalDock: 'Dock = Portale, die offen sind, aber gerade keinen Slot haben. Ein Klick holt sie nach vorn',
   storyPoints: 'Story Points = geschätzte Größe einer Story im Vergleich zu anderen (1, 2, 3, 5, 8, 13, 21) – keine Stunden',
   burndown: 'Burndown = Linie der noch offenen Story Points über die Tage des Sprints, gegen die ideale Linie bis 0',
   velocity: 'Velocity = erledigte Story Points je Sprint; der Schnitt hilft, den nächsten Sprint zu planen',
@@ -99,7 +100,7 @@ export const TERMS = {
   pad: 'Pad = schwebendes Fenster über dem Desk für Notizen; es liegt über den Portalen, ohne sie zu verschieben, und lässt sich frei ziehen – schließen löscht nichts',
   sheet: 'Sheet = eine Sammlung von Notizen in einer Ordnung (Notizblock, To-do-Liste, Kanban-Board, Eisenhower-Matrix); im Pad ist jedes Sheet ein Reiter',
   notepad: 'Notizblock = einfaches Sheet: links die Liste der Notizen, rechts die geöffnete Notiz',
-  stack: 'Stack = mehrere Portale übereinander auf einem Slot (höchstens 9); vorn liegt das sichtbare',
+  stack: 'Stack = mehrere Portale übereinander auf einem Slot (höchstens 5); vorn liegt das sichtbare',
   portal: 'Portal = Rahmen mit Adresszeile und Tabs, der eine Source zeigt',
   // V174 (F-208): fehlte im Glossar
   tab: 'Tab = Reiter eines Portals; jeder Tab zeigt eine Source, ein Sheet oder ein Projekt – Tab schließen löscht nichts',
@@ -223,7 +224,7 @@ export const DESK_LAYOUT_TEXT = {
   more: 'Trotzdem anlegen',
   cancel: 'Abbrechen',
   fit: (rec: number) => `Auf ${rec} Slots zurück`,
-  fitTitle: (rec: number) => `Wieder die empfohlenen ${rec} Slots, gleich verteilt; überzählige Portale kommen in den Stack ganz rechts`,
+  fitTitle: (rec: number) => `Wieder die empfohlenen ${rec} Slots, gleich verteilt; überzählige Portale kommen ins Dock`,
   fitDone: (rec: number) => `Wieder ${rec} Slots, gleich verteilt.`,
   fitUndone: 'Slots sind wieder wie vorher.',
   fullSlots: (max: number) => `Mehr als ${max} Slots gehen hier nicht – lege weitere Portale in einen Stack (Plus in der Kopfzeile eines Portals).`,
@@ -242,7 +243,7 @@ export const DESK_LAYOUT_TEXT = {
   sourcesFilterLabel: 'Sources durchsuchen',
   sourcesEmpty: 'Die Library ist noch leer. Mit dem Stern in der Adresszeile eines Portals speicherst du eine Source.',
   sourcesNone: 'Keine Source passt.',
-  sourcesIntro: 'Alle Sources der Library. Klick auf eine Zeile zeigt rechts daneben Öffnen, Vorschau, Kategorie, Bearbeiten und weitere Optionen, dazu eine kleine Vorschau der Seite. Wählst du mehrere, gelten sie für alle. Zum Verschieben eine Zeile auf eine andere Kategorie ziehen.',
+  sourcesIntro: 'Alle Sources der Library. Klick auf eine Zeile zeigt rechts daneben Öffnen, Vorschau, Kategorie, Bearbeiten und weitere Optionen, dazu eine kleine Vorschau der Seite. Wählst du mehrere, gelten sie für alle. Zum Verschieben eine Zeile auf eine andere Kategorie ziehen, zum Ordnen eine Kategorie am Namen.',
   modeOn: 'Layout-Einstellungen: Layouts dieses Desks ansehen, Slots ordnen, Standard festlegen. Esc oder „Portale“ führt zurück.',
   device: 'Dieses Gerät',
   recommended: (n: number) => `empfohlen ${n} Slots`,
@@ -263,10 +264,9 @@ export const DESK_LAYOUT_TEXT = {
   swapCancel: 'Tauschen abgebrochen.',
   swapped: (a: string, b: string) => `„${a}“ und „${b}“ haben den Platz getauscht.`,
   slotClose: 'Slot schließen',
-  slotClosed: (name: string, n: number) => `Slot „${name}“ geschlossen; ${n === 1 ? 'sein Portal liegt' : `seine ${n} Portale liegen`} jetzt im Nachbar-Slot.`,
+  slotClosed: (name: string, n: number) => `Slot „${name}“ geschlossen; ${n === 1 ? 'sein Portal liegt' : `seine ${n} Portale liegen`} jetzt im Dock.`,
   slotUndone: 'Slot ist wieder da.',
   slotLast: 'Der letzte Slot lässt sich nicht schließen.',
-  slotNoRoom: 'Kein Nachbar-Slot hat Platz – ein Stack fasst höchstens 9 Portale.',
   layoutHead: 'Layout',
   /** V56: Layout-Modus nach Skizze V55 */
   layoutsHead: 'Desk-Layouts', // V93: sichtbar neben Notizen-Layouts und Board-Vorlagen
@@ -1246,7 +1246,7 @@ export const INSPECT_TEXT = {
   placed: (name: string, place: 'beside' | 'inside' | 'float') => `Untersuchen für „${name}“: ${{ beside: 'daneben', inside: 'im Portal', float: 'schwebend' }[place]}.`,
   noRoom: 'Daneben ist kein Platz: Jeder Slot braucht mindestens 240 × 160 px. Darum steht Untersuchen hier im Portal.',
   noSlot: 'Auf diesem Desk ist kein weiterer Slot frei. Darum steht Untersuchen hier im Portal.',
-  tabsFull: 'Der Untersuchen-Slot hat schon neun Reiter. Darum steht Untersuchen hier im Portal.',
+  tabsFull: 'Der Untersuchen-Slot hat schon sieben Reiter. Darum steht Untersuchen hier im Portal.',
   noStage: 'Die Main Stage würde kleiner als ihre Mindestgröße. Darum steht Untersuchen hier im Portal.',
   noFloat: 'Neben der Main Stage ist kein Platz für das schwebende Fenster. Darum steht Untersuchen hier im Portal.',
   alone: 'Solange der Slot daneben nicht zu sehen ist, steht Untersuchen hier im Portal.',
@@ -1519,8 +1519,8 @@ export const RADAR_TEXT = {
   name: 'Cockpit',
   dialog: 'Cockpit: alle Portale auf einen Blick',
   filter: 'Portale filtern',
-  collect: 'Hier sammeln',
-  distribute: 'Verteilen',
+  collect: 'Desks hier sammeln',
+  distribute: 'Desks verteilen',
   tour: 'Tour',
   tourFeedbackTitle: 'Kurze Einführung ins Feedback',
   tourDecisionsTitle: 'Kurze Einführung in die Entscheidungen',
@@ -1592,7 +1592,7 @@ export const RADAR_TEXT = {
   edgeTitle: 'Ziehen: Größe ändern',
   slotGhost: (name: string) => `Slot „${name}“`,
   noFreeSlot: (desk: string) => `Kein freier Slot in ${desk}.`,
-  stackFullSay: 'Dieser Stack ist voll (9 Portale).',
+  stackFullSay: 'Dieser Stack ist voll (5 Portale).',
   unknownTree: (desk: string) => `Die Anordnung von ${desk} ist noch unbekannt – der Desk war noch nicht offen.`,
   /** Portale holen (App.tsx) */
   fetchFull: (slots: number, max: number) => `Hier ist kein Platz mehr (${slots} Slots × ${max} Portale).`,
@@ -2689,6 +2689,18 @@ export const PAD_TEXT = {
 };
 
 /** F-206 Schritt 4 (V81): Dock – Leiste am rechten Rand mit einem Pad, einklappbar zur Lasche (D1–D12). */
+/** A532 (F-292): Portale im Dock, `PortalDock.tsx` */
+export const PORTAL_DOCK_TEXT = {
+  head: 'Dock',
+  label: (n: number) => `Dock: ${n === 1 ? '1 Portal' : `${n} Portale`} ohne Slot`,
+  open: (name: string) => `„${name}“ aus dem Dock holen`,
+  openTitle: (name: string, tabs: number) => `${name} · ${tabs === 1 ? '1 Tab' : `${tabs} Tabs`} – Klick holt es nach vorn. Ist kein Slot frei, tauscht es den Platz mit dem vorderen Portal des aktiven Slots`,
+  close: (name: string) => `„${name}“ schließen (Entf)`,
+  docked: (name: string) => `„${name}“ liegt im Dock, rechts am Rand.`,
+  some: (n: number) => (n === 1 ? 'Eins davon liegt im Dock.' : `${n} davon liegen im Dock.`),
+  trimmed: (tabs: number, portals: number) => `Neue Grenzen: ${[tabs ? (tabs === 1 ? '1 Tab' : `${tabs} Tabs`) : '', portals ? (portals === 1 ? '1 Portal' : `${portals} Portale`) : ''].filter(Boolean).join(' und ')} geschlossen, siehe „Zuletzt geschlossen“.`,
+};
+
 export const DOCK_TEXT = {
   // V191 (F-250): zwei Docks untereinander
   partOwn: 'Eigene Pads im Dock',
@@ -3278,6 +3290,8 @@ export const SOURCE_ACT_TEXT = {
   /** A531: Kategorie im Cockpit umbenennen */
   catRename: 'Kategorie umbenennen (Doppelklick oder F2)',
   catRenameOf: (name: string) => `Kategorie „${name}“ umbenennen`,
+  goto: 'Zur Kategorie …',
+  catMoved: (name: string) => `„${name}“ verschoben.`,
   catRenamed: (name: string) => `Kategorie heißt jetzt „${name}“.`,
   /** A527: mehrere Lesezeichen am Zeiger */
   dragging: (n: number) => `${n} Lesezeichen`,
@@ -5086,8 +5100,8 @@ export const PORTAL_HEAD_TEXT = {
   tabs: 'Tabs',
   tabClose: (label: string) => `${label} schließen`,
   tabCloseTitle: 'Tab schließen',
-  tabMax: (n: number) => `Höchstens ${n} Tabs je Portal`,
-  tabMaxSay: (n: number) => `Mehr als ${n} Tabs gehen nicht. Lege lieber ein neues Portal an.`,
+  tabMax: (n: number) => `Dieses Portal hat ${n} Tabs, mehr gehen nicht. Der nächste öffnet ein neues Portal im selben Stack`,
+  toDock: 'Ins Dock',
   focusWarn: (n: number) => `Jetzt sind ${n} Tabs offen. Ab hier nehmen Fokus und Übersicht ab.`,
   copied: 'Adresse kopiert.',
   copyFailed: 'Kopieren nicht möglich – der Browser hat den Zugriff verweigert.',
@@ -8299,18 +8313,18 @@ export const FOCUS_SHOW_TEXT = {
   color: { aus: 'aus', grün: 'grün', gelb: 'gelb', orange: 'orange', rot: 'rot' } as Record<string, string>,
   decimal: ',',
   rule: (green: number, yellow: number, orange: number, tab: string) =>
-    `grün bis ${green} Punkte, gelb bis ${yellow}, orange bis ${orange}, darüber rot; ein Portal zählt 1, jeder weitere Tab ${tab}`,
+    `grün bis ${green} Punkte, gelb bis ${yellow}, orange bis ${orange}, darüber rot; ein Portal zählt 1, jeder weitere Tab darin ${tab}, ein verdecktes im Stack 0,5`,
   effect: (color: string, points: string) => `danach Fokus ${color} (${points} Punkte)`,
   none: 'Fokusanzeige: nichts offen',
   desk: (color: string, points: string, panels: number) => `Fokus dieses Desks: ${color}, ${points} Punkte (${panels === 1 ? '1 Portal' : `${panels} Portale`})`,
-  status: (color: string, points: string, panels: number, extra: number) =>
-    `Fokusanzeige: ${color}, ${points} Punkte (${panels} ${panels === 1 ? 'Portal' : 'Portale'}${extra ? `, ${extra} weitere ${extra === 1 ? 'Tab' : 'Tabs'}` : ''})`,
+  status: (color: string, points: string, panels: number, extra: number, covered: number) =>
+    `Fokusanzeige: ${color}, ${points} Punkte (${panels} ${panels === 1 ? 'Portal' : 'Portale'}${covered ? `, davon ${covered} verdeckt` : ''}${extra ? `, ${extra} weitere ${extra === 1 ? 'Tab' : 'Tabs'}` : ''})`,
   meterLabel: (text: string, open: boolean) => `${text}. Cockpit ${open ? 'schließen' : 'öffnen'}`,
   meterTitle: (text: string) => `${text} · Klick: Cockpit – alle Desks und Portale auf einen Blick (Strg/⌘+.)`,
   title: 'Fokusanzeige anpassen',
   closeTitle: 'Schließen (Esc)',
   closeLabel: 'Fokusanzeige anpassen schließen',
-  intro: (term: string) => `${term}. Jedes Portal zählt 1 Punkt, jeder weitere Tab so viel wie unten gewählt. Die Grenzen gelten für alle Desks und für den Fokus je Desk.`,
+  intro: (term: string) => `${term}. Gezählt wird der Desk, den du siehst: Jedes vordere Portal zählt 1 Punkt, jeder weitere Tab darin so viel wie unten gewählt, jedes verdeckte Portal im Stack 0,5 ohne seine Tabs. Was im Dock liegt, zählt nicht. Die Grenzen gelten für alle Desks.`,
   edge: { greenMax: 'Grün bis', yellowMax: 'Gelb bis', orangeMax: 'Orange bis' } as Record<'greenMax' | 'yellowMax' | 'orangeMax', string>,
   edgeName: { greenMax: 'Grün', yellowMax: 'Gelb', orangeMax: 'Orange' } as Record<'greenMax' | 'yellowMax' | 'orangeMax', string>,
   points: 'Punkte',
@@ -8801,7 +8815,7 @@ export const APP_TEXT = {
   slotFirstSource: 'Lege zuerst einen Slot an, dann lässt sich die Source öffnen.',
   slotFirstQuelle: 'Lege zuerst einen Slot an, dann lässt sich die Quelle öffnen.',
   slotFirst: 'Lege zuerst einen Slot an.',
-  tabsFull: (name: string, max: number) => `Im Portal „${name}“ sind schon ${max} Tabs offen. Schließe dort einen Tab.`,
+  tabMore: (name: string, max: number) => `„${name}“ hat ${max} Tabs. Der nächste liegt in einem neuen Portal im selben Stack.`,
   lastOpen: (name: string) => ` Zuletzt offen: ${name}. Weitermachen steht in der Begrüßung oben rechts.`,
   lastOpenShort: (name: string) => ` Zuletzt offen: ${name}.`,
   portal: 'Portal',
@@ -9264,6 +9278,7 @@ export const REST_TEXT = {
   agoMin: (n: number) => `vor ${n} Min.`,
   agoHours: (n: number) => `vor ${n} Std.`,
   allPortals: 'Alle Portale',
+  inDock: 'Im Dock',
   contrastWeak: (ratio: number, where: string) => `Schwacher Kontrast (${ratio.toFixed(1).replace('.', ',')} : 1) – Schrift in dieser Farbe ist ${where} schwer lesbar.`,
   contrastWhere: {
     dark: 'im dunklen Modus',

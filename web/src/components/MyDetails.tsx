@@ -131,7 +131,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
                 </span>
                 <span className="kbar">
                   <button type="button" onClick={() => open({ ...s })} aria-label={T.editLabel(s.titel || who(s))}>{T.edit}</button>
-                  <button type="button" onClick={() => (sure === s.id ? done(() => WP.deleteDetails(s.id), T.deleted) : setSure(s.id))} aria-label={T.deleteLabel(s.titel || who(s), sure === s.id)}>{sure === s.id ? T.sure : T.remove}</button>
+                  <button data-del="" type="button" onClick={() => (sure === s.id ? done(() => WP.deleteDetails(s.id), T.deleted) : setSure(s.id))} aria-label={T.deleteLabel(s.titel || who(s), sure === s.id)}>{sure === s.id ? T.sure : T.remove}</button>
                 </span>
               </li>
             ))}
@@ -191,7 +191,7 @@ export function MyDetailsDialog({ name, onClose }: { name: string; onClose: () =
         )}
         {(list === 'error' || (l && !edit && l.saetze.length > 1)) && (
           <p className="pwdlg__all">
-            <button type="button" onClick={() => (sure === '*' ? done(() => WP.clearDetails(), T.allDeleted) : setSure('*'))}>{sure === '*' ? T.allSure : T.all}</button>
+            <button data-del="" type="button" onClick={() => (sure === '*' ? done(() => WP.clearDetails(), T.allDeleted) : setSure('*'))}>{sure === '*' ? T.allSure : T.all}</button>
           </p>
         )}
       </div>

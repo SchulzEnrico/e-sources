@@ -28,7 +28,7 @@ import type {
   Tab,
   Workspace,
 } from './types';
-import { DOCS_ALL, TAB_MAX, newId } from './workspace';
+import { DOCS_ALL, TAB_MAX, addOverflowTab, newId, overflowOf } from './workspace';
 import * as ND from './noteDoc';
 import { wsMediaRefs } from './fieldMedia';
 import { parseNoteExtras, parseSheetExtras, parseWip } from './noteObjects';
@@ -1218,7 +1218,7 @@ export type OpenNoteResult = { result: 'shown' | 'opened'; ws: Workspace; panel:
 /**
  * F-206 Schritt 3: Notiz bzw. Ansicht in einem Tab zeigen. Zeigt sie schon ein Tab (irgendwo), wird
  * nur dieser genannt („shown“). Sonst kommt sie in den sichtbaren Tab des Portals, wenn der leer ist,
- * sonst in einen neuen Tab („opened“; bei TAB_MAX Tabs „full“).
+ * sonst in einen neuen Tab („opened“; nach TAB_MAX Tabs in ein neues Portal im selben Stapel, F-292).
  */
 export function openNoteIn(ws: Workspace, panelId: string, ref: NoteRef): OpenNoteResult {
   if (ref.note ? !noteById(ws, ref.note) : !viewById(ws, ref.view!)) return { result: 'missing', ws };
@@ -1232,8 +1232,11 @@ export function openNoteIn(ws: Workspace, panelId: string, ref: NoteRef): OpenNo
     const next = { ...ws, panels: ws.panels.map((x) => (x.id === panelId ? { ...x, tabs: x.tabs.map((t) => (t.id === cur.id ? set(t) : t)) } : x)) };
     return { result: 'opened', ws: next, panel: panelId, tab: cur.id };
   }
-  if (p.tabs.length >= TAB_MAX) return { result: 'full', ws };
   const tab = set({ id: newId() });
+  if (p.tabs.length >= TAB_MAX) {
+    const to = overflowOf(ws, panelId);
+    return to ? { result: 'opened', ws: addOverflowTab(ws, panelId, tab), panel: to.id, tab: tab.id } : { result: 'full', ws };
+  }
   const next = { ...ws, panels: ws.panels.map((x) => (x.id === panelId ? { ...x, tabs: [...x.tabs, tab], activeTab: tab.id } : x)) };
   return { result: 'opened', ws: next, panel: panelId, tab: tab.id };
 }

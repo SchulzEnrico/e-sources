@@ -334,7 +334,7 @@ export function OnceSheet(props: { state: D.State; profile: D.Profile; once?: M.
       {ren.el}
       {timed ? <><div className="wheels wheels--time"><Clock name="" value={time} onChange={setTime} /></div><p className="hint">Uhrzeit: {time} <button type="button" className="link" onClick={() => setTimed(false)}>ohne Uhrzeit</button></p></> : <p className="hint">Ohne Uhrzeit <button type="button" className="link" onClick={() => setTimed(true)}>Uhrzeit angeben</button></p>}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={setNote} rows={1} />
-      {x && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => M.dropOnce(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
+      {x && <button data-del="" type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => M.dropOnce(y, x.id)); props.onDeleted(x); }}>Eintrag löschen</button>}
       {!x && props.seed?.tile && <button type="button" className="link link--wide" onClick={() => { edit(p.id, (y) => M.dropOnceTile(y, props.seed!.tile!)); props.onClose(); }}>Diese Kachel entfernen (Einträge bleiben)</button>}
     </Sheet>
   );

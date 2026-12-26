@@ -196,7 +196,7 @@ export function EntrySheet(props: Props) {
       {tile.cat === 'bewegung' && <MoveVitals profile={profile} entry={entry} list={extras} onChange={setExtras} />}
       {live && !sleep && amount !== null && <ApplyChanges label="Kachel ändern" differs={useDiffers} onApply={applyUse} hint={`Änderst du ${useWhat} oben, ist der Knopf rot umrandet. „Änderungen übernehmen“ merkt das als Vorgabe dieser Kachel fürs nächste Antippen. Eingetragen wird erst unten.`} />}
       <GrowText label="Notiz (wenn du magst)" value={note} onChange={(t) => { setNote(t); setDraft(key, t); }} rows={1} />
-      {entry && <button type="button" className="link link--wide" onClick={() => { clearDraft(key); props.onDeleted(entry.id); }}>Eintrag löschen</button>}
+      {entry && <button data-del="" type="button" className="link link--wide" onClick={() => { clearDraft(key); props.onDeleted(entry.id); }}>Eintrag löschen</button>}
     </Sheet>
   );
 }

@@ -71,8 +71,8 @@ describe('Sprache (NF-04, Doc V231)', () => {
   });
   it('Rest Schritt 2 (V233): Fokusanzeige, Begrüßung, Rad „New“ – gleiche Werte, deutscher Wortlaut unverändert', () => {
     const en = EN as unknown as { FOCUS_SHOW_TEXT: typeof DE.FOCUS_SHOW_TEXT; GREET_TEXT: typeof DE.GREET_TEXT; INBOX_TEXT: typeof DE.INBOX_TEXT; TERMS: typeof DE.TERMS };
-    expect(en.FOCUS_SHOW_TEXT.status('green', '3.5', 1, 5)).toBe('Focus meter: green, 3.5 points (1 portal, 5 more tabs)');
-    expect(DE.FOCUS_SHOW_TEXT.status('grün', '3,5', 1, 5)).toBe('Fokusanzeige: grün, 3,5 Punkte (1 Portal, 5 weitere Tabs)');
+    expect(en.FOCUS_SHOW_TEXT.status('green', '3.5', 1, 5, 0)).toBe('Focus meter: green, 3.5 points (1 portal, 5 more tabs)');
+    expect(DE.FOCUS_SHOW_TEXT.status('grün', '3,5', 1, 5, 0)).toBe('Fokusanzeige: grün, 3,5 Punkte (1 Portal, 5 weitere Tabs)');
     expect(Object.keys(en.FOCUS_SHOW_TEXT.color)).toEqual(Object.keys(DE.FOCUS_SHOW_TEXT.color));
     expect(en.INBOX_TEXT.tab(2)).toBe('Inbox (2)');
     expect(DE.GREET_TEXT.hello.morning).toBe('Guten Morgen');

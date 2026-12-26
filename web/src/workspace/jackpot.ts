@@ -3,6 +3,7 @@
  * Portalen, über alle Desks) und plant das Aufräumen. Nichts wird hier geschlossen: die Oberfläche
  * zeigt den Plan und schließt erst nach Bestätigung.
  */
+import type { ScreenSetup } from './screen';
 import type { PanelMeta, Slot, Tab, Workspace } from './types';
 import { sameUrlKey } from './bookmarks';
 import { type Focus, type FocusColor, focusOf } from './focus';
@@ -98,9 +99,9 @@ export function afterCleanup(ws: Workspace, c: Cleanup): Workspace {
 }
 
 /** Fokus vorher und nachher. */
-export function cleanupFocus(ws: Workspace, c: Cleanup): { before: Focus; after: Focus; saved: number } {
-  const before = focusOf(ws);
-  const after = focusOf(afterCleanup(ws, c));
+export function cleanupFocus(ws: Workspace, c: Cleanup, at: ScreenSetup | string = ''): { before: Focus; after: Focus; saved: number } {
+  const before = focusOf(ws, at);
+  const after = focusOf(afterCleanup(ws, c), at);
   return { before, after, saved: before.points - after.points };
 }
 

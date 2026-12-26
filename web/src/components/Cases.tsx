@@ -152,7 +152,7 @@ function RemoveButton({ name, ask, onRemove }: { name: string; ask: string; onRe
     return (
       <span className="layouts__ask cases__ask" role="group" aria-label={ask} onKeyDown={(e) => escape(e, cancel)}>
         <span>{ask}</span>
-        <button type="button" className="help__run" autoFocus onClick={onRemove}>
+        <button data-del="" type="button" className="help__run" autoFocus onClick={onRemove}>
           {CT.remove}
         </button>
         <button type="button" className="help__run" onClick={cancel}>

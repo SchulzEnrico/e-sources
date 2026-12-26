@@ -1,7 +1,7 @@
 import { type ScreenSetup, layoutKey, parseLayoutKey } from './screen';
 import type { Workspace } from './types';
 import { moveToWindow, windowList } from './windows';
-import { NEW_AREA, STACK_MAX, areaLabel, tryPlace, viewOf } from './workspace';
+import { NEW_AREA, areaLabel, tryPlace, viewOf } from './workspace';
 
 /**
  * F-28 Verschieben und Gruppieren: Panels auf eine andere Area legen – auch in einem anderen
@@ -75,8 +75,7 @@ export function moveTargets(ws: Workspace, ids: string[], from: ScreenSetup): Mo
 
 /**
  * F-27/F-28: Panels aus anderen Fenstern in das Fenster mit dieser Einstellung holen („Hierher
- * holen“, „Alle … holen“). Erst auf freie Areas, dann auf die Stapel mit den wenigsten Panels –
- * nie mehr als STACK_MAX je Stapel. Was nicht mehr passt, bleibt, wo es ist.
+ * holen“, „Alle … holen“). Erst auf freie Areas, was dort nicht mehr passt, liegt im Dock (F-292).
  */
 export function fetchPanels(ws: Workspace, ids: string[], dest: ScreenSetup): { ws: Workspace; moved: number } {
   const win = dest.win ?? '';
@@ -85,15 +84,8 @@ export function fetchPanels(ws: Workspace, ids: string[], dest: ScreenSetup): { 
   for (const id of ids) {
     const next = moveToWindow(out, [id], win);
     if (next === out) continue;
-    let placed = viewOf(out, dest).slots.length === 0 ? next : tryPlace(next, dest, [id], NEW_AREA, true);
-    if (!placed) {
-      const room = viewOf(out, dest)
-        .slots.filter((s) => s.panels.length < STACK_MAX)
-        .sort((a, b) => a.panels.length - b.panels.length);
-      for (const s of room) if ((placed = tryPlace(next, dest, [id], s.id, true))) break;
-    }
-    if (!placed) break;
-    out = placed;
+    // Ohne freie Area legt `normalize` das Portal ins Dock
+    out = viewOf(out, dest).slots.length === 0 ? next : (tryPlace(next, dest, [id], NEW_AREA, true) ?? next);
     moved++;
   }
   return { ws: out, moved };

@@ -120,7 +120,7 @@ export function openBeside(ws: Workspace, setup: ScreenSetup, target: string): W
   const tab: Tab = { id: newId(), inspect: target };
   const host = inspectHost(ws, win);
   if (host) {
-    if (host.tabs.length >= TAB_MAX) return null;
+    if (host.tabs.length >= TAB_MAX) return null; // Untersuchen bleibt bei einem Slot, hier kein Folge-Portal
     return setStackFront(setPanel(ws, host.id, (x) => ({ ...x, tabs: [...x.tabs, tab], activeTab: tab.id })), setup, host.id);
   }
   const near = areaOf(viewOf(ws, setup), target);

@@ -285,7 +285,7 @@ export function PersonCockpit({ ws, dispatch, say, open, openAt }: { ws: Workspa
           {asking && (
             <div className="layouts__ask" role="group" aria-labelledby="pc-ask">
               <span id="pc-ask">{T.askRemove(shown.name, Ps.openCount(ws, shown.id))}</span>
-              <button type="button" className="help__run" autoFocus onClick={remove}>{T.remove}</button>
+              <button data-del="" type="button" className="help__run" autoFocus onClick={remove}>{T.remove}</button>
               <button type="button" className="help__run" onClick={() => (setAsking(false), focusRow(shown.id))}>{DIALOG_TEXT.cancel}</button>
             </div>
           )}
@@ -346,7 +346,7 @@ function ResourceInfo({ ws, p, day, dispatch, say, boxRef, onRename, onRemove }:
         <button type="button" className="help__run" aria-disabled={p.me} title={p.me ? T.meHint : 'F2'} onClick={onRename}>
           <Icon name="rename" size={13} className="icon icon--inline" /> {T.rename}
         </button>
-        <button type="button" className="help__run" aria-disabled={p.me} title={p.me ? T.meFixed : 'Entf'} onClick={onRemove}>
+        <button data-del="" type="button" className="help__run" aria-disabled={p.me} title={p.me ? T.meFixed : 'Entf'} onClick={onRemove}>
           <Icon name="remove" size={13} className="icon icon--inline" /> {T.remove}
         </button>
       </div>

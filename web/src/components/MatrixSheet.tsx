@@ -448,7 +448,7 @@ export function MatrixSheet(props: { ws: Workspace; dispatch: Dispatch<Action>; 
         {askDel?.id === n.id && (
           <p className="sheet__msg kcard__ask" role="alertdialog" aria-label={M.askKids(t, askDel.open)}>
             {M.askKids(t, askDel.open)}
-            <button type="button" className="note__undo" autoFocus onClick={() => doDelete(n, false)}>
+            <button data-del="" type="button" className="note__undo" autoFocus onClick={() => doDelete(n, false)}>
               {M.withKids}
             </button>
             <button type="button" className="note__undo" onClick={() => doDelete(n, true)}>

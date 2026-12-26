@@ -981,7 +981,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
             {asking && (
               <div className="layouts__ask" role="group" aria-labelledby="pj-ask">
                 <span id="pj-ask">{T.askRemove(shown.name, Pj.notesOfProject(ws, shown.id).length, allList.filter((p) => p.parent === shown.id).length)}</span>
-                <button type="button" className="help__run" autoFocus onClick={remove}>{T.remove}</button>
+                <button data-del="" type="button" className="help__run" autoFocus onClick={remove}>{T.remove}</button>
                 <button type="button" className="help__run" onClick={() => (setAsking(false), focusRow(shown.id))}>{DIALOG_TEXT.cancel}</button>
               </div>
             )}
@@ -1172,7 +1172,7 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
         <button type="button" className="help__run" title="F2" onClick={onRename}>
           <Icon name="rename" size={13} className="icon icon--inline" /> {T.rename}
         </button>
-        <button type="button" className="help__run" title={T.delKey} onClick={onRemove}>
+        <button data-del="" type="button" className="help__run" title={T.delKey} onClick={onRemove}>
           <Icon name="remove" size={13} className="icon icon--inline" /> {T.remove}
         </button>
         {/* V117 (PD2): Eigener Desk für dieses Projekt */}

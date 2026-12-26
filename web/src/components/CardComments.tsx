@@ -209,7 +209,7 @@ export function CardComments(props: { ws: Workspace; dispatch: Dispatch<Action>;
               </button>
               )}
               {own && (
-              <button
+              <button data-del=""
                 type="button"
                 className="note__undo"
                 aria-label={T.delOf(who)}

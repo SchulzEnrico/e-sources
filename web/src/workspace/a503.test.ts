@@ -53,12 +53,12 @@ describe('A503 aufrufen', () => {
     const p = PS.panelsOfSet(w, 's1')[0]!; w = reducer(w, { type: 'closeTab', id: p.id, tab: p.tabs[1]!.id }); expect(PS.planOpen(w, 's1', '').missing).toHaveLength(1);
     expect(urls(reducer(w, { type: 'portalSetOpen', setup, id: 's1', max: 9 }))[0]).toHaveLength(3);
   });
-  it('Desk voll: als Stapel, die Nachbarn behalten Namen und Seiten', () => {
+  it('Desk voll: Tausch mit dem vorderen Portal, das ins Dock geht (F-292), die Nachbarn behalten Namen und Seiten', () => {
     const w0 = mit(2); const v = viewOf(w0, setup); const w = reducer(w0, { type: 'portalSetOpen', setup, id: 's1', max: v.slots.length, near: v.slots[0]!.id });
-    expect(viewOf(w, setup).slots).toHaveLength(v.slots.length); expect(viewOf(w, setup).slots[0]!.panels).toHaveLength(2); expect(w0.panels.every((p) => w.panels.find((x) => x.id === p.id)!.name === p.name)).toBe(true);
+    expect(viewOf(w, setup).slots).toHaveLength(v.slots.length); expect(viewOf(w, setup).slots[0]!.panels.map((p) => p.set)).toEqual(['s1']); expect(viewOf(w, setup).dock.map((p) => p.id)).toEqual([v.slots[0]!.front.id]); expect(w0.panels.every((p) => w.panels.find((x) => x.id === p.id)!.name === p.name)).toBe(true);
   });
-  it('mehr als neun Seiten: der Rest in ein zweites Portal im selben Stapel, ohne neue Liste', () => {
-    const w = reducer(mit(12), { type: 'portalSetOpen', setup, id: 's1', max: 9 }); expect(urls(w).map((l) => l.length)).toEqual([TAB_MAX, 3]); expect(PS.panelsOfSet(w, 's1').map((p) => p.name)).toEqual(['Jobsuche', 'Jobsuche 2']); expect(sets(w)).toHaveLength(1);
+  it('mehr als sieben Seiten: der Rest in ein zweites Portal im selben Stapel, ohne neue Liste', () => {
+    const w = reducer(mit(12), { type: 'portalSetOpen', setup, id: 's1', max: 9 }); expect(urls(w).map((l) => l.length)).toEqual([TAB_MAX, 12 - TAB_MAX]); expect(PS.panelsOfSet(w, 's1').map((p) => p.name)).toEqual(['Jobsuche', 'Jobsuche 2']); expect(sets(w)).toHaveLength(1);
   });
   it('entfernte Seite bleibt draußen, neu zugeordnet gilt sie wieder', () => {
     let w = mit(2); const b = w.bookmarks[0]!; w = reducer(w, { type: 'portalSet', edit: { k: 'drop', id: 's1', url: b.url } }); expect(PS.pagesOf(w, sets(w)[0]!)).toHaveLength(1);

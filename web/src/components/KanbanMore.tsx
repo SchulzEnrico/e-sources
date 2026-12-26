@@ -161,7 +161,7 @@ export function ArchivePanel(props: { ws: Workspace; dispatch: Dispatch<Action>;
                       >
                         {T.restore}
                       </button>
-                      <button
+                      <button data-del=""
                         type="button"
                         className="note__undo"
                         aria-label={`${T.deleteForever}: ${t}`}

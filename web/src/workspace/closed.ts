@@ -6,7 +6,7 @@ import { REST_TEXT as R } from './terms';
 import { uiLocale } from './lang';
 import type { ScreenSetup } from './screen';
 import type { Closed, PanelMeta, Workspace } from './types';
-import { TAB_MAX, addPanel, newId, removePanel, tabLabel, viewOf, areaOf } from './workspace';
+import { TAB_MAX, addOverflowTab, addPanel, newId, overflowOf, removePanel, setStackFront, tabLabel, viewOf, areaOf } from './workspace';
 import { FIXED_TEXT } from './terms';
 
 export const CLOSED_MAX = 10;
@@ -68,14 +68,17 @@ export function restoreClosed(ws: Workspace, setup: ScreenSetup, entryId?: strin
     const panels = next.panels.map((x) => (x.id === id ? { ...meta, id, win: made.win, areaName: made.areaName } : x));
     for (const p of panels) if (p.id === id && !p.win) delete p.win;
     for (const p of panels) if (p.id === id && !p.areaName) delete p.areaName;
-    return { ws: { ...next, panels, nextNumber: rest.nextNumber }, result: 'ok', entry, panel: id };
+    // Ohne freien Slot läge es im Dock (F-292): zurückgeholt soll es aber zu sehen sein
+    return { ws: setStackFront({ ...next, panels, nextNumber: rest.nextNumber }, setup, id), result: 'ok', entry, panel: id };
   };
 
   if (entry.kind === 'portal') return place(entry.panel, entry.area);
   const owner = rest.panels.find((x) => x.id === entry.panelId);
   if (owner) {
-    if (owner.tabs.length >= TAB_MAX) return { ws, result: 'full', entry };
     const tab = owner.tabs.some((t) => t.id === entry.tab.id) ? { ...entry.tab, id: newId() } : entry.tab;
+    // F-292: Das Portal ist inzwischen voll, dann geht es in seinem Folge-Portal auf
+    const more = owner.tabs.length >= TAB_MAX ? overflowOf(rest, owner.id) : null;
+    if (more) return { ws: addOverflowTab(rest, owner.id, tab), result: 'ok', entry, panel: more.id };
     // ein einzelner leerer Tab wird ersetzt
     const onlyEmpty = owner.tabs.length === 1 && !owner.tabs[0].url;
     const tabs = onlyEmpty ? [tab] : [...owner.tabs.slice(0, entry.index), tab, ...owner.tabs.slice(entry.index)];

@@ -6,7 +6,7 @@ import { memoText } from './memo';
 import { profileOf } from './profile';
 import { ORIGIN_TEXT } from './terms';
 import type { Bookmark, BookmarkOrigin, Category, Named, OriginVia, PanelMeta, Tab, Workspace } from './types';
-import { TAB_MAX, activeTab, addTab, hostOf, navigatePanel, normalizeUrl, selectTab } from './workspace';
+import { TAB_MAX, activeTab, addTab, hostOf, navigatePanel, normalizeUrl, overflowOf, selectTab } from './workspace';
 
 /** Kategorie-Id für Lesezeichen ohne Kategorie. */
 export const NO_CATEGORY = '';
@@ -253,21 +253,26 @@ export function collectionSize(ws: Workspace, panelId: string): number {
   return ws.bookmarks.reduce((n, b) => n + (b.panels.includes(panelId) ? 1 : 0), 0);
 }
 
-export type OpenResult = 'tab' | 'here' | 'switched' | 'full';
+export type OpenResult = 'tab' | 'here' | 'switched' | 'more' | 'full';
 
 /**
  * F-21: Lesezeichen im Panel öffnen. Ist es schon in einem Tab offen, wird dorthin gewechselt;
  * ist der sichtbare Tab leer, öffnet es dort; sonst in einem neuen Tab. Sind schon TAB_MAX Tabs
- * offen, bleibt alles, wie es ist ('full').
+ * offen, geht es in einem neuen Portal im selben Stapel auf (F-292, 'more'). `panel` = das Portal, in dem es jetzt liegt.
  */
-export function openBookmark(ws: Workspace, panelId: string, url: string): { ws: Workspace; result: OpenResult } {
+export function openBookmark(ws: Workspace, panelId: string, url: string): { ws: Workspace; result: OpenResult; panel: string } {
   const p = ws.panels.find((x) => x.id === panelId);
-  if (!p) return { ws, result: 'full' };
+  if (!p) return { ws, result: 'full', panel: panelId };
   const hit = p.tabs.find((t) => sameUrl(t.url, url));
-  if (hit) return { ws: selectTab(ws, panelId, hit.id), result: 'switched' };
-  if (!activeTab(p).url) return { ws: navigatePanel(ws, panelId, url), result: 'here' };
-  if (p.tabs.length >= TAB_MAX) return { ws, result: 'full' };
-  return { ws: addTab(ws, panelId, url), result: 'tab' };
+  if (hit) return { ws: selectTab(ws, panelId, hit.id), result: 'switched', panel: panelId };
+  if (!activeTab(p).url) return { ws: navigatePanel(ws, panelId, url), result: 'here', panel: panelId };
+  if (p.tabs.length >= TAB_MAX) {
+    // Steht die Seite schon in einem Folge-Portal, zählt das wie ein offener Tab
+    const more = ws.panels.find((x) => x.id.startsWith(`${panelId}~`) && (x.win ?? '') === (p.win ?? '') && x.tabs.some((t) => sameUrl(t.url, url)));
+    if (more) return { ws: selectTab(ws, more.id, more.tabs.find((t) => sameUrl(t.url, url))!.id), result: 'switched', panel: more.id };
+    return { ws: addTab(ws, panelId, url), result: 'more', panel: overflowOf(ws, panelId)?.id ?? panelId };
+  }
+  return { ws: addTab(ws, panelId, url), result: 'tab', panel: panelId };
 }
 
 /** F-218 A9 (V92): Ist diese Seite schon in einem anderen Portal offen? Portal und Tab (oder null). */

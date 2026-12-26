@@ -102,7 +102,7 @@ export function SortOwn({ ws, dispatch, say }: Props) {
                 >
                   {catOptions}
                 </select>
-                <button type="button" title={T.delTitle(domain)} aria-label={T.delTitle(domain)} onClick={() => remove(domain)}>
+                <button data-del="" type="button" title={T.delTitle(domain)} aria-label={T.delTitle(domain)} onClick={() => remove(domain)}>
                   {T.del}
                 </button>
               </li>

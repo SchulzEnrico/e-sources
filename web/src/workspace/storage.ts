@@ -30,6 +30,7 @@ import { parseDevView } from './dev';
 import { face, packedPanelIds, parseDevices } from './deviceDesks';
 import { parseSetSlots } from './portalPlace';
 import { parsePortalSets, tidySeen } from './portalSets';
+import { type Trimmed, noteTrim, trimLimits } from './limits';
 import { parseActiveCase, parseCases, parseLayoutCases, parseSpaces } from './cases';
 import { carrySpaces, parseAfterWork, parseDeskSpaces, parseWorkPlan, spaceField } from './afterWork';
 import { type FocusRule, fixRule } from './focus';
@@ -304,10 +305,14 @@ function parseDeskNotes(v: unknown, winIds: Set<string>, sheetIds: ReadonlySet<s
   return Object.keys(out).length ? out : undefined;
 }
 
-export function parseWorkspace(data: unknown): Workspace | null {
+export function parseWorkspace(data: unknown, told?: (t: Trimmed) => void): Workspace | null {
   const read = parseWorkspaceRaw(data);
-  const ws = read && tidySeen(read); // A522: alte Listen „gemerkt“ einmal aufräumen
-  if (!ws) return null;
+  const tidy = read && tidySeen(read); // A522: alte Listen „gemerkt“ einmal aufräumen
+  if (!tidy) return null;
+  // A532 (F-292): Stände älterer Fassungen auf die Grenzen bringen – überall gleich, damit der Abgleich nichts zurückholt
+  const cut = trimLimits(tidy);
+  told?.(cut);
+  const ws = cut.ws;
   // V91 (F-210 Schritt 5): Baum aus V90 (geräteeigen) in das aktive Notizen-Layout übernehmen
   if (!Object.values(ws.padDesks ?? {}).some((d) => d.notes)) return ws;
   return adoptOldTree(ws, (desk) => {
@@ -545,7 +550,7 @@ export function loadWorkspace(): Workspace {
     if (!raw) return withPruefliste(demoWorkspace());
     let parsed: Workspace | null = null;
     try {
-      parsed = parseWorkspace(JSON.parse(raw));
+      parsed = parseWorkspace(JSON.parse(raw), noteTrim);
     } catch (e) {
       // V304 (loadGuard.ts): Ladefehler – nichts speichern, nichts abgleichen, Original bleibt
       markLoadFailed(e, raw);

@@ -177,7 +177,7 @@ export function PasswordsDialog({ onClose }: { onClose: () => void }) {
                 <span className="pwdlg__who"><b>{e.seite}</b><span>{e.name || T.noName}</span></span>
                 <span className="pwdlg__day">{day(e.zeit)}</span>
                 <button type="button" onClick={() => void WP.copyPassword(e.id).then((ok) => setMsg(ok ? T.copied : T.copyFailed))} aria-label={T.copyLabel(e.seite, e.name)}>{T.copy}</button>
-                <button type="button" onClick={() => (sure === e.id ? done(WP.deletePassword(e.id), T.deleted(e.seite)) : setSure(e.id))} aria-label={T.deleteLabel(e.seite, e.name, sure === e.id)}>{sure === e.id ? T.sure : T.remove}</button>
+                <button data-del="" type="button" onClick={() => (sure === e.id ? done(WP.deletePassword(e.id), T.deleted(e.seite)) : setSure(e.id))} aria-label={T.deleteLabel(e.seite, e.name, sure === e.id)}>{sure === e.id ? T.sure : T.remove}</button>
               </li>
             ))}
           </ul>
@@ -198,7 +198,7 @@ export function PasswordsDialog({ onClose }: { onClose: () => void }) {
         {l && WP.hasPasswordFile() && <PasswordFile onLoaded={() => void load()} />}
         {(list === 'error' || (l && l.eintraege.length + l.nie.length > 0)) && (
           <p className="pwdlg__all">
-            <button type="button" onClick={() => (sure === '*' ? done(WP.clearPasswords(), T.allDeleted) : setSure('*'))}>{sure === '*' ? T.allSure : T.all}</button>
+            <button data-del="" type="button" onClick={() => (sure === '*' ? done(WP.clearPasswords(), T.allDeleted) : setSure('*'))}>{sure === '*' ? T.allSure : T.all}</button>
           </p>
         )}
       </div>

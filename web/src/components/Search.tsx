@@ -174,7 +174,7 @@ export function Search(props: Props) {
   const marked = useMemo(() => personMark(ws, query), [ws, query]);
   const ranked = useMemo(() => {
     const all: Ranked[] = [
-      ...caseHits.map((hit) => ({ kind: 'case' as const, hit, sk: 'case' as const, title: hit.c.name, extra: hit.space ? [hit.space.name] : [] })),
+      ...caseHits.map((hit) => ({ kind: 'case' as const, hit, sk: 'case' as const, title: hit.c.name, extra: hit.spaces.map((s) => s.name) })),
       ...panelHits.map((hit) => ({ kind: 'panel' as const, hit, sk: 'portal' as const, title: hit.panel.name, extra: [hit.area ?? '', hit.sphere ?? '', hit.scenario ?? '', ...tabNames(ws, hit)] })),
       ...projectHits.map((hit) => ({ kind: 'project' as const, hit, sk: hit.kind as SearchKind, title: projectHitTitle(hit), extra: projectHitExtra(hit), late: lateHit(hit) })),
       ...hits.map((hit) => ({ kind: 'bookmark' as const, hit, sk: 'source' as const, title: hit.bookmark.title || hostOf(hit.bookmark.url), extra: [hit.bookmark.url, hit.category ?? ''] })),
@@ -488,7 +488,7 @@ export function Search(props: Props) {
       case 'case': {
         const h = it.hit;
         return opt(
-          CASE_TEXT.searchHitOf(h.c.name, h.space?.name ?? ''),
+          CASE_TEXT.searchHitOf(h.c.name, h.spaces.map((s) => s.name).join(', ')),
           <>
             <span className="search__title">
               <Dot color={h.c.color} /> {h.c.name}
@@ -496,7 +496,7 @@ export function Search(props: Props) {
             </span>
             <span className="search__where">
               <span className="search__cat">
-                {h.space ? `${h.space.name} · ` : ''}{CASE_TEXT.searchHit}
+                {h.spaces.length ? `${h.spaces.map((s) => s.name).join(', ')} · ` : ''}{CASE_TEXT.searchHit}
               </span>
             </span>
           </>,

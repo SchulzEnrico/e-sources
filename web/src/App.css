@@ -15453,8 +15453,7 @@ html[data-theme='light'] :is(.srcpeek__x, .srcview__head .help__x) { --danger-te
 /* A534 (F-290, P9): Spaces mit Cases als Karten im Cockpit „Collections“ */
 .csets__box { gap: 12px; }
 .sset__head { margin-top: 6px; }
-select.ccard__in, .ccard .cases__color select { max-width: 9.5ch; }
-select.ccard__in { min-height: 32px; font: inherit; font-size: 14px; }
+.ccard .cases__color select { max-width: 9.5ch; }
 .ccard__space { display: grid; gap: 6px; }
 .ccard__spacename { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; }
 .ccard__list { gap: 12px; align-items: start; }
@@ -15551,5 +15550,11 @@ select.ccard__in { min-height: 32px; font: inherit; font-size: 14px; }
 .pjcase__form legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
 .pjcase__form small { font-size: 13px; }
 .pjcase .help__text { font-size: 14px; }
+/* A539 (F-290): Spaces eines Case */
+.cspace__btn { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cspace__pick { flex: none; align-items: center; margin: 6px 0; } .cspace__pick .help__text { flex: 1 0 100%; margin: 0; font-size: var(--fs-aside); color: var(--muted); } .cspace__pick > button { margin-left: auto; }
+.cspace__also { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px; border-radius: 8px; border: 1px dashed color-mix(in srgb, currentColor 26%, transparent); min-width: 0; align-self: start; }
+.cspace__name { overflow-wrap: anywhere; } .cspace__at { font-size: var(--fs-aside); color: var(--muted); } .cspace__also .csets__do { margin-left: auto; }
+@media (hover: none), (pointer: coarse) { .cases__tools .help__run, .cases__tools select, .cspace__pick label, .cspace__pick > button, .cspace__also button, .cspace__also .csets__do button.csets__call { min-height: 44px; } }
 .pjcase__form .csets__pick { padding: 0; border: 0; }
 @media (hover: none), (pointer: coarse) { .pjcase button, .pjcase .csets__do button.csets__call, .pjcase .csets__do button.help__run, .pjcase select, .pjcase input:not([type='checkbox']), .pjcase__form .csets__pick label { min-height: 44px; } }

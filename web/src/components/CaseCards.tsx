@@ -17,6 +17,7 @@ import type { Case, PortalSet, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { newId } from '../workspace/workspace';
 import { CaseSets, ColorSelect, NameRow, RemoveButton } from './Cases';
+import { CaseAlso, SpaceButton, SpacePick } from './CaseSpaces';
 import { Icon } from './Icon';
 
 const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
@@ -45,6 +46,7 @@ export function PlanPic({ ws, c, sets }: { ws: Workspace; c: Case; sets: PortalS
 export function CaseCards(p: { ws: Workspace; dispatch: (a: Action) => void; say: (t: string) => void; onCase: (id: string) => void; desk?: () => ScreenSetup; onManage: () => void }) {
   const { ws } = p; const box = useRef<HTMLElement>(null); const spaces = Cs.spacesOf(ws); const cases = Cs.casesOf(ws);
   const [name, setName] = useState(''); const [error, setError] = useState('');
+  const [spaceOpen, setSpaceOpen] = useState(''); // A539
   const [made, setMade] = useState(''); const [gone, setGone] = useState<{ snap: Cs.CasesSnap; name: string } | null>(null);
   const focus = (sel: string) => window.setTimeout(() => box.current?.querySelector<HTMLElement>(sel)?.focus(), 0);
   const add = (e: FormEvent) => {
@@ -56,20 +58,23 @@ export function CaseCards(p: { ws: Workspace; dispatch: (a: Action) => void; say
   };
   const remove = (c: Case) => { setGone({ snap: Cs.snapCases(ws), name: c.name }); p.dispatch({ type: 'caseDelete', id: c.id }); p.say(CT.removed(c.name)); focus('.csets__gone button'); };
   const free = cases.filter((c) => !spaces.some((s) => s.id === c.space));
-  const cards = (list: Case[], label: string) => <ul className="csets__list ccard__list" aria-label={label}>{list.map((c) => { const sets = setsOfCase(ws, c); const inPlan = planSets(c.plan); const rest = c.plan?.tree ? sets.filter((x) => !inPlan.includes(x.id)) : []; return (
+  const call = (c: Case) => caseHasContent(ws, c) && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, setsOfCase(ws, c).length)} onClick={() => p.onCase(c.id)}><Icon name="collection" className="icon icon--inline" /> {caseIsOpen(ws, c.id) ? ST.show : ST.call}</button>;
+  /** A539: von einem weiteren Space zur Karte im ersten */
+  const toCard = (c: Case) => { const b = box.current?.querySelector<HTMLElement>(`[data-spacebtn="${CSS.escape(c.id)}"]`); b?.closest('.ccard')?.scrollIntoView({ block: 'nearest' }); b?.focus(); };
+  const cards = (list: Case[], label: string, space = '') => <ul className="csets__list ccard__list" aria-label={label}>{list.map((c) => { if (c.space !== space && space) return <CaseAlso key={c.id} ws={ws} c={c} onGo={() => toCard(c)}>{call(c)}</CaseAlso>; const sets = setsOfCase(ws, c); const inPlan = planSets(c.plan); const rest = c.plan?.tree ? sets.filter((x) => !inPlan.includes(x.id)) : []; return (
     <li key={c.id} className="cases__space ccard">
       <NameRow id={c.id} name={c.name} color={c.color} onRename={(n) => { p.dispatch({ type: 'caseEdit', id: c.id, name: n }); p.say(CT.renamed(n.trim())); }}>
         <ColorSelect value={c.color} label={CT.colorOf(c.name)} onPick={(color) => p.dispatch({ type: 'caseEdit', id: c.id, color })} />
-        {/* Den Space zeigt die Karte erst, wenn es welche gibt */}
-        {spaces.length > 0 && <select className="ccard__in" value={spaces.some((s) => s.id === c.space) ? c.space : ''} aria-label={CT.moveOf(c.name)} title={CT.moveOf(c.name)} onChange={(e) => { const to = spaces.find((s) => s.id === e.target.value); p.dispatch({ type: 'caseEdit', id: c.id, space: to?.id ?? '' }); p.say(to ? CT.moved(c.name, to.name) : CT.freed(c.name)); focus(`.cases__row[data-id="${CSS.escape(c.id)}"] .ccard__in`); }}>
-          <option value="">{CT.noSpace}</option>{spaces.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+        {/* Den Space zeigt die Karte erst, wenn es welche gibt. Er steht zuletzt, bei mehreren Namen rutscht nur er in die nächste Zeile */}
         <RemoveButton name={c.name} ask={CT.askCase(c.name)} onRemove={() => remove(c)} />
+        <SpaceButton ws={ws} c={c} open={spaceOpen === c.id} onOpen={(o) => setSpaceOpen(o ? c.id : '')} />
       </NameRow>
+      <SpacePick ws={ws} c={c} open={spaceOpen === c.id} onOpen={(o) => setSpaceOpen(o ? c.id : '')} dispatch={p.dispatch} say={p.say} root={() => box.current} />
       <PlanPic ws={ws} c={c} sets={sets} />
       {projectOfCase(ws, c) && <p className="sset__at ccard__project">{PJT.of(projectOfCase(ws, c)!.name)}</p>}
       {rest.length > 0 && <p className="sset__at">{ST.rest(rest.map((x) => x.name))}</p>}
       <CaseSets ws={ws} c={c} dispatch={p.dispatch} say={p.say} desk={p.desk} chips startOpen={made === c.id}>
-        {caseHasContent(ws, c) && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, sets.length)} onClick={() => p.onCase(c.id)}><Icon name="collection" className="icon icon--inline" /> {caseIsOpen(ws, c.id) ? ST.show : ST.call}</button>}
+        {call(c)}
       </CaseSets>
     </li>
   ); })}</ul>;
@@ -89,7 +94,7 @@ export function CaseCards(p: { ws: Workspace; dispatch: (a: Action) => void; say
       {spaces.map((s) => { const mine = Cs.casesIn(ws, s.id); return (
         <section key={s.id} className="ccard__space" aria-label={CT.spaceLabel(s.name)}>
           <h4 className="ccard__spacename"><span className="cases__dot" style={s.color ? { background: s.color } : undefined} aria-hidden="true" /> {s.name} <span className="sset__tag">{ST.spaceTag}</span></h4>
-          {mine.length ? cards(mine, CT.casesIn(s.name)) : <p className="help__text">{CT.noCases}</p>}
+          {mine.length ? cards(mine, CT.casesIn(s.name), s.id) : <p className="help__text">{CT.noCases}</p>}
         </section>
       ); })}
     </section>

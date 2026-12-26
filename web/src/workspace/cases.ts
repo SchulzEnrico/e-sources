@@ -14,6 +14,7 @@ import { cleanSpaces, isWorkName, setDeskSpace } from './afterWork';
 import { parseWhen } from './caseTime';
 import { caseDesk } from './caseDeskId';
 import { parsePlan } from './casePlan';
+import { restSpace, shareSpace, spaceFields, spacesOfCase } from './caseSpaces';
 
 export type { Space, Case } from './types';
 
@@ -51,8 +52,9 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
     const sets = Array.isArray(o.sets) ? [...new Set(o.sets.filter((x): x is string => typeof x === 'string' && !!x))] : [];
     const when = parseWhen(o.when); const plan = parsePlan(o.plan);
-    const space = typeof o.space === 'string' && spaces.some((s) => s.id === o.space) ? o.space : '';
-    out.push({ id: o.id, name: clean(o.name), space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}), ...(plan ? { plan } : {}), ...(typeof o.project === 'string' && o.project ? { project: o.project } : {}) });
+    // A539: unbekannte Spaces fallen weg, der nächste rückt nach
+    const at = spaceFields([o.space, ...(Array.isArray(o.more) ? o.more : [])].filter((x): x is string => typeof x === 'string' && spaces.some((s) => s.id === x)));
+    out.push({ id: o.id, name: clean(o.name), ...at, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}), ...(plan ? { plan } : {}), ...(typeof o.project === 'string' && o.project ? { project: o.project } : {}) });
   }
   return out.slice(0, CASE_MAX * SYNC_ROOM);
 }
@@ -81,7 +83,7 @@ export function parseActiveCase(v: unknown, cases: Case[]): Record<string, strin
 
 export const spacesOf = (ws: Workspace): Space[] => ws.spheres;
 export const casesOf = (ws: Workspace): Case[] => ws.scenarios;
-export const casesIn = (ws: Workspace, space: string): Case[] => casesOf(ws).filter((c) => c.space === space);
+export const casesIn = (ws: Workspace, space: string): Case[] => casesOf(ws).filter((c) => (space ? spacesOfCase(c).includes(space) : !c.space));
 
 /** Name ohne Doppel (gleiche Namen bekommen eine Nummer). */
 function freeName(taken: string[], name: string): string {
@@ -110,10 +112,10 @@ export function editSpace(ws: Workspace, id: string, change: { name?: string; co
   return { ...ws, spheres: spaces.map((x) => (x.id === id ? { ...rest, name, ...(color ? { color } : {}) } : x)) };
 }
 
-/** A534: Löscht nur den Space. Seine Cases bleiben und stehen danach ohne Space da. */
+/** A534: Löscht nur den Space. Seine Cases bleiben, in ihren übrigen Spaces (A539) oder ohne Space. */
 export function deleteSpace(ws: Workspace, id: string): Workspace {
   let next = ws;
-  for (const c of casesIn(ws, id)) next = editCase(next, c.id, { space: '' });
+  for (const c of casesIn(ws, id)) next = editCase(next, c.id, { spaces: spacesOfCase(c).filter((s) => s !== id) });
   next = { ...next, spheres: spacesOf(next).filter((s) => s.id !== id) };
   // V264: Desks und Elemente mit diesem Space erben danach wieder (Space am Desk, eigene Werte)
   return cleanSpaces(next);
@@ -130,21 +132,23 @@ export function addCase(ws: Workspace, into: string, name: string, newId: () => 
   return { ws: { ...ws, scenarios: [...cases, c] }, id };
 }
 
-export function editCase(ws: Workspace, id: string, change: { name?: string; color?: string | null; space?: string; project?: string | null }): Workspace {
+export function editCase(ws: Workspace, id: string, change: { name?: string; color?: string | null; space?: string; spaces?: readonly string[]; project?: string | null }): Workspace {
   const cases = casesOf(ws);
   const c = cases.find((x) => x.id === id);
   if (!c) return ws;
-  const space = change.space === '' || (change.space && spacesOf(ws).some((s) => s.id === change.space)) ? change.space : c.space;
-  const others = cases.filter((x) => x.id !== id && x.space === space).map((x) => x.name);
+  const known = (s: string) => spacesOf(ws).some((x) => x.id === s);
+  const want = change.spaces ? change.spaces.filter(known) : change.space === '' ? [] : change.space && known(change.space) ? [change.space] : spacesOfCase(c);
+  const at = spaceFields(want);
+  const others = cases.filter((x) => x.id !== id && shareSpace(x, at)).map((x) => x.name);
   const name = freeName(others, change.name !== undefined && clean(change.name) ? change.name : c.name);
-  const { color: _c, project: _p, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { color: _c, project: _p, more: _m, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
   const color = change.color === null ? undefined : change.color && HEX.test(change.color) ? change.color : c.color;
   const project = change.project === undefined ? c.project : change.project || undefined; // A538
   // A533: Der Desk des Case heißt wie der Case
   const windows = ws.windows.some((w) => w.id === caseDesk(id) && w.name !== name) ? ws.windows.map((w) => (w.id === caseDesk(id) ? { ...w, name } : w)) : ws.windows;
-  const next = { ...ws, windows, scenarios: cases.map((x) => (x.id === id ? { ...rest, name, space, ...(color ? { color } : {}), ...(project ? { project } : {}) } : x)) };
+  const next = { ...ws, windows, scenarios: cases.map((x) => (x.id === id ? { ...rest, name, ...at, ...(color ? { color } : {}), ...(project ? { project } : {}) } : x)) };
   // A534: Ist der Case offen, wechselt sein Desk den Space mit, sonst ruhte er im Feierabend falsch
-  return space !== c.space ? setDeskSpace(next, caseDesk(id), space) : next;
+  return spacesOfCase(c).join() !== want.join() ? setDeskSpace(next, caseDesk(id), restSpace(next, at)) : next;
 }
 
 export function deleteCase(ws: Workspace, id: string): Workspace {
@@ -229,11 +233,11 @@ export function nextColor(used: (string | undefined)[]): string {
 }
 
 /** Suche (V54): Cases, deren Name oder Space alle Wörter enthält; Treffer im Case-Namen vorn. */
-export function searchCases(ws: Workspace, query: string, max = 4): { c: Case; space?: Space }[] {
+export function searchCases(ws: Workspace, query: string, max = 4): { c: Case; spaces: Space[] }[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  const all = casesOf(ws).map((c) => ({ c, space: spacesOf(ws).find((s) => s.id === c.space) }));
-  const found = all.filter((h) => words.every((w) => `${h.c.name} ${h.space?.name ?? ''}`.toLowerCase().includes(w)));
+  const all = casesOf(ws).map((c) => ({ c, spaces: spacesOfCase(c).flatMap((id) => spacesOf(ws).find((s) => s.id === id) ?? []) }));
+  const found = all.filter((h) => words.every((w) => `${h.c.name} ${h.spaces.map((s) => s.name).join(' ')}`.toLowerCase().includes(w)));
   const inName = (h: { c: Case }) => words.every((w) => h.c.name.toLowerCase().includes(w));
   return [...found.filter(inName), ...found.filter((h) => !inName(h))].slice(0, max);
 }

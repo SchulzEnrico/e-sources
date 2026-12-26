@@ -8,6 +8,7 @@ import { setDeskSpace } from './afterWork';
 import { caseDesk, caseIdOf, isCaseDesk } from './caseDeskId';
 import { planFromDesk, planSets } from './casePlan';
 import { type Called, setsOfCase } from './caseSets';
+import { restSpace } from './caseSpaces';
 import { casesOf, pickCase } from './cases';
 import { homeRect, treeWithHomes } from './homePlace';
 import { fill, pagesOf } from './portalSets';
@@ -105,7 +106,7 @@ export function openCase(ws: Workspace, caseId: string, here: ScreenSetup, max: 
   next = arranged(next, setup, c, max);
   // Was am kleineren Bildschirm keinen Platz hat, liegt im Dock (P8), Pads wie Portale
   const late = new Set(arrange(next, setup, c, max)?.out); if (late.size) next = { ...next, pads: padsOf(next).map((p) => (late.has(p.id) ? { ...p, docked: true } : p)) };
-  return { ws: pickCase(setDeskSpace(next, win, c.space), win, caseId), win, already: false, sets: ids, pages, out, away: 0 };
+  return { ws: pickCase(setDeskSpace(next, win, restSpace(ws, c)), win, caseId), win, already: false, sets: ids, pages, out, away: 0 };
 }
 
 /** P16: Case einzeln schließen. Seine Portale und Pads gehen mit, nichts wandert auf den freien Desk */

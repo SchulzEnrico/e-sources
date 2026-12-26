@@ -11,7 +11,9 @@
  *   geräteeigen (`afterWork`, FS7); der Zeitplan (`workPlan`, FS5) wird abgeglichen. Eine Stellung von Hand gegen den
  *   Zeitplan gilt bis zu dessen nächstem Wechsel (FS6).
  */
-import type { AfterWork, Note, NoteView, PanelMeta, Pad, Project, Space, WorkPlan, Workspace } from './types';
+import { caseIdOf } from './caseDeskId';
+import { restSpace } from './caseSpaces';
+import type { AfterWork, Case, Note, NoteView, PanelMeta, Pad, Project, Space, WorkPlan, Workspace } from './types';
 import type { DocFile } from './docs';
 
 export type { AfterWork, WorkPlan } from './types';
@@ -101,7 +103,9 @@ function dropStaleHand(ws: Workspace): Workspace {
 
 // ---------------------------------------------------------------- Space am Desk
 
-export const deskSpaceOf = (ws: Workspace, desk: string): string => ws.deskSpaces?.[desk] ?? '';
+/** A539: Liegt der Case dieses Desks in mehreren Spaces, gilt immer der Case, sonst was am Desk steht */
+export const multiCaseOf = (ws: Workspace, desk: string): Case | undefined => { const id = caseIdOf(desk); return id ? ws.scenarios.find((c) => c.id === id && c.more?.length) : undefined; };
+export const deskSpaceOf = (ws: Workspace, desk: string): string => { const c = multiCaseOf(ws, desk); return c ? restSpace(ws, c) : ws.deskSpaces?.[desk] ?? ''; };
 
 /** Space eines Desks setzen (null bzw. '' = ohne Space). */
 export function setDeskSpace(ws: Workspace, desk: string, space: string | null): Workspace {
@@ -134,7 +138,7 @@ export function spaceOfSheet(ws: Workspace, view: NoteView): string {
 export function spaceOfProject(ws: Workspace, pr: Project, seen = new Set<string>()): string {
   if (pr.space !== undefined) return pr.space;
   const c = pr.scope ? ws.scenarios.find((x) => x.id === pr.scope) : undefined;
-  if (c) return c.space;
+  if (c) return restSpace(ws, c);
   const bound = Object.entries(ws.deskProjects ?? {}).find(([, b]) => b.project === pr.id);
   if (bound && deskSpaceOf(ws, bound[0])) return deskSpaceOf(ws, bound[0]);
   if (pr.parent && !seen.has(pr.id)) {

@@ -1393,13 +1393,11 @@ export const CASE_TEXT = {
   colorOf: (name: string) => `Farbe von „${name}“`,
   colorNames: ['Rot', 'Orange', 'Gelb', 'Grün', 'Blau', 'Indigo', 'Violett', 'Silber'],
   noColor: 'ohne Farbe',
-  moveTo: 'Space',
-  moveOf: (name: string) => `Space von „${name}“ (nur nötig, wenn du Bereiche trennst)`,
   rename: 'Umbenennen',
   renameOf: (name: string) => `„${name}“ umbenennen`,
   remove: 'Löschen',
   removeOf: (name: string) => `„${name}“ löschen`,
-  askSpace: (name: string, cases: number) => `Space „${name}“ löschen?${cases ? ` ${cases === 1 ? 'Sein Case bleibt' : `Seine ${cases} Cases bleiben`}, nur ohne Space.` : ''}`,
+  askSpace: (name: string, cases: number) => `Space „${name}“ löschen?${cases ? ` ${cases === 1 ? 'Sein Case bleibt' : `Seine ${cases} Cases bleiben`}, nur ohne diesen Space.` : ''}`,
   askCase: (name: string) => `Case „${name}“ löschen? Seine Portale bleiben, nur die Zuordnung geht.`,
   removed: (name: string) => `„${name}“ gelöscht.`,
   undo: 'Rückgängig',
@@ -1407,8 +1405,6 @@ export const CASE_TEXT = {
   added: (what: 'Space' | 'Case', name: string) => `${what} „${name}“ angelegt.`,
   renamed: (name: string) => `Umbenannt in „${name}“.`,
   recolored: (name: string, color: string) => `„${name}“ ist jetzt ${color}.`,
-  moved: (name: string, space: string) => `„${name}“ gehört jetzt zu „${space}“.`,
-  freed: (name: string) => `„${name}“ gehört jetzt zu keinem Space.`,
   noSpace: 'ohne Space',
   noSpaceHead: 'Cases ohne Space',
   cases: 'Cases',
@@ -7840,6 +7836,23 @@ export const CASE_SET_TEXT = {
   empty: (c: string) => `Case „${c}“ hat noch keine Collection`,
   called: (c: string, portals: number, pages: number, away: number, out: number) =>
     `Case „${c}“: ${portals} ${portals === 1 ? 'Collection' : 'Collections'}, ${pages ? `${pages} ${pages === 1 ? 'Seite' : 'Seiten'} geöffnet` : 'alles schon offen'}${away ? `, ${away} auf einem anderen Desk` : ''}${out ? `, ${out} nur außerhalb` : ''}`,
+};
+
+/** A539 (F-290): Spaces eines Case, einer, mehrere oder keiner */
+export const CASE_SPACE_TEXT = {
+  /** Namen aufzählen, leer = ohne */
+  list: (names: string[]) => names.join(', '),
+  button: (now: string) => (now ? `Space: ${now}` : 'Space\u00a0…'),
+  of: (name: string, now: string) => `Spaces von „${name}“ wählen, jetzt ${now || 'ohne Space'}`,
+  pickOf: (name: string) => `Spaces von „${name}“`,
+  hint: 'Ein Case darf in mehreren Spaces liegen, z.\u00a0B. Mail in „Firma“ und „Privat“.',
+  rest: 'Im Feierabend ruht er nur, wenn alle seine Spaces zur Arbeit gehören.',
+  done: 'Fertig',
+  said: (name: string, now: string) => (now ? `„${name}“ liegt jetzt in: ${now}.` : `„${name}“ gehört jetzt zu keinem Space.`),
+  also: (space: string) => `liegt auch hier, bearbeiten unter „${space}“`,
+  go: 'Dorthin',
+  goOf: (name: string, space: string) => `Zum Case „${name}“ unter „${space}“`,
+  desk: (desk: string, now: string) => `${desk}: ${now}, wie sein Case`,
 };
 
 /** A538 (F-290, P12): Cases am Steckbrief eines Projekts */

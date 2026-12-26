@@ -9,6 +9,7 @@
  */
 import { type OffFilter } from './afterWork';
 import { setsOfCase } from './caseSets';
+import { restSpace } from './caseSpaces';
 import { casesOf } from './cases';
 import { calendarItems } from './deskCalendar';
 import { isoDay } from './kanbanViews';
@@ -112,7 +113,7 @@ export interface CaseFit { c: Case; meet?: CaseMeet }
  * Portale hat und nicht im Feierabend ruht.
  */
 export function suggestFit(ws: Workspace, now: number, seen: CaseSeen, off?: Pick<OffFilter, 'space'> | null): CaseFit | null {
-  const ok = (c: Case) => !off?.space(c.space) && setsOfCase(ws, c).length > 0;
+  const ok = (c: Case) => !off?.space(restSpace(ws, c)) && setsOfCase(ws, c).length > 0;
   let near: CaseFit | null = null;
   for (const m of meetsNow(ws, now)) {
     const c = casesOf(ws).find((x) => x.id === m.caseId);

@@ -11,8 +11,9 @@ import { newId } from '../workspace/workspace';
 import { type CaseCall, type Called, setsOfCase } from '../workspace/caseSets';
 import { type Opened, takePlan } from '../workspace/caseOpen';
 import { planSize } from '../workspace/casePlan';
+import { spacesOfCase } from '../workspace/caseSpaces';
 import type { ScreenSetup } from '../workspace/screen';
-import { AFTER_WORK_TEXT as AT, CASE_SET_TEXT as ST, CASE_TEXT as CT, CASE_TIME_TEXT as WT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
+import { AFTER_WORK_TEXT as AT, CASE_SET_TEXT as ST, CASE_SPACE_TEXT as CST, CASE_TEXT as CT, CASE_TIME_TEXT as WT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
 import * as AW from '../workspace/afterWork';
 import * as CTpl from '../workspace/caseTemplates';
 import { CASE_TPL_TEXT as TT } from '../workspace/terms';
@@ -21,6 +22,7 @@ import type { Action } from '../workspace/useWorkspace';
 import { DialogFoot } from './DialogFoot';
 import { Icon } from './Icon';
 import { MoreLine } from './MoreLine';
+import { CaseAlso, SpaceButton, SpacePick } from './CaseSpaces';
 import { CaseWhenRow, whenText } from './CaseTime';
 import { PlanEdit } from './PlanEdit';
 import { backdropClose } from '../workspace/backdrop';
@@ -176,6 +178,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
   const dlg = useRef<HTMLDialogElement>(null);
   const [start] = useState(() => Cs.snapCases(ws));
   const [undo, setUndo] = useState<{ snap: Cs.CasesSnap; name: string } | null>(null);
+  const [spaceOpen, setSpaceOpen] = useState(''); // A539
   const [back] = useState(() => document.activeElement as HTMLElement | null);
   const spaces = Cs.spacesOf(ws);
   const cases = Cs.casesOf(ws);
@@ -224,27 +227,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
                     <li key={c.id}>
                       <NameRow id={c.id} name={c.name} color={c.color} onRename={(name) => { dispatch({ type: 'caseEdit', id: c.id, name }); say(CT.renamed(name.trim())); }}>
                         <ColorSelect value={c.color} label={CT.colorOf(c.name)} onPick={(col) => { dispatch({ type: 'caseEdit', id: c.id, color: col }); say(CT.recolored(c.name, colorName(col ?? undefined))); }} />
-                        {spaces.length > 0 && (
-                          <label className="cases__move" title={CT.moveOf(c.name)}>
-                            <span className="sr-only">{CT.moveOf(c.name)}</span>
-                            <select
-                              value={c.space}
-                              aria-label={CT.moveOf(c.name)}
-                              onChange={(e) => {
-                                const to = spaces.find((x) => x.id === e.target.value);
-                                dispatch({ type: 'caseEdit', id: c.id, space: to?.id ?? '' });
-                                say(to ? CT.moved(c.name, to.name) : CT.freed(c.name));
-                              }}
-                            >
-                              <option value="">{CT.noSpace}</option>
-                              {spaces.map((x) => (
-                                <option key={x.id} value={x.id}>
-                                  {x.name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        )}
+                        <SpaceButton ws={ws} c={c} open={spaceOpen === c.id} onOpen={(o) => setSpaceOpen(o ? c.id : '')} />
                         {/* V209 (F-64 G7): Gruppe, die dieser Case hervorhebt */}
                         {groupChoices.length > 0 && (
                           <label className="cases__move" title={GROUP_TEXT.caseHint}>
@@ -273,6 +256,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
                         </button>
                         <RemoveButton name={c.name} ask={CT.askCase(c.name)} onRemove={() => removed(c.name, { type: 'caseDelete', id: c.id })} />
                       </NameRow>
+                      <SpacePick ws={ws} c={c} open={spaceOpen === c.id} onOpen={(o) => setSpaceOpen(o ? c.id : '')} dispatch={dispatch} say={say} root={() => dlg.current} />
                       <CaseSets ws={ws} c={c} dispatch={dispatch} say={say} desk={call && (() => call().setup)} />
                     </li>
   );
@@ -347,7 +331,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
                 <p className="help__text cases__none">{CT.noCases}</p>
               ) : (
                 <ul className="cases__list" aria-label={CT.casesIn(s.name)}>
-                  {mine.map(caseRow)}
+                  {mine.map((c) => (c.space === s.id ? caseRow(c) : <CaseAlso key={c.id} ws={ws} c={c} onGo={() => focusLater(`[data-spacebtn="${CSS.escape(c.id)}"]`)} />))}
                 </ul>
               )}
               <AddForm label={CT.newCaseIn(s.name)} hint={CT.newCaseHint} disabled={full} onAdd={(name) => addCase(s.id, name)} />
@@ -435,6 +419,9 @@ function AfterWorkPart({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Act
         <ul className="cases__list">
           {desks.map((d) => {
             const cur = AW.deskSpaceOf(ws, d.id);
+            const multi = AW.multiCaseOf(ws, d.id);
+            // A539: Der Desk eines Case in mehreren Spaces richtet sich nach dem Case, hier ist nichts zu wählen
+            if (multi) return <li key={d.id} className="cases__deskrow"><p className="help__text">{CST.desk(d.name, CST.list(spacesOfCase(multi).flatMap((id) => ws.spheres.find((x) => x.id === id)?.name ?? [])))}</p></li>;
             return (
               <li key={d.id || 'main'} className="cases__deskrow">
                 <label className="cases__move">

@@ -334,7 +334,7 @@ export type Action =
   | { type: 'spaceEdit'; id: string; name?: string; color?: string | null }
   | { type: 'spaceDelete'; id: string }
   | { type: 'caseAdd'; id: string; space: string; name: string; color?: string }
-  | { type: 'caseEdit'; id: string; name?: string; color?: string | null; space?: string }
+  | { type: 'caseEdit'; id: string; name?: string; color?: string | null; space?: string; /** A539: genau diese Spaces */ spaces?: string[] }
   | { type: 'caseDelete'; id: string }
   | { type: 'projectCase'; wish: CaseWish }
   | { type: 'projectCaseUndo'; id: string; made: string[] }

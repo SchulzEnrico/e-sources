@@ -117,6 +117,8 @@ export interface Space extends Named {
 export interface Case extends Named {
   color?: string;
   space: string;
+  /** A539 (F-290): weitere Spaces, in denen der Case auch liegt (Ids aus spheres), nie ohne `space` */
+  more?: string[];
   /** V209 (F-64, Doc V209 G7): Portal-Gruppe, die beim Wählen dieses Cases hervorgehoben wird (Id aus deskGroups). */
   group?: string;
   /** A504 (F-290 S9): benannte Portale, die dieser Case zusammen aufruft (Ids aus portalSets). */

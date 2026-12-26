@@ -10,12 +10,13 @@
  * Fassung eines Desks hat, gehen dabei nicht verloren (`rescueLayouts`).
  */
 import { DESK_PART_IDS, deskKeys, filled, keepLosers, mergeDesks, stampDesks, type DeskMerge } from './mergeDesks';
+import { shareSpace, spacesOfCase, withSpaces } from './caseSpaces';
 import { freeName } from './names';
 import { layoutsOf, takeOut, type DeskLayout, type LayoutContent } from './deskLayouts';
 import { notesLayoutsOf, realmWs, takeOutPads, type LayoutRealm, type NotesLayout, type NotesLayouts } from './notesLayouts';
 import { kitOf, type BuiltIn, type KitButton, type KitRule } from './ruleKit';
 import type { RuleSet } from './ruleSet';
-import type { SyncStamps, WorkCalendar, Workspace } from './types';
+import type { Case, SyncStamps, WorkCalendar, Workspace } from './types';
 
 type Rec = Record<string, unknown>;
 type Vals = Map<string, unknown>;
@@ -380,12 +381,14 @@ export function mendRefs(out: Rec, here: Workspace, there: Workspace, gone: NonN
     if (gone.spheres) delete gone.spheres[s.id];
     if (gone.spheres && !Object.keys(gone.spheres).length) delete gone.spheres;
   }
+  // A539: Weitere Spaces holt ein Case nicht zurück. Ein Gerät bis A538 löscht einen Space, ohne `more` zu kennen, er käme sonst wieder
+  if (ws.scenarios.some((c) => c.more?.some((id) => !has.has(id)))) ws.scenarios = ws.scenarios.map((c) => (c.more ? withSpaces(c, spacesOfCase(c).filter((id) => has.has(id))) : c));
   for (const k of NAMED) {
-    const list = out[k] as { id: string; name: string; space?: string }[] | undefined;
+    const list = out[k] as { id: string; name: string; space?: string; more?: string[] }[] | undefined;
     if (!list) continue;
     const done: typeof list = [];
     for (const x of list) {
-      const name = freeName(x.name, k === 'scenarios' ? done.filter((y) => y.space === x.space) : done);
+      const name = freeName(x.name, k === 'scenarios' ? done.filter((y) => shareSpace(y as Case, x as Case)) : done);
       done.push(name === x.name ? x : { ...x, name });
     }
     out[k] = done;

@@ -4,6 +4,7 @@
  * Gerät und Desk (Workspace.padDesks, DEVICE_FIELDS). Entscheidungen: Claude Doc „Pads mit
  * Notizblock und Lageplan“ (P1–P9). Reine Funktionen.
  */
+import { isCaseDesk, sheetRealm } from './caseDeskId';
 import { switchOf } from './ruleSet';
 import type { FRect } from './tree';
 import type { NoteView, Pad, PadDesk, PadPlace, Workspace } from './types';
@@ -26,8 +27,14 @@ export const padsOf = (ws: Workspace): Pad[] => ws.pads ?? [];
 export const padById = (ws: Workspace, id: string): Pad | undefined => padsOf(ws).find((p) => p.id === id);
 /** Pads eines Desks ('' = Main Desk), in Reihenfolge (zuletzt benutztes zuletzt = oben). */
 export const padsOn = (ws: Workspace, desk: string): Pad[] => padsOf(ws).filter((p) => p.desk === desk);
-/** Pad, in dem das Sheet liegt. */
-export const padWith = (ws: Workspace, sheetId: string): Pad | undefined => padsOf(ws).find((p) => p.sheets.includes(sheetId));
+/**
+ * Pad, in dem das Sheet liegt. A533 (F-290, P6): Der Desk eines Case darf dasselbe Sheet noch einmal zeigen. Mit `desk` zählt deshalb nur
+ * dessen Bereich (alle freien Desks bzw. genau dieser Case), ohne `desk` gehen die freien Desks vor.
+ */
+export function padWith(ws: Workspace, sheetId: string, desk?: string): Pad | undefined {
+  const all = padsOf(ws).filter((p) => p.sheets.includes(sheetId));
+  return desk === undefined ? all.find((p) => !isCaseDesk(p.desk)) ?? all[0] : all.find((p) => sheetRealm(p.desk) === sheetRealm(desk));
+}
 
 /**
  * A463 (allgemeine Regel): Reiter gibt es noch – Sheet, Dokument (`doc:<Id>`) oder ES-zen. Vorher fragten Herausziehen und
@@ -101,7 +108,7 @@ export function createPad(ws: Workspace, desk: string, sheets: string[], opts: {
   const list = [...new Set(sheets.filter((s) => tabAlive(ws, s)))].slice(0, PAD_SHEETS_MAX);
   let next = ws;
   for (const s of list) {
-    const other = padWith(next, s);
+    const other = padWith(next, s, desk);
     if (other) next = takeOut(next, other.id, s);
   }
   const pad: Pad = { id, desk, sheets: list, active: list[0] ?? '', ...(opts.from ? { from: opts.from } : {}) };
@@ -115,7 +122,7 @@ export function createPad(ws: Workspace, desk: string, sheets: string[], opts: {
  * im Notes & Docs Desk `notes`). Ein Pad mit nur diesem Reiter bleibt, wie es ist – dann versetzt man das Pad selbst.
  */
 export function tearOut(ws: Workspace, desk: string, sheetId: string, opts: { id: string; place?: PadPlace; notes?: boolean }): Workspace {
-  const from = padWith(ws, sheetId);
+  const from = padWith(ws, sheetId, desk);
   if (!from || from.sheets.length < 2) return ws;
   const r = createPad(ws, desk, [sheetId], { id: opts.id, place: opts.place, ...(from.from ? { from: from.from } : {}) });
   return opts.notes ? setNotesOnly(r.ws, [r.id], true) : r.ws;
@@ -135,7 +142,7 @@ function takeOut(ws: Workspace, padId: string, sheetId: string): Workspace {
 /** Sheet ist leer (keine Notes) – wird beim Schließen still verworfen. */
 export const isEmptySheet = (v: NoteView | undefined) => !!v && idsIn(v).length === 0;
 /** F-218 A7 (V92): leeres Sheet beim Schließen verwerfen (Werk) oder behalten. */
-const dropEmpty = (ws: Workspace, v: NoteView | undefined) => isEmptySheet(v) && switchOf(ws, 'emptySheet') === 'drop';
+const dropEmpty = (ws: Workspace, v: NoteView | undefined) => isEmptySheet(v) && !padWith(ws, v!.id) && switchOf(ws, 'emptySheet') === 'drop';
 
 export type AddSheetResult = { ok: true; ws: Workspace } | { ok: false; reason: 'missing' | 'full' };
 
@@ -146,7 +153,7 @@ export function addSheet(ws: Workspace, padId: string, sheetId: string, index?: 
   if (!p || !tabAlive(ws, sheetId)) return { ok: false, reason: 'missing' };
   if (p.sheets.includes(sheetId)) return { ok: true, ws: patchPad(ws, padId, (x) => ({ ...x, active: sheetId })) };
   if (p.sheets.length >= PAD_SHEETS_MAX) return { ok: false, reason: 'full' };
-  const other = padWith(ws, sheetId);
+  const other = padWith(ws, sheetId, p.desk);
   let next = other ? takeOut(ws, other.id, sheetId) : ws;
   next = patchPad(next, padId, (x) => {
     const sheets = [...x.sheets];
@@ -268,7 +275,7 @@ export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts:
   // V278 (F-267, allgemeine Regel „Ansehen verändert nichts“): auch wenn schon ein Pad offen ist – vorher wurde die Notiz
   // zusätzlich in das gerade sichtbare Sheet eingetragen (Portal-Kopf „Notizen zu dieser Seite“ › vorhandene Notiz).
   // Eingetragen wird sie nur noch, wenn sie in keinem freien Notizblock steht.
-  const own = viewsOf(ws).find((v) => v.kind === 'block' && !padWith(ws, v.id) && idsIn(v).includes(noteId));
+  const own = viewsOf(ws).find((v) => v.kind === 'block' && !padWith(ws, v.id, desk) && idsIn(v).includes(noteId));
   if (own) return openSheetInPad(ws, desk, own.id, { makeId: make, area: opts.area });
   let next = ws;
   let pad = top?.id;
@@ -298,7 +305,7 @@ export function openNoteInPad(ws: Workspace, desk: string, noteId: string, opts:
 /** P3: Sheet öffnen – offen: dorthin; sonst Reiter im obersten Pad (bei 9 Sheets oder ohne Pad: neues Pad). */
 export function openSheetInPad(ws: Workspace, desk: string, sheetId: string, opts: { makeId?: () => string; own?: boolean; area?: PadArea } = {}): OpenInPadResult {
   if (!viewById(ws, sheetId)) return { result: 'missing', ws };
-  const there = padWith(ws, sheetId);
+  const there = padWith(ws, sheetId, desk);
   if (there) return { result: 'shown', ws: raisePad(showSheet(ws, there.id, sheetId), there.id), pad: there.id, sheet: sheetId };
   // V191 (F-250, L1): im Task Desk bekommt jedes neu geöffnete Sheet eine eigene Kachel (eigenes Pad)
   const top = opts.own ? undefined : topPadIn(ws, desk, opts.area);
@@ -579,7 +586,7 @@ export function restorePad(ws: Workspace, u: PadUndo): Workspace {
   if (still) {
     // V266 (allgemeine Regel): gibt es das Pad noch (z. B. weil im Feierabend nur die sichtbaren Sheets geschlossen
     // wurden), kommen die Sheets an ihre alte Stelle zurück
-    const back = u.pad.sheets.filter((s) => !still.sheets.includes(s) && tabAlive(ws, s) && !padWith(ws, s));
+    const back = u.pad.sheets.filter((s) => !still.sheets.includes(s) && tabAlive(ws, s) && !padWith(ws, s, u.pad.desk));
     if (!back.length) return ws;
     const sheets = [...still.sheets];
     for (const s of back) sheets.splice(Math.min(u.pad.sheets.indexOf(s), sheets.length), 0, s);
@@ -588,7 +595,7 @@ export function restorePad(ws: Workspace, u: PadUndo): Workspace {
   const views = [...viewsOf(ws)];
   for (const { view, index } of u.views) if (!views.some((v) => v.id === view.id)) views.splice(Math.min(index, views.length), 0, view);
   // Sheets, die es inzwischen nicht mehr gibt oder die in einem anderen Pad liegen, bleiben weg
-  const sheets = u.pad.sheets.filter((s) => (views.some((v) => v.id === s) || tabAlive(ws, s)) && !padWith(ws, s));
+  const sheets = u.pad.sheets.filter((s) => (views.some((v) => v.id === s) || tabAlive(ws, s)) && !padWith(ws, s, u.pad.desk));
   if (!sheets.length) return ws;
   const pad: Pad = { ...u.pad, sheets, active: sheets.includes(u.pad.active) ? u.pad.active : sheets[0] };
   const pads = [...padsOf(ws)];

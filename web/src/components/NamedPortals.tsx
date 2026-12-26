@@ -7,6 +7,7 @@ import { groups } from '../workspace/bookmarks';
 import { opensOutside } from '../workspace/sourceOpen';
 import * as SS from '../workspace/portalSets';
 import { type CaseCall, casesOfSet, setsOfCase } from '../workspace/caseSets';
+import { caseHasContent, caseIsOpen } from '../workspace/caseOpen';
 import { CASE_SET_TEXT as ST, CATEGORY_TEXT, NAMED_TEXT as T } from '../workspace/terms';
 import type { MoveTarget } from '../workspace/move';
 import type { PortalSet, Workspace } from '../workspace/types';
@@ -46,7 +47,7 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
         {ws.scenarios.length > 0 && <ul className="csets__list">{ws.scenarios.map((c) => { const n = setsOfCase(ws, c).length; return (
           <li key={c.id}>
             <h4 className="cases__name"><Dot color={c.color} /> {c.name} <span className="sset__tag">{ws.spheres.find((s) => s.id === c.space)?.name}</span></h4>
-            <CaseSets ws={ws} c={c} dispatch={p.dispatch} say={p.say}>{n > 0 && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, n)} onClick={() => p.onCase(c.id)}><Icon name="collection" className="icon icon--inline" /> {ST.call}</button>}</CaseSets>
+            <CaseSets ws={ws} c={c} dispatch={p.dispatch} say={p.say} desk={p.call && (() => p.call!().setup)}>{caseHasContent(ws, c) && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, n)} onClick={() => p.onCase(c.id)}><Icon name="collection" className="icon icon--inline" /> {caseIsOpen(ws, c.id) ? ST.show : ST.call}</button>}</CaseSets>
           </li>
         ); })}</ul>}
       </section>

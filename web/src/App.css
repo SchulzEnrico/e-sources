@@ -15425,3 +15425,11 @@ html[data-theme='light'] :is(button, [role='menuitem']):is([data-del], :has(> .i
 /* A532: Sprung zu einer Kategorie als Auswahlfeld */
 .srcc__goto { min-height: 28px; max-width: 260px; font-size: 13px; }
 @media (hover: none), (pointer: coarse) { .srcc__goto { min-height: 44px; } }
+
+/* A533 (F-290): Plan am Case */
+.csets__note { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: 13px; } .csets__note button { min-height: 30px; }
+/* A533 (Enrico 26.12.2026, 11:26): Vorschau – Schließen rot, die Aktionen darin orange; klein und groß gleich */
+.srcpeek .srcpeek__x.srcpeek__x, .srcview__head .help__x.help__x { color: var(--danger-text) !important; }
+html:is([data-theme='dark'], :not([data-theme])) :is(.srcpeek__x, .srcview__head .help__x) { --danger-text: #ff5a4d; }
+html[data-theme='light'] :is(.srcpeek__x, .srcview__head .help__x) { --danger-text: #b3140c; }
+.srcpeek__do button:not(:disabled), .srcview__do button:not(:disabled) { color: var(--group-text) !important; font-weight: 600; }

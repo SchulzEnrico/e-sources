@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A532", day: "2026-12-26" };
+export const LIVE_STAND = { chat: "A533", day: "2026-12-26" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -193,8 +193,8 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-288", "title": "Passwörter speichern (Enrico 24.12", "state": "done", "group": "Fokus und Timer", "chats": 7, "day": "2026-12-24", "base": false},
   {"f": "F-289", "title": "Kontaktdaten und Kreditkarten einsetzen (Enrico 24.12", "state": "part", "group": "Fokus und Timer", "chats": 11, "day": "2026-12-24", "base": false},
   {"f": "F-290", "title": "Collections (bis A522 „Benannte Portale“) mit zugeordneten Lesezeichen (Enrico 24.12", "state": "done", "group": "Fokus und Timer", "chats": 11, "day": "2026-12-24", "base": false},
-  {"f": "F-291", "title": "Library", "state": "done", "group": "Fokus und Timer", "chats": 5, "day": "2026-12-25", "base": false},
-  {"f": "F-292", "title": "Grundsatzänderung", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-26", "base": false},
+  {"f": "F-291", "title": "Library", "state": "done", "group": "Fokus und Timer", "chats": 6, "day": "2026-12-25", "base": false},
+  {"f": "F-292", "title": "Grundsatzänderung", "state": "done", "group": "Fokus und Timer", "chats": 3, "day": "2026-12-26", "base": false},
   {"f": "F-281", "title": "**Weiterbildungs-Dokumente in den Sources**", "state": "part", "group": "Fokus und Timer", "chats": 4, "day": "2026-11-20", "base": false},
   {"f": "F-269", "title": "Prüfliste als Aufgaben in E-Sources (Enrico 05.12.2026, 18:17/18:19", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-12-05", "base": false},
   {"f": "F-270", "title": "Sheet wählt, ob es in „Alle Aufgaben“ steht (Vorschlag Claude V286, offen aus V285", "state": "done", "group": "Fokus und Timer", "chats": 2, "day": "2026-11-20", "base": false},
@@ -325,7 +325,7 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 62, "day": "2026-12-24", "group": "Fokus und Timer", "fs": ["F-288", "F-289", "F-290"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 58, "done": 2},
   {"no": 63, "day": "2026-12-24", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 1},
   {"no": 64, "day": "2026-12-25", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-153", "F-185"], "title": "Schwebender Launcher (bisher Ablage): 2 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 10, "done": 2},
-  {"no": 65, "day": "2026-12-25", "group": "Fokus und Timer", "fs": ["F-278", "F-291", "F-271"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 36, "done": 2},
+  {"no": 65, "day": "2026-12-25", "group": "Fokus und Timer", "fs": ["F-278", "F-291", "F-271"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 38, "done": 2},
   {"no": 66, "day": "2026-12-25", "group": "Toolbox und Integrationen", "fs": ["F-117", "F-108", "F-111"], "title": "Toolbox und Integrationen: 3 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 16, "done": 1},
-  {"no": 67, "day": "2026-12-26", "group": "Fokus und Timer", "fs": ["F-292"], "title": "F-292 Grundsatzänderung", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 4, "done": 1},
+  {"no": 67, "day": "2026-12-26", "group": "Fokus und Timer", "fs": ["F-292"], "title": "F-292 Grundsatzänderung", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 6, "done": 1},
 ];

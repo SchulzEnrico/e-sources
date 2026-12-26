@@ -7,6 +7,7 @@
  * - `spreadNames`: Umbenannt wird auch in gespeicherten Layouts und auf den verpackten Desks der anderen Geräte.
  * - `carrySets`: Beim Zusammenführen folgen die eigenen Portale dem, was das andere Gerät umbenannt oder zusammengelegt hat.
  */
+import { relinkPlan } from './casePlan';
 import { sameUrlKey } from './bookmarks';
 import { SEEN_MAX } from './portalSets';
 import type { DeskSet, PanelMeta, PortalSet, Workspace } from './types';
@@ -71,7 +72,7 @@ function relink(ws: Workspace, l: Links): Workspace {
     if (moved) next = { ...next, deskSets: sets };
   }
   if (!l.to.size) return next;
-  const scenarios = mapSame(next.scenarios, (c) => (c.sets?.some((id) => l.to.has(id)) ? { ...c, sets: [...new Set(c.sets.map((id) => l.to.get(id) ?? id))] } : c));
+  const scenarios = mapSame(next.scenarios, (c) => (c.sets?.some((id) => l.to.has(id)) ? { ...c, sets: [...new Set(c.sets.map((id) => l.to.get(id) ?? id))], ...(c.plan ? { plan: relinkPlan(c.plan, l.to) } : {}) } : c));
   if (scenarios !== next.scenarios) next = { ...next, scenarios };
   const sets = next.portalSets && mapSame(next.portalSets, (s) => { const link = linkOf(s.linkTo, l.to); if (link === s.linkTo) return s; const { linkTo: _l, ...rest } = s; return link === SET + s.id ? rest : { ...rest, linkTo: link }; });
   return sets === next.portalSets ? next : { ...next, portalSets: sets };

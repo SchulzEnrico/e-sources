@@ -12,6 +12,7 @@
  * - A521: Verbindet sich ein Gerät zum ersten Mal (`first`), gilt für jeden gemeinsamen Desk der Stand aus dem Abgleich, egal wie
  *   spät hier etwas geändert wurde. Sonst verdrängt der fast leere Desk eines neuen Rechners den eingerichteten (Vorfall 25.12.2026).
  */
+import { sheetRealm } from './caseDeskId';
 import { moveLinkTo } from './linkTo';
 import { freeName as numberName } from './names';
 import { layoutsOf, takeOut, type DeskLayout, type LayoutContent } from './deskLayouts';
@@ -187,10 +188,10 @@ export function mergeDesks(ws: Workspace, here: Workspace, there: Workspace, her
   let pads = settle<Pad>((x) => x.pads ?? [], (p) => p.desk, (id) => PAD + id, (p, w) => (p.desk === w ? p : { ...p, desk: w }));
   // Ein Sheet liegt höchstens in einem Pad: Es bleibt im Pad des später geänderten Desks
   const when = (w: string) => (first && sides.get(w)!.win === here ? -1 : timeOf(sides.get(w)!.win, 'desks', w));
-  const owner = new Map<string, string>();
-  for (const p of [...pads].sort((a, b) => when(b.desk) - when(a.desk))) for (const s of p.sheets) if (!owner.has(s)) owner.set(s, p.id);
+  const owner = new Map<string, string>(); const own = (p: Pad, s: string) => `${sheetRealm(p.desk)}\n${s}`; // A533: jeder Case zählt für sich
+  for (const p of [...pads].sort((a, b) => when(b.desk) - when(a.desk))) for (const s of p.sheets) if (!owner.has(own(p, s))) owner.set(own(p, s), p.id);
   pads = pads.flatMap((p) => {
-    const sheets = p.sheets.filter((s) => owner.get(s) === p.id);
+    const sheets = p.sheets.filter((s) => owner.get(own(p, s)) === p.id);
     if (sheets.length === p.sheets.length) return [p];
     return sheets.length ? [{ ...p, sheets, active: sheets.includes(p.active) ? p.active : sheets[0] }] : [];
   });

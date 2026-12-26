@@ -144,8 +144,9 @@ export function areaIn(arr: Arrangement | null | undefined, panelId: string): st
 
 /** Anordnung mit diesen Portalen im Dock; ein leeres Dock steht nicht im Stand. */
 function withDock(arr: Arrangement, dock: readonly string[]): Arrangement {
-  const { dock: _old, ...rest } = arr; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return dock.length ? { ...rest, dock: [...dock] } : rest;
+  const { dock: _old, dockWas, ...rest } = arr; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const was = Object.entries(dockWas ?? {}).filter(([id, w]) => dock.includes(id) && T.isNode(w?.tree) && typeof w.area === 'string');
+  return dock.length ? { ...rest, dock: [...dock], ...(was.length ? { dockWas: Object.fromEntries(was) } : {}) } : rest;
 }
 
 /** Erste Anordnung: alle Panels gleich verteilt, überzählige liegen im Dock (F-292: nichts stapelt sich von selbst). */
@@ -205,7 +206,7 @@ export function normalize(panels: PanelMeta[], stored: Arrangement | null | unde
       tree = T.addToLargest(tree, id, spec.aspect);
     } else dock.push(p.id);
   }
-  return withDock({ tree, areas }, dock);
+  return withDock({ tree, areas, ...(stored.dockWas ? { dockWas: stored.dockWas } : {}) }, dock);
 }
 
 export interface View {
@@ -726,9 +727,13 @@ export function fromDock(ws: Workspace, setup: ScreenSetup, panelId: string, nea
   const arr = v.arrangement;
   if (!arr?.dock?.includes(panelId)) return ws;
   const rest = arr.dock.filter((m) => m !== panelId);
+  // A533: Seit dem Weglegen ist die Aufteilung gleich geblieben – dann kommt es an seinen alten Platz, in alter Größe
+  const was = arr.dockWas?.[panelId];
+  if (was && !arr.areas[was.area] && T.hasLeaf(was.tree, was.area) && T.leaves(arr.tree).length < (v.spec.max ?? v.spec.capacity) && JSON.stringify(T.removeLeaf(was.tree, was.area)) === JSON.stringify(arr.tree))
+    return ensureAreaNames(commit(ws, v.key, withDock({ ...arr, tree: was.tree, areas: { ...arr.areas, [was.area]: { id: was.area, panels: [panelId], front: panelId } } }, rest)), setup);
   if (!near && T.leaves(arr.tree).length < v.spec.capacity) {
     const id = newAreaId(panelId, arr.areas);
-    const next = { tree: T.addToLargest(arr.tree, id, v.spec.aspect), areas: { ...arr.areas, [id]: { id, panels: [panelId], front: panelId } } };
+    const next = { ...arr, tree: T.addToLargest(arr.tree, id, v.spec.aspect), areas: { ...arr.areas, [id]: { id, panels: [panelId], front: panelId } } };
     return ensureAreaNames(commit(ws, v.key, withDock(next, rest)), setup);
   }
   const stage = ws.deskNotes?.[setup.win ?? '']?.stage?.area;
@@ -746,7 +751,11 @@ export function toDock(ws: Workspace, setup: ScreenSetup, ids: readonly string[]
   let out: Arrangement | null = v.arrangement;
   const mine = ids.filter((id) => areaIn(out, id));
   if (!out || !mine.length) return null;
-  for (const id of mine) out = out && takeOut(out, id);
+  for (const id of mine) {
+    const at = areaIn(out, id);
+    if (out && at && out.areas[at]!.panels.length === 1) out = { ...out, dockWas: { ...out.dockWas, [id]: { tree: out.tree, area: at } } };
+    out = out && takeOut(out, id);
+  }
   return out ? pruneAreaNames(commit(ws, v.key, withDock(out, [...(out.dock ?? []), ...mine]))) : null;
 }
 

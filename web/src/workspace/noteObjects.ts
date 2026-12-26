@@ -3,6 +3,7 @@
  * Einstellungen für Notes & Tasks. Hier nur Lesen und Prüfen beim Laden sowie der Umstieg aus v7;
  * die Oberfläche folgt ab Bau-Schritt 3. Reine Funktionen.
  */
+import { isCaseDesk, sheetRealm } from './caseDeskId';
 import { isRepeat } from './repeat';
 import type {
   BaselineTask,
@@ -486,12 +487,14 @@ export function parsePads(v: unknown, sheetIds: ReadonlySet<string>, deskIds: Re
   const out: Pad[] = [];
   for (const r of v) {
     if (!isObj(r) || typeof r.id !== 'string' || !r.id || out.some((p) => p.id === r.id)) continue;
-    const desk = typeof r.desk === 'string' && (r.desk === '' || deskIds.has(r.desk)) ? r.desk : '';
+    // A533: Pads eines geschlossenen Case kommen nicht auf den Main Desk
+    if (typeof r.desk === 'string' && isCaseDesk(r.desk) && !deskIds.has(r.desk)) continue;
+    const desk = typeof r.desk === 'string' && (r.desk === '' || deskIds.has(r.desk)) ? r.desk : ''; const realm = `${sheetRealm(desk)}\n`;
     const sheets = (Array.isArray(r.sheets) ? r.sheets : [])
-      .filter((s): s is string => typeof s === 'string' && sheetIds.has(s) && !used.has(s))
+      .filter((s): s is string => typeof s === 'string' && sheetIds.has(s) && !used.has(realm + s))
       .slice(0, PAD_SHEETS_MAX);
     if (!sheets.length) continue;
-    for (const s of sheets) used.add(s);
+    for (const s of sheets) used.add(realm + s);
     out.push({
       id: r.id,
       desk,

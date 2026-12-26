@@ -12,7 +12,7 @@ import { desktopOutdated, desktopVersion, onWindows } from './workspace/desktop'
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
 import { createPortal, flushSync } from 'react-dom';
 import * as AW from './workspace/afterWork';
-import { AFTER_WORK_TEXT, CASE_TIME_TEXT } from './workspace/terms';
+import { AFTER_WORK_TEXT, CASE_SET_TEXT, CASE_TIME_TEXT } from './workspace/terms';
 import { uiLocale } from './workspace/lang';
 import { FreeMark } from './components/FreeMark';
 import { refreshSample } from './workspace/sampleRefresh';
@@ -148,7 +148,7 @@ import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
 import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, STACK_WARN, toDock, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, overflowOf, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
-import { DESK_MODE_ORDER, type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
+import { DESK_MODE_ORDER, type DeskMode, PHONE_MQ, isDeskMode, modeOf, loadModes, saveModes, startModes, withMode } from './workspace/deskMode';
 import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, DROP_FILE_TEXT, FILE_KIND_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_FILE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
@@ -171,9 +171,11 @@ import { Closed as ClosedDialog } from './components/Closed';
 import type { LayoutOps } from './components/DeskLayouts';
 import { type DeletedLayout, type LayoutContent, activeLayout, deleteLayout, findLayout, layoutsOf, resetToStandard, standardContent } from './workspace/deskLayouts';
 import { type CaseCall, callCase } from './workspace/caseSets';
+import { caseOfDesk, openCase } from './workspace/caseOpen';
+import { isCaseDesk } from './workspace/caseDeskId';
 import { CASE_SEEN_KEY, answerOf, readSeen, suggestFit, writeSeen } from './workspace/caseTime';
 import { CaseHint } from './components/CaseTime';
-import { CasesDialog, caseSaid } from './components/Cases';
+import { CasesDialog, caseOpened, caseSaid } from './components/Cases';
 import { PORTAL_MIN_PX, setStandardRef } from './workspace/device';
 import { FocusRule as FocusRuleDialog } from './components/FocusRule';
 import { ImportBookmarks } from './components/ImportBookmarks';
@@ -213,7 +215,7 @@ import { APP_VERSION, askEase as fbAskEase, envOf as fbEnvOf, newCount as fbNewC
 import type { FeedbackEnv, FeedbackKind, FeedbackPlace } from './workspace/types';
 import { restoreBackup, useGistState, useGistSync } from './workspace/useGistSync';
 import { EXPLAIN_TEXT, FEEDBACK_TEXT, FOCUS_SHOW_TEXT, LOOK_TEXT, MENU_TEXT, NEW_TEXT, SETTINGS_TEXT, TOPBAR_TEXT, type NewPage, type SettingsPage } from './workspace/terms';
-import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, popupMs, setNoticeMs } from './workspace/flash';
+import { FLASH_EVENT, type FlashRequest, anchorFits, barSpot, flash, flash as flashOut, popupMs, setNoticeMs } from './workspace/flash';
 import { noticeMs, switchOf } from './workspace/ruleSet';
 import { isClaimed, runCheck, runOf } from './workspace/ruleRun';
 import { KIT_TEXT, RADAR_TEXT, DESK_NAME_TEXT } from './workspace/terms';
@@ -3575,6 +3577,18 @@ function DeskApp(props: DeskProps) {
   const pickCaseHere = (caseId: string) => {
     const c = ws.scenarios.find((x) => x.id === caseId); if (!c) return;
     caseDone(c);
+    // A533 (F-290, P6): Der Case öffnet als eigener Desk, der freie Desk bleibt, wie er ist. Auf dem Smartphone gibt es keine Slots
+    const own = phone ? null : openCase(ws, caseId, setup, rec);
+    if (own) {
+      const said = caseOpened(c, own);
+      if (own.win === win) { setMode({ kind: 'area' }); setOverview(false); toSources(); return notify(said, 2000); }
+      dispatch({ type: 'caseOpen', caseId, setup, max: rec });
+      if (!own.already) saveModes(withMode(loadModes(), own.win, 'desk'));
+      setOverview(false);
+      if (windows.open.has(own.win)) return switchDesk(own.win);
+      props.onSwitch(own.win, said);
+      return void window.setTimeout(() => flashOut({ text: said, ms: 2000 }), 450);
+    }
     const call = caseCall(); const res = callCase(ws, here, caseId, call);
     dispatch({ type: 'casePick', win: here, caseId, call });
     if (res.sets.length) {
@@ -6306,12 +6320,12 @@ function DeskApp(props: DeskProps) {
             <button
               type="button"
               disabled={mine.length === 0}
-              title={APP_TEXT.allBack(winLabel, MAIN_NAME)}
+              title={isCaseDesk(win) ? CASE_SET_TEXT.closeHint(winLabel) : APP_TEXT.allBack(winLabel, MAIN_NAME)}
               onClick={() => {
                 const go = (dissolve: boolean) => {
                   dispatch({ type: 'returnAll', win, dissolve });
                   // F-190: keine neuen Fenster – schließen oder hier zum Main Desk werden
-                  leaveDesk(DESK_GONE_TEXT.returned);
+                  leaveDesk(isCaseDesk(win) ? CASE_SET_TEXT.closed(winLabel) : DESK_GONE_TEXT.returned);
                 };
                 // F-51: gespeicherte Layouts gingen verloren – erst nachfragen
                 const others = layoutsOf(ws, win).list.length - 1;
@@ -6319,7 +6333,7 @@ function DeskApp(props: DeskProps) {
                 go(false);
               }}
             >
-              ⇤<span className="tb-label"> Alles ins {MAIN_NAME}</span>
+              {isCaseDesk(win) ? <><Icon name="close" size={12} className="icon icon--inline" /><span className="tb-label"> {CASE_SET_TEXT.close}</span></> : <>⇤<span className="tb-label"> Alles ins {MAIN_NAME}</span></>}
             </button>
           </>
         )}
@@ -6412,7 +6426,8 @@ function DeskApp(props: DeskProps) {
                     const pjOf = (id: string) => projectById(ws, Dp.boundProject(ws, id));
                     // V264 (F-116 FS3): im Feierabend keine Desks aus Arbeits-Spaces
                     const list = windowList(ws).filter((d) => !offF?.desk(d.id));
-                    const plain = list.filter((d) => !pjOf(d.id));
+                    const cases = list.filter((d) => !pjOf(d.id) && !!caseOfDesk(ws, d.id)); // A533: offene Cases als eigene Gruppe
+                    const plain = list.filter((d) => !pjOf(d.id) && !cases.includes(d));
                     const insides = list.filter((d) => !!pjOf(d.id));
                     const row = (d: (typeof list)[number]) => {
                     const pj = pjOf(d.id);
@@ -6444,6 +6459,8 @@ function DeskApp(props: DeskProps) {
                     return (
                       <>
                         {plain.map(row)}
+                        {cases.length > 0 && <MenuHead>{CASE_SET_TEXT.head}</MenuHead>}
+                        {cases.map(row)}
                         {insides.length > 0 && <MenuHead>{DESK_PROJECT_TEXT.insides}</MenuHead>}
                         {insides.map(row)}
                       </>

@@ -9,6 +9,9 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import * as Cs from '../workspace/cases';
 import { newId } from '../workspace/workspace';
 import { type CaseCall, type Called, setsOfCase } from '../workspace/caseSets';
+import { type Opened, takePlan } from '../workspace/caseOpen';
+import { planSize } from '../workspace/casePlan';
+import type { ScreenSetup } from '../workspace/screen';
 import { AFTER_WORK_TEXT as AT, CASE_SET_TEXT as ST, CASE_TEXT as CT, CASE_TIME_TEXT as WT, DIALOG_TEXT, GROUP_TEXT } from '../workspace/terms';
 import * as AW from '../workspace/afterWork';
 import * as CTpl from '../workspace/caseTemplates';
@@ -333,7 +336,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
                         </button>
                         <RemoveButton name={c.name} ask={CT.askCase(c.name)} onRemove={() => removed(c.name, { type: 'caseDelete', id: c.id })} />
                       </NameRow>
-                      <CaseSets ws={ws} c={c} dispatch={dispatch} say={say} />
+                      <CaseSets ws={ws} c={c} dispatch={dispatch} say={say} desk={call && (() => call().setup)} />
                     </li>
                   ))}
                 </ul>
@@ -362,18 +365,26 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
 }
 
 /** A504 (F-290 S9): benannte Portale eines Cases, zuordnen mit Haken – im Dialog und im Cockpit „Benannte Portale“ gleich */
-export function CaseSets({ ws, c, dispatch, say, children }: { ws: Workspace; c: Case; dispatch: (a: Action) => void; say: (text: string) => void; children?: ReactNode }) {
+export function CaseSets({ ws, c, dispatch, say, children, desk }: { ws: Workspace; c: Case; dispatch: (a: Action) => void; say: (text: string) => void; children?: ReactNode; /** A533: gezeigter Desk für „Vom Desk übernehmen“ */ desk?: () => ScreenSetup }) {
+  const [took, setTook] = useState<{ text: string; snap?: Cs.CasesSnap } | null>(null); const takeBtn = useRef<HTMLButtonElement>(null); const note = useRef<HTMLParagraphElement>(null);
+  const tell = (text: string, snap?: Cs.CasesSnap) => { setTook({ text, snap }); say(text); if (snap) window.setTimeout(() => note.current?.querySelector('button')?.focus(), 0); };
+  const take = () => { const r = desk && takePlan(ws, c.id, desk()); if (!r) return tell(ST.tookNone); const snap = Cs.snapCases(ws); dispatch({ type: 'casePlan', caseId: c.id, setup: desk!() }); tell(ST.took(c.name, r.slots, r.pads, r.dock, r.unnamed), snap); };
+  const drop = () => { const snap = Cs.snapCases(ws); dispatch({ type: 'casePlan', caseId: c.id }); tell(ST.dropped(c.name), snap); };
+  const size = planSize(c.plan);
   const [open, setOpen] = useState(false); const btn = useRef<HTMLButtonElement>(null);
   const [clock, setClock] = useState(false); const clockBtn = useRef<HTMLButtonElement>(null);
   const mine = setsOfCase(ws, c); const all = ws.portalSets ?? [];
   return (
     <div className="csets" data-case={c.id}>
-      <span className="csets__names">{ST.portals(mine.map((s) => s.name))}{c.when && <> · {whenText(c.when)}</>}{c.meets && <> · {WT.meetLine}</>}</span>
+      <span className="csets__names">{ST.portals(mine.map((s) => s.name))}{c.when && <> · {whenText(c.when)}</>}{c.meets && <> · {WT.meetLine}</>} · {ST.plan(size.slots, size.pads)}</span>
       <span className="csets__do">
         {children}
         <button type="button" ref={btn} className="help__run csets__assign" aria-expanded={open} aria-label={open ? undefined : ST.assignOf(c.name)} onClick={() => setOpen(!open)}>{open ? ST.done : ST.assign}</button>
         <button type="button" ref={clockBtn} className="help__run csets__assign csets__clock" aria-expanded={clock} aria-label={clock ? undefined : WT.of(c.name)} onClick={() => setClock(!clock)}>{clock ? ST.done : WT.set}</button>
+        {desk && <button type="button" ref={takeBtn} className="help__run csets__assign csets__take" title={ST.takeHint} aria-label={ST.takeOf(c.name)} onClick={take}>{ST.take}</button>}
+        {c.plan && <button type="button" data-del="" className="help__run csets__assign csets__noplan" aria-label={ST.dropOf(c.name)} onClick={drop}>{ST.drop}</button>}
       </span>
+      {took && <p ref={note} className="csets__note" role="status">{took.text}{took.snap && <>{' '}<button type="button" className="help__run" onClick={() => { dispatch({ type: 'casesRestore', snap: took.snap! }); setTook(null); say(CT.undone(c.name)); takeBtn.current?.focus(); }}><Icon name="undo" size={13} className="icon icon--inline" /> {CT.undo}</button></>}</p>}
       {open && (all.length ? (
         <div className="csets__pick" role="group" aria-label={ST.assignOf(c.name)} onKeyDown={(e) => escape(e, () => { setOpen(false); btn.current?.focus(); })}>
           {all.map((s) => { const on = mine.some((m) => m.id === s.id); return (
@@ -388,6 +399,9 @@ export function CaseSets({ ws, c, dispatch, say, children }: { ws: Workspace; c:
 
 /** Was nach dem Wählen eines Cases gesagt wird */
 export const caseSaid = (c: Case, r: Called): string => (r.sets.length ? ST.called(c.name, r.sets.length, r.pages, r.away, r.out) : ST.empty(c.name));
+
+/** A533: Case als eigener Desk */
+export const caseOpened = (c: Case, r: Opened): string => (r.already ? ST.there(c.name) : ST.opened(c.name, r.sets.length, r.pages, r.out));
 
 /** V264 (F-116 FS1/FS5): Space je Desk und Zeitplan für den Feierabend – im Dialog „Spaces und Cases“. */
 function AfterWorkPart({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void }) {

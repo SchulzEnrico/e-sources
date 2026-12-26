@@ -14,6 +14,7 @@ exec(_k+'''
     waehle(p,'b1'); waehle(p,'b1'); k.get_by_role('button',name='Groß ansehen').click(); p.wait_for_timeout(900); g=p.locator('dialog.srcview')
     ck('groß: zeigt die echte Seite',g.locator('iframe').get_attribute('src')=='https://s1.example/' and g.locator('.srcview__wait').count()==0); bild(p,'vorschau_gross')
     x=g.locator('.help__x').bounding_box(); d=g.bounding_box(); ck('groß: X oben links',x['x']-d['x']<40 and x['y']-d['y']<40)
+    ck('Schließen rot, Aktionen orange',p.evaluate("()=>['.srcpeek__x','.srcpeek__do button','.srcview__head .help__x','.srcview__do button'].map(s=>getComputedStyle(document.querySelector(s)).color).join('|')")=='rgb(255, 90, 77)|rgb(255, 159, 67)|rgb(255, 90, 77)|rgb(255, 159, 67)',p.evaluate("()=>getComputedStyle(document.querySelector('.srcpeek__x')).color"))
     p.keyboard.press('Escape'); p.wait_for_timeout(400); ck('groß: Esc schließt nur die Vorschau',g.count()==0 and p.locator('.overview').count()==1); ck('nichts geöffnet',offen(p)==vor,offen(p))
     zeile(p,'b1').locator('.bm-pick').focus(); p.keyboard.press('v'); p.wait_for_timeout(700); ck('Taste V öffnet das große Fenster',g.count()==1)
     g.get_by_role('button',name='Öffnen',exact=True).click(); p.wait_for_timeout(900); ck('aus der Vorschau geöffnet','https://s1.example/' in offen(p),offen(p)); p.context.close()

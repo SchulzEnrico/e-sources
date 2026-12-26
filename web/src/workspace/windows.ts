@@ -1,3 +1,4 @@
+import { caseIdOf } from './caseDeskId';
 import { rescueEmptyDesks } from './deskLayouts';
 import { DESK_NAME_TEXT } from './terms';
 import type { Named, PanelMeta, Workspace } from './types';
@@ -14,7 +15,7 @@ export const MAIN_NAME = 'Main Desk';
 /** Fenster-Id aus der Adresse; '' = Hauptfenster. */
 export function winFromSearch(search: string): string {
   const v = new URLSearchParams(search).get(WIN_PARAM) ?? '';
-  return /^[\w-]{1,40}$/.test(v) ? v : '';
+  return /^[\w-]{1,64}$/.test(v) ? v : '';
 }
 
 /** Adresse eines Fensters: dieselbe Seite, nur mit (oder ohne) Fenster-Id. */
@@ -37,6 +38,9 @@ export function windowName(ws: Workspace, win: string): string {
   const pid = ws.deskProjects?.[win]?.project;
   const pj = pid ? ws.projects?.find((p) => p.id === pid) : undefined;
   if (pj) return pj.name;
+  // A533 (F-290): Der Desk eines Case heißt wie der Case
+  const cid = caseIdOf(win); const cs = cid ? ws.scenarios.find((c) => c.id === cid) : undefined;
+  if (cs) return cs.name;
   return ws.windows.find((w) => w.id === win)?.name ?? DESK_NAME_TEXT.empty;
 }
 

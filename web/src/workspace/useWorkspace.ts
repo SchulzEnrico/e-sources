@@ -22,6 +22,8 @@ import * as SS from './portalSets';
 import { joinTwins, spreadNames } from './setNames';
 import * as PP from './portalPlace';
 import { type CaseCall, callCase, setCaseSet } from './caseSets';
+import { caseIdOf, isCaseDesk } from './caseDeskId';
+import * as Co from './caseOpen';
 import { setCaseMeets, setCaseWhen } from './caseTime';
 import type { CaseWhen } from './types';
 import { useEffect, useReducer, useRef } from 'react';
@@ -335,6 +337,9 @@ export type Action =
   | { type: 'caseDelete'; id: string }
   | { type: 'casesRestore'; snap: Cs.CasesSnap }
   | { type: 'casePick'; win: string; caseId: string | null; /** A504 (F-290 S9): seine benannten Portale mit aufrufen */ call?: CaseCall }
+  /** A533 (F-290): Case als eigener Desk; `casePlan` ohne `setup` entfernt den Plan */
+  | { type: 'caseOpen'; caseId: string; setup: ScreenSetup; max: number }
+  | { type: 'casePlan'; caseId: string; setup?: ScreenSetup }
   | { type: 'caseSet'; caseId: string; set: string; on: boolean }
   | { type: 'caseWhen'; caseId: string; /** A509 (F-117): null = keine Uhrzeit */ when: CaseWhen | null }
   | { type: 'caseMeets'; caseId: string; /** A511 (F-117): vor Terminen vorschlagen */ on: boolean }
@@ -1684,6 +1689,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return setCaseWhen(ws, a.caseId, a.when);
     case 'caseMeets':
       return setCaseMeets(ws, a.caseId, a.on);
+    case 'caseOpen':
+      return Co.openCase(ws, a.caseId, a.setup, a.max)?.ws ?? ws;
+    case 'casePlan':
+      return a.setup ? Co.takePlan(ws, a.caseId, a.setup)?.ws ?? ws : Co.dropPlan(ws, a.caseId);
     case 'casePick':
       if (a.call) return callCase(ws, a.win, a.caseId, a.call).ws;
       // V209 (F-64 G7): hat der Case eine Gruppe dieses Desks, wird sie gleich hervorgehoben
@@ -1784,6 +1793,8 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'fetch':
       return Mv.fetchPanels(ws, a.ids, a.setup).ws;
     case 'returnAll': {
+      // A533 (P16): Ein Case schließt samt seinen Portalen und Pads, auf den freien Desk kommt nichts
+      if (isCaseDesk(a.win)) return Co.closeCase(ws, a.win);
       // F-51: „Auflösen“ bestätigt – gespeicherte Layouts fallen mit weg, statt den Desk zu halten
       if (!a.dissolve || !ws.deskLayouts?.[a.win]) return Win.returnAll(ws, a.win);
       const { [a.win]: _gone, ...rest } = ws.deskLayouts;
@@ -1794,11 +1805,11 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'setArrangement':
       return W.setArrangement(ws, a.setup, a.arr);
     case 'renameWindow':
-      return Win.renameWindow(ws, a.win, a.name);
+      return caseIdOf(a.win) && Co.caseOfDesk(ws, a.win) ? Cs.editCase(ws, caseIdOf(a.win), { name: a.name }) : Win.renameWindow(ws, a.win, a.name);
     case 'move':
       return Mv.movePanels(ws, a.ids, a.from, a.win, a.area);
     case 'seen':
-      return Mv.noteSetup(ws, a.setup);
+      return Co.planHere(Mv.noteSetup(ws, a.setup), a.setup);
   }
 }
 

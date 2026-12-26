@@ -12,6 +12,8 @@ import { SYNC_ROOM } from './syncRoom';
 import type { Case, Space, Workspace } from './types';
 import { cleanSpaces, isWorkName } from './afterWork';
 import { parseWhen } from './caseTime';
+import { caseDesk } from './caseDeskId';
+import { parsePlan } from './casePlan';
 
 export type { Space, Case } from './types';
 
@@ -48,9 +50,9 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     const o = c as Record<string, unknown>;
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
     const sets = Array.isArray(o.sets) ? [...new Set(o.sets.filter((x): x is string => typeof x === 'string' && !!x))] : [];
-    const when = parseWhen(o.when);
+    const when = parseWhen(o.when); const plan = parsePlan(o.plan);
     if (typeof o.space !== 'string' || !spaces.some((s) => s.id === o.space)) continue;
-    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}) });
+    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}), ...(plan ? { plan } : {}) });
   }
   return out.slice(0, CASE_MAX * SYNC_ROOM);
 }
@@ -136,7 +138,9 @@ export function editCase(ws: Workspace, id: string, change: { name?: string; col
   const name = freeName(others, change.name !== undefined && clean(change.name) ? change.name : c.name);
   const { color: _c, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
   const color = change.color === null ? undefined : change.color && HEX.test(change.color) ? change.color : c.color;
-  return { ...ws, scenarios: cases.map((x) => (x.id === id ? { ...rest, name, space, ...(color ? { color } : {}) } : x)) };
+  // A533: Der Desk des Case heißt wie der Case
+  const windows = ws.windows.some((w) => w.id === caseDesk(id) && w.name !== name) ? ws.windows.map((w) => (w.id === caseDesk(id) ? { ...w, name } : w)) : ws.windows;
+  return { ...ws, windows, scenarios: cases.map((x) => (x.id === id ? { ...rest, name, space, ...(color ? { color } : {}) } : x)) };
 }
 
 export function deleteCase(ws: Workspace, id: string): Workspace {

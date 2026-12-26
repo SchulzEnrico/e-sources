@@ -49,6 +49,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'afterWorkDesk', sel: '.aw-deskhint', help: 'afterWork' },
   { id: 'caseTemplates', sel: '.cases__tpls', help: 'cases' },
   { id: 'caseTime', sel: '.csets__clock, .tb-casebox', help: 'cases' },
+  { id: 'caseTake', sel: '.csets__take', help: 'cases' },
   { id: 'caseSets', sel: '.csets__assign', help: 'cases' },
   { id: 'caseSetsCall', sel: '.csets__call', affects: ['main'], help: 'cases' },
   { id: 'caseTemplateSave', sel: '.cases__tplsave', affects: ['.cases__tpls'], help: 'cases' },

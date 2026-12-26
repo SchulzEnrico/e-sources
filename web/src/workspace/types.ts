@@ -125,7 +125,14 @@ export interface Case extends Named {
   when?: CaseWhen;
   /** A511 (F-117): schlägt sich vor Terminen aus seinen Projekten vor */
   meets?: true;
+  /** A533 (F-290, Weg B): Plan mit Slots und Pads, gilt auf allen Geräten; fehlt = gleich große Slots */
+  plan?: CasePlan;
 }
+
+/** A533 (F-290, P11): Pad im Plan eines Case */
+export interface CasePad { sheets: string[]; active?: string; /** Lage als Anteil des Desks */ place?: PadPlace; docked?: true }
+/** A533 (F-290, P2): Plätze (Blätter von `tree`) und was in jedem liegt, die vordere Collection zuerst. Ohne `tree` nur Pads */
+export interface CasePlan { tree?: Node; slots: Record<string, string[]>; pads?: CasePad[]; /** Platz der Main Stage */ stage?: string; fixed?: true }
 
 /** A509 (F-117): Uhrzeit von–bis (HH:MM) an diesen Wochentagen (0 = Sonntag); `to` vor `from` = über Mitternacht. */
 export interface CaseWhen { from: string; to: string; days: number[] }
@@ -217,6 +224,8 @@ export interface Arrangement {
   areas: Record<string, Area>;
   /** A532 (F-292): offene Portale ohne Slot, sie liegen im Dock. Reihenfolge = Reihenfolge dort. Fehlt = nichts im Dock */
   dock?: string[];
+  /** A533: Wo ein Portal im Dock vorher seinen eigenen Slot hatte. Hat sich sonst nichts geändert, kommt es genau dorthin zurück */
+  dockWas?: Record<string, { tree: Node; area: string }>;
 }
 
 /** Eine Area für die Anzeige, mit Lage als Anteil der Fläche. */

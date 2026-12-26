@@ -748,3 +748,6 @@ Tests: `npx vitest run es-zen` (laufen in `npm test` mit). Offline: `sw.js` ents
 - **631 (Portale im Dock, zwei Anzeigen):** `Arrangement.dock` heißt nur „ohne Slot“. Wer ein Portal zeigen will, prüft `deskOver`: Beim Scrollen tauscht `stackFront` nicht, der Desk läuft hin (`reveal`). Tauschen geht nur mit `portalUndock`.
 - **632 (Prüfen, gesperrte Knöpfe):** Playwright klickt Knöpfe mit `aria-disabled` nicht an und wartet 30 Sekunden. `force=True` nehmen oder vorher das Attribut lesen. Das Menü ⋮ am Portal ist `.win__options button`.
 - **633 (Prüfen, eigene Anordnung):** Der Schlüssel der Anordnung steht in `winSetup['']`, `layouts` ist bis zur ersten Änderung leer.
+- **634 (Feierabend, zwei Richtungen):** `offFilter` heißt nur „hier ruht etwas“, auch bei der Arbeit. Ob Feierabend ist, sagt allein `isOff` (`awOff`). Wer einen Text oder Knopf zum Ruhen baut, braucht beide Richtungen.
+- **635 (Prüfen, ruhende Portale):** Liegt noch ein sichtbares Portal auf dem Desk, fällt der Slot des ruhenden in der Anzeige weg. Der Hinweis darin steht dann im Dokument, ist aber unsichtbar, deshalb mit `evaluate` drücken.
+- **636 (Dialog „Cases & Spaces“, Zurücksetzen):** `snapCases` dient auch dem „Rückgängig“ nach dem Löschen. Einstellungen im Dialog, die nicht zu Cases gehören, dort nicht hineinnehmen, sondern wie `startTimes` getrennt merken.

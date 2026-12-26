@@ -38,7 +38,7 @@ export function parseSpaces(v: unknown): Space[] {
     if (!s || typeof s !== 'object') continue;
     const o = s as Record<string, unknown>;
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
-    out.push({ id: o.id, name: clean(o.name), ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(o.work === true ? { work: true as const } : {}) });
+    out.push({ id: o.id, name: clean(o.name), ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(o.work === true ? { work: true as const } : o.priv === true ? { priv: true as const } : {}) });
   }
   return out.slice(0, SPACE_MAX * SYNC_ROOM);
 }

@@ -5851,6 +5851,9 @@ h3.cases__name { font-size: 1.05em; }
 .cases__subhead { margin: 0; font-size: 1.05em; }
 .cases__desks .cases__move > span { min-width: 11ch; }
 .cases__planrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.cases__priv { margin-left: 8px; }
+.cases__vac .cases__time { gap: 10px; }
+.cases__vacrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .cases__days { margin: 0; padding: 4px 8px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .cases__days legend { padding: 0 4px; }
 .cases__list { list-style: none; margin: 0; padding: 0 0 0 14px; display: flex; flex-direction: column; gap: 4px; }
@@ -15556,7 +15559,7 @@ html[data-theme='light'] :is(.srcpeek__x, .srcview__head .help__x) { --danger-te
 .cspace__pick { flex: none; align-items: center; margin: 6px 0; } .cspace__pick .help__text { flex: 1 0 100%; margin: 0; font-size: var(--fs-aside); color: var(--muted); } .cspace__pick > button { margin-left: auto; }
 .cspace__also { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px; border-radius: 8px; border: 1px dashed color-mix(in srgb, currentColor 26%, transparent); min-width: 0; align-self: start; }
 .cspace__name { overflow-wrap: anywhere; } .cspace__at { font-size: var(--fs-aside); color: var(--muted); } .cspace__also .csets__do { margin-left: auto; }
-@media (hover: none), (pointer: coarse) { .cases__tools .help__run, .cases__tplnote .help__run, .cases__tools select, .cspace__pick label, .cspace__pick > button, .cspace__also button, .cspace__also .csets__do button.csets__call { min-height: 44px; } }
+@media (hover: none), (pointer: coarse) { .cases__tools .help__run, .cases__tplnote .help__run, .cases__vac .help__run, .cases__vac input, .cases__priv, .cases__tools select, .cspace__pick label, .cspace__pick > button, .cspace__also button, .cspace__also .csets__do button.csets__call { min-height: 44px; } }
 .pjcase__form .csets__pick { padding: 0; border: 0; }
 @media (hover: none), (pointer: coarse) { .pjcase button, .pjcase .csets__do button.csets__call, .pjcase .csets__do button.help__run, .pjcase select, .pjcase input:not([type='checkbox']), .pjcase__form .csets__pick label { min-height: 44px; } }
 

@@ -359,6 +359,8 @@ export type Action =
   | { type: 'ownSpace'; kind: AW.SpaceKind; id: string; space: string | null }
   | { type: 'spaceWork'; id: string; work: boolean }
   | { type: 'workPlan'; plan: AW.WorkPlan | null; now: number }
+  | { type: 'spacePriv'; id: string; /** A542: bei der Arbeit ausblenden */ priv: boolean }
+  | { type: 'vacation'; /** A542: alle Urlaube */ list: AW.Vacation[]; now: number }
   | { type: 'afterWork'; off: boolean; now: number }
   | { type: 'afterWorkTidy'; now: number }
   /** F-206: im Tab eine neue Notiz bzw. Ansicht anlegen (Tab zeigt nur darauf). */
@@ -1745,6 +1747,10 @@ function step(ws: Workspace, a: Action): Workspace {
       return AW.setSpace(ws, a.kind, a.id, a.space);
     case 'spaceWork':
       return AW.setSpaceWork(ws, a.id, a.work);
+    case 'spacePriv':
+      return AW.setSpacePriv(ws, a.id, a.priv);
+    case 'vacation':
+      return AW.setVacation(ws, a.list, a.now);
     case 'workPlan':
       return AW.setWorkPlan(ws, a.plan, a.now);
     case 'afterWork':

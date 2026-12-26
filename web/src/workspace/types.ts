@@ -111,6 +111,8 @@ export interface Space extends Named {
   color?: string;
   /** V264 (F-116 FS2): Arbeits-Space – „Feierabend“ blendet alles daraus aus; fehlt = privat. */
   work?: true;
+  /** A542: ruht bei der Arbeit, das Gegenstück zu `work`; nie beides. Fehlen beide, ist er immer zu sehen. */
+  priv?: true;
 }
 
 /** F-116: Case – Fall, auf Wunsch in einem Space (A534: `space` '' = ohne Space). */
@@ -149,6 +151,9 @@ export interface WorkPlan {
   on: string;
   free: number[];
 }
+
+/** A542: Urlaub von … bis einschließlich (JJJJ-MM-TT), so lange gilt durchgehend Feierabend. */
+export interface Vacation { from: string; to: string }
 
 /** V264 (F-116 FS6): Stellung von Hand; `until` = gilt bis zum nächsten Wechsel im Zeitplan (ms), fehlt = bis zum nächsten Umschalten. */
 export interface AfterWork {
@@ -336,6 +341,8 @@ export interface Workspace {
   deskSpaces?: Record<string, string>;
   /** V264 (F-116 FS5): Zeitplan für den Feierabend (abgeglichen); fehlt = nur von Hand. */
   workPlan?: WorkPlan;
+  /** A542: eingetragene Urlaube (abgeglichen), nach Beginn sortiert; fehlt = keiner. */
+  vacation?: Vacation[];
   /** V264 (F-116 FS6/FS7): Stellung „Arbeit · Feierabend“ von Hand – geräteeigen (DEVICE_FIELDS); fehlt = wie Zeitplan bzw. Arbeit. */
   afterWork?: AfterWork;
   /** V209 (F-64): Portal-Gruppen je Desk (Schlüssel = Desk-Id, '' = Main Desk); fehlt = keine. */

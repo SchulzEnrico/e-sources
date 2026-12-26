@@ -10,13 +10,15 @@
  * - „Feierabend“ blendet alles aus Arbeits-Spaces aus (FS3) – nichts wird gelöscht. Die Stellung von Hand ist
  *   geräteeigen (`afterWork`, FS7); der Zeitplan (`workPlan`, FS5) wird abgeglichen. Eine Stellung von Hand gegen den
  *   Zeitplan gilt bis zu dessen nächstem Wechsel (FS6).
+ * - A542: Ein Space mit `priv` ruht umgekehrt bei der Arbeit. Im Urlaub (`vacation`) gilt durchgehend Feierabend, auch ohne
+ *   Zeitplan; wer dann doch arbeitet, tut es bis Mitternacht.
  */
 import { caseIdOf } from './caseDeskId';
 import { restSpace } from './caseSpaces';
-import type { AfterWork, Case, Note, NoteView, PanelMeta, Pad, Project, Space, WorkPlan, Workspace } from './types';
+import type { AfterWork, Case, Note, NoteView, PanelMeta, Pad, Project, Space, Vacation, WorkPlan, Workspace } from './types';
 import type { DocFile } from './docs';
 
-export type { AfterWork, WorkPlan } from './types';
+export type { AfterWork, Vacation, WorkPlan } from './types';
 
 /** Arten von Elementen mit eigenem Space. */
 export type SpaceKind = 'panel' | 'pad' | 'sheet' | 'note' | 'doc' | 'project';
@@ -80,8 +82,10 @@ export function carrySpaces<T extends { id: string; space?: string }>(raw: unkno
 
 export const spaceById = (ws: Workspace, id: string | undefined): Space | undefined => (id ? ws.spheres.find((s) => s.id === id) : undefined);
 export const isWorkSpace = (ws: Workspace, id: string | undefined): boolean => spaceById(ws, id)?.work === true;
-/** FS4: Das Rad erscheint, sobald ein Space als Arbeit markiert ist. */
-export const hasWork = (ws: Workspace): boolean => ws.spheres.some((s) => s.work);
+/** FS4: Das Rad erscheint, sobald ein Space im Feierabend oder (A542) bei der Arbeit ruht. */
+export const hasWork = (ws: Pick<Workspace, 'spheres'>): boolean => ws.spheres.some((s) => s.work || s.priv);
+/** Ruht in dieser Stellung überhaupt etwas? Danach richtet sich, was beim Umschalten gesagt wird. */
+export const restsIn = (ws: Workspace, off: boolean): boolean => ws.spheres.some((s) => (off ? s.work : s.priv));
 
 /** Arbeit an einem Space ein- oder ausschalten. */
 export function setSpaceWork(ws: Workspace, id: string, work: boolean): Workspace {
@@ -89,9 +93,19 @@ export function setSpaceWork(ws: Workspace, id: string, work: boolean): Workspac
   const spheres = ws.spheres.map((s) => {
     if (s.id !== id) return s;
     const { work: _w, ...rest } = s; // eslint-disable-line @typescript-eslint/no-unused-vars
-    return work ? { ...rest, work: true as const } : rest;
+    if (!work) return rest;
+    const { priv: _p, ...plain } = rest; // eslint-disable-line @typescript-eslint/no-unused-vars
+    return { ...plain, work: true as const };
   });
   return dropStaleHand({ ...ws, spheres });
+}
+
+/** A542: Space bei der Arbeit ausblenden oder nicht. Ein Arbeits-Space kann das nicht. */
+export function setSpacePriv(ws: Workspace, id: string, priv: boolean): Workspace {
+  const s = ws.spheres.find((x) => x.id === id);
+  if (!s || s.work || !!s.priv === priv) return ws;
+  const { priv: _p, ...rest } = s; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return dropStaleHand({ ...ws, spheres: ws.spheres.map((x) => (x.id !== id ? x : priv ? { ...rest, priv: true as const } : rest)) });
 }
 
 /** Ohne Arbeits-Space gibt es keinen Feierabend – eine alte Stellung von Hand fällt weg. */
@@ -277,19 +291,58 @@ export function nextChange(plan: WorkPlan, now: number): number | undefined {
   return [...new Set(times)].sort((a, b) => a - b).find((t) => t > now && plannedOff(plan, new Date(t)) !== cur);
 }
 
+// ---------------------------------------------------------------- Urlaub (A542)
+
+/** So viele Urlaube lassen sich eintragen */
+export const VACATION_MAX = 12;
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+/** Kalendertag der Uhr dieses Geräts als JJJJ-MM-TT */
+export const dayKey = (ms: number): string => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const midnightAfter = (now: number): number => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); };
+const realDay = (v: unknown): v is string => { if (typeof v !== 'string' || !DAY.test(v)) return false; const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d).getDate() === d; };
+const dayAfter = (day: string): string => { const [y, m, d] = day.split('-').map(Number); return dayKey(new Date(y, m - 1, d + 1).getTime()); };
+
+/** Sortiert, ohne Unsinn; was sich überschneidet oder direkt anschließt, wird ein Urlaub. */
+export function parseVacation(v: unknown): Vacation[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: Vacation[] = [];
+  for (const x of v.flatMap((o) => (isObj(o) && realDay(o.from) && realDay(o.to) && o.from <= o.to ? [{ from: o.from, to: o.to }] : [])).sort((a, b) => a.from.localeCompare(b.from))) {
+    const last = out[out.length - 1];
+    if (last && x.from <= dayAfter(last.to)) last.to = x.to > last.to ? x.to : last.to;
+    else out.push(x);
+  }
+  return out.length ? out.slice(0, VACATION_MAX) : undefined;
+}
+
+/** Der Urlaub, der gerade läuft */
+export const vacationNow = (ws: Workspace, now: number): Vacation | undefined => { const d = dayKey(now); return ws.vacation?.find((v) => v.from <= d && d <= v.to); };
+
+/** Urlaube setzen. Vergangene fallen weg; läuft danach einer, gilt er sofort, auch gegen eine Stellung von Hand. */
+export function setVacation(ws: Workspace, list: readonly Vacation[], now: number): Workspace {
+  const { vacation: _v, ...rest } = ws; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const clean = parseVacation(list.filter((v) => v.to >= dayKey(now)));
+  const next: Workspace = clean ? { ...rest, vacation: clean } : rest;
+  if (!vacationNow(next, now) || vacationNow(ws, now) || !next.afterWork) return next;
+  const { afterWork: _a, ...free } = next; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return free;
+}
+
+/** Was gilt gerade ohne Stellung von Hand? Urlaub geht vor Zeitplan, ohne beides ist Arbeit. */
+const dueOff = (ws: Workspace, now: number): boolean => !!vacationNow(ws, now) || (!!ws.workPlan && plannedOff(ws.workPlan, new Date(now)));
+
 /** Ist jetzt Feierabend? Stellung von Hand (solange gültig) → Zeitplan → Arbeit. Ohne Arbeits-Space nie. */
 export function isOff(ws: Workspace, now: number): boolean {
   if (!hasWork(ws)) return false;
   const hand = ws.afterWork;
   if (hand && (hand.until === undefined || now < hand.until)) return hand.off;
-  return ws.workPlan ? plannedOff(ws.workPlan, new Date(now)) : false;
+  return dueOff(ws, now);
 }
 
 /** Woher kommt die Stellung? 'hand' = von Hand, 'plan' = Zeitplan, null = Arbeit ohne Zeitplan. */
 export function offSource(ws: Workspace, now: number): 'hand' | 'plan' | null {
   const hand = ws.afterWork;
   if (hasWork(ws) && hand && (hand.until === undefined || now < hand.until)) return 'hand';
-  return ws.workPlan && hasWork(ws) ? 'plan' : null;
+  return (ws.workPlan || ws.vacation?.length) && hasWork(ws) ? 'plan' : null;
 }
 
 /**
@@ -299,6 +352,8 @@ export function offSource(ws: Workspace, now: number): 'hand' | 'plan' | null {
 export function setOff(ws: Workspace, off: boolean, now: number): Workspace {
   const { afterWork: _a, ...rest } = ws; // eslint-disable-line @typescript-eslint/no-unused-vars
   if (!hasWork(ws)) return rest;
+  // A542: im Urlaub gilt „Arbeit“ nur bis Mitternacht, morgen ist wieder Urlaub
+  if (vacationNow(ws, now)) return off ? rest : { ...rest, afterWork: { off, until: midnightAfter(now) } };
   const plan = ws.workPlan;
   if (plan) {
     if (plannedOff(plan, new Date(now)) === off) return rest;
@@ -309,7 +364,7 @@ export function setOff(ws: Workspace, off: boolean, now: number): Workspace {
 }
 
 /** FS6: Zurück zur Arbeit, während der Zeitplan Feierabend sagt → kurze Frage am Ort („Jetzt doch arbeiten?“). */
-export const asksBack = (ws: Workspace, now: number): boolean => isOff(ws, now) && !!ws.workPlan && plannedOff(ws.workPlan, new Date(now));
+export const asksBack = (ws: Workspace, now: number): boolean => isOff(ws, now) && dueOff(ws, now);
 
 /**
  * Zeitplan setzen (null = aus). Wer einen Plan setzt oder ändert, folgt ab dann dem Plan (eine Stellung von Hand fällt
@@ -333,7 +388,7 @@ export function tidyHand(ws: Workspace, now: number): Workspace {
 
 // ---------------------------------------------------------------- Ausblenden (FS3)
 
-/** Prüfer für „Feierabend blendet aus“; null = gerade Arbeit (nichts ausblenden). */
+/** Prüfer dafür, was gerade ruht: im Feierabend die Arbeit, bei der Arbeit (A542) Spaces mit `priv`; null = nichts. */
 export interface OffFilter {
   desk: (id: string) => boolean;
   panel: (p: PanelMeta) => boolean;
@@ -347,8 +402,9 @@ export interface OffFilter {
 
 /** Ein Satz Prüfer für den Augenblick `now`: true = ausblenden. */
 export function offFilter(ws: Workspace, now: number): OffFilter | null {
-  if (!isOff(ws, now)) return null;
-  const work = new Set(ws.spheres.filter((s) => s.work).map((s) => s.id));
+  const off = isOff(ws, now);
+  if (!off && !restsIn(ws, false)) return null;
+  const work = new Set(ws.spheres.filter((s) => (off ? s.work : s.priv)).map((s) => s.id));
   const w = (s: string | undefined) => !!s && work.has(s);
   return {
     desk: (id) => w(deskSpaceOf(ws, id)),
@@ -588,7 +644,7 @@ export function mapShown<A extends PosAction>(full: Workspace, shown: Workspace,
 }
 
 /** Eine Wahl im Menü „Space: …“ eines Elements. `space`: null = erben, '' = bewusst ohne, sonst Space-Id. */
-export interface SpaceChoice { space: string | null; name: string; work: boolean; checked: boolean }
+export interface SpaceChoice { space: string | null; name: string; work: boolean; /** A542 */ priv?: boolean; checked: boolean }
 
 /**
  * V265 (FS1): Wahlen für den eigenen Space eines Elements – „erbt“ (mit dem Space, den es dann hätte), „ohne Space“
@@ -598,22 +654,23 @@ export function spaceChoices(ws: Workspace, kind: SpaceKind, id: string): { from
   const own = ownSpace(ws, kind, id);
   const inherited = spaceOf(setSpace(ws, kind, id, null), kind, id);
   const sp = spaceById(ws, inherited);
-  const from: SpaceChoice = { space: null, name: sp?.name ?? '', work: !!sp?.work, checked: own === undefined };
+  const from: SpaceChoice = { space: null, name: sp?.name ?? '', work: !!sp?.work, ...(sp?.priv ? { priv: true } : {}), checked: own === undefined };
   const list: SpaceChoice[] = [
     { space: '', name: '', work: false, checked: own === '' },
-    ...ws.spheres.map((s) => ({ space: s.id, name: s.name, work: !!s.work, checked: own === s.id })),
+    ...ws.spheres.map((s) => ({ space: s.id, name: s.name, work: !!s.work, ...(s.priv ? { priv: true } : {}), checked: own === s.id })),
   ];
   return { from, list, now: spaceById(ws, own ?? inherited)?.name ?? '' };
 }
 
 /** Name des Arbeits-Space, wegen dem ein Pad ruht (eigener bzw. geerbter Space, sonst der seines ersten ruhenden Sheets). */
-export function offSpaceOfPad(ws: Workspace, pad: Pad): string {
+export function offSpaceOfPad(ws: Workspace, pad: Pad, off = true): string {
+  const rests = (s: Space) => !!(off ? s.work : s.priv);
   const own = spaceById(ws, spaceOfPad(ws, pad));
-  if (own?.work) return own.name;
+  if (own && rests(own)) return own.name;
   for (const id of pad.sheets) {
     const v = ws.noteViews?.find((x) => x.id === id);
     const sp = v ? spaceById(ws, spaceOfSheet(ws, v)) : undefined;
-    if (sp?.work) return sp.name;
+    if (sp && rests(sp)) return sp.name;
   }
   return own?.name ?? '';
 }

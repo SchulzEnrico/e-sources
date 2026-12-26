@@ -58,7 +58,7 @@ const flags = (k: 'rulesOff' | 'rulesOn'): Part => ({
 });
 
 /** Einzelne Einstellungen: jede ist eine Wahl mit eigener Zeit. */
-const SETTINGS = ['workPlan', 'devLimit', 'focus', 'focusViews', 'engine', 'feedbackPrefs', 'groupMode', 'pause', 'pauseShown', 'look', 'ruler'] as const;
+const SETTINGS = ['workPlan', 'vacation', 'devLimit', 'focus', 'focusViews', 'engine', 'feedbackPrefs', 'groupMode', 'pause', 'pauseShown', 'look', 'ruler'] as const;
 
 const deskLayoutVals = (ws: Workspace): Vals =>
   new Map(Object.entries(ws.deskLayouts ?? {}).flatMap(([win, d]) => d.list.map((l) => [win + SEP + l.id, { name: l.name, saved: l.saved }] as [string, unknown])));

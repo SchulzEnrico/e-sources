@@ -23,7 +23,7 @@ export const PART_OF: Record<keyof Workspace, PartId | 'device'> = {
   winSetup: 'device', setSlots: 'device', padDesks: 'device', clock: 'device', devLimit: 'settings',
   // V209 (F-64): Gruppen reisen mit den Desks, die Wahl bleibt am Gerät
   deskGroups: 'desks', groupOn: 'device', groupMode: 'settings',
-  deskSpaces: 'desks', workPlan: 'settings', afterWork: 'device', caseTemplates: 'desks', pruef: 'notes', sync: 'notes',
+  deskSpaces: 'desks', workPlan: 'settings', vacation: 'settings', afterWork: 'device', caseTemplates: 'desks', pruef: 'notes', sync: 'notes',
   // A522: Desks je Gerät – eine Teil-Datei trägt nur die gezeigten
   deskOwner: 'device', deskSets: 'device', devices: 'device',
 };

@@ -32,7 +32,7 @@ import { parseSetSlots } from './portalPlace';
 import { parsePortalSets, tidySeen } from './portalSets';
 import { type Trimmed, noteTrim, trimLimits } from './limits';
 import { parseActiveCase, parseCases, parseLayoutCases, parseSpaces } from './cases';
-import { carrySpaces, parseAfterWork, parseDeskSpaces, parseWorkPlan, spaceField } from './afterWork';
+import { carrySpaces, parseAfterWork, hasWork, parseDeskSpaces, parseVacation, parseWorkPlan, spaceField } from './afterWork';
 import { type FocusRule, fixRule } from './focus';
 import { RELOAD_STEPS, RULER_COLORS, RULER_DEFAULT, defaultWorkspace, isArrangement, newId } from './workspace';
 import { demoWorkspace } from './demo';
@@ -368,7 +368,8 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   const spaceIds = new Set(spheres.map((s) => s.id));
   const deskSpaces = parseDeskSpaces(data.deskSpaces, winIdsEarly, spaceIds);
   const workPlan = parseWorkPlan(data.workPlan);
-  const afterWork = spheres.some((s) => s.work) ? parseAfterWork(data.afterWork) : undefined;
+  const vacation = parseVacation(data.vacation); // A542
+  const afterWork = hasWork({ spheres }) ? parseAfterWork(data.afterWork) : undefined;
   for (const p of panels as PanelMeta[]) if (p.sphere !== undefined && spaceField(p.sphere, spaceIds) === undefined) delete p.sphere;
   const own = parseDevices(data); // A522: Desks der übrigen Geräte
   const storedIds = Object.values(deskLayouts ?? {}).flatMap((d) => d.list.flatMap((l) => l.saved?.panels.map((p) => p.id) ?? []));
@@ -465,6 +466,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
     ...(docs.length ? { docs: carrySpaces(data.docs, docs, spaceIds) } : {}),
     ...(deskSpaces ? { deskSpaces } : {}),
     ...(workPlan ? { workPlan } : {}),
+    ...(vacation ? { vacation } : {}),
     ...(afterWork ? { afterWork } : {}),
     ...(clock ? { clock } : {}),
     ...(devLimit ? { devLimit } : {}),

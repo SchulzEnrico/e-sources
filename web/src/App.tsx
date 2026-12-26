@@ -12,6 +12,7 @@ import { desktopOutdated, desktopVersion, onWindows } from './workspace/desktop'
 import { SAMPLES, hasSample, shownSamples } from './workspace/samples';
 import { createPortal, flushSync } from 'react-dom';
 import * as AW from './workspace/afterWork';
+import { dayText } from './workspace/dayText';
 import { AFTER_WORK_TEXT, CASE_SET_TEXT, CASE_TIME_TEXT } from './workspace/terms';
 import { uiLocale } from './workspace/lang';
 import { FreeMark } from './components/FreeMark';
@@ -2000,7 +2001,8 @@ function DeskApp(props: DeskProps) {
     return () => window.clearInterval(t);
   }, []);
   const offF = useMemo(() => AW.offFilter(ws, awNow), [ws, awNow]);
-  const awOff = !!offF;
+  const awOff = AW.isOff(ws, awNow);
+  const awVac = awOff ? AW.vacationNow(ws, awNow) : undefined; // A542: Urlaub
   // V265 (FS3): Listen, Suche, Erinnerungen und Pads sehen im Feierabend nur, was nicht zur Arbeit gehört (allgemein:
   // eine gefilterte Arbeitsfläche statt Einzelprüfungen je Liste); `replace` aus diesen Ansichten holt Ausgeblendetes zurück
   const wsShown = useMemo(() => AW.shownWs(ws, offF), [ws, offF]);
@@ -2333,7 +2335,7 @@ function DeskApp(props: DeskProps) {
     if (!offF || !(notesMode || tasksMode)) return null;
     const off = padsOn(ws, win).filter((p) => offF.pad(p) && (notesMode ? !p.tasks : !!p.tasks));
     const shownCount = notesMode ? notePads.length : allPads.filter((p) => !!p.tasks).length;
-    return off.length && !shownCount ? { count: off.length, space: AW.offSpaceOfPad(ws, off[0]) } : null;
+    return off.length && !shownCount ? { count: off.length, space: AW.offSpaceOfPad(ws, off[0], awOff) } : null;
   })();
   // V191 (F-250, Doc V190 L1–L6): Task Desk wie der Notes & Docs Desk – die Aufgaben-Pads liegen gekachelt im eigenen
   // Teilungsbaum (Aufgaben-Layouts, `deskNotes[desk].tasks`); Kanten ziehen, Rad „Ansicht“, „Gleich verteilen“ wie dort
@@ -3596,24 +3598,34 @@ function DeskApp(props: DeskProps) {
   /** Umschalten von Hand – dann meldet sich nicht zusätzlich der Zeitplan. */
   const awByHand = useRef(false);
   const awWhen = (ms: number) => new Date(ms).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const awAskText = awVac ? AFTER_WORK_TEXT.vacAsk : AFTER_WORK_TEXT.askBack;
   /** Umschalten und die Meldung am Ort zeigen (Rad, Tastenkürzel, Suche, „Jetzt arbeiten“ im Portal); die Rückfrage meldet sich selbst. */
   const awSwitch = (off: boolean, force = false, at?: Element | null) => {
     const text = setAfterWork(off, force);
-    if (text !== AFTER_WORK_TEXT.askBack) notify(text, undefined, false, undefined, at ?? document.querySelector('.tb-awbox'));
+    if (text) notify(text, undefined, false, undefined, at ?? document.querySelector('.tb-awbox'));
   };
+  /** Was jetzt gilt und was dabei ruht, von Hand umgeschaltet oder nach Zeitplan (A542: auch Urlaub) */
+  const awSaid = (off: boolean, now: number, plan: boolean): string => {
+    const vac = off ? AW.vacationNow(ws, now) : undefined;
+    const rests = AW.restsIn(ws, off);
+    if (vac && rests) return AFTER_WORK_TEXT.vacStart(dayText(vac.to));
+    if (plan && !vac) return off === rests ? AFTER_WORK_TEXT.planSwitched(off) : off ? AFTER_WORK_TEXT.planOffFree : AFTER_WORK_TEXT.planWorkRest;
+    return off === rests ? (off ? AFTER_WORK_TEXT.nowOff : AFTER_WORK_TEXT.nowWork) : off ? AFTER_WORK_TEXT.nowOffFree : AFTER_WORK_TEXT.nowWorkRest;
+  };
+  /** Umschalten; leer = erst kommt die Rückfrage, die sich selbst meldet */
   const setAfterWork = (off: boolean, force = false): string => {
     const now = Date.now();
     if (!off && !force && AW.asksBack(ws, now)) {
       setAwAsk(true);
       window.setTimeout(() => document.querySelector<HTMLElement>('.tb-awask button')?.focus(), 0);
-      return AFTER_WORK_TEXT.askBack;
+      return '';
     }
     setAwAsk(false);
     awByHand.current = true;
     const until = AW.setOff(ws, off, now).afterWork?.until;
     dispatch({ type: 'afterWork', off, now });
     setAwNow(now);
-    const text = (off ? AFTER_WORK_TEXT.nowOff : AFTER_WORK_TEXT.nowWork) + (until ? AFTER_WORK_TEXT.until(awWhen(until)) : '');
+    const text = awSaid(off, now, false) + (until ? (AW.vacationNow(ws, now) ? AFTER_WORK_TEXT.vacUntil : AFTER_WORK_TEXT.until(awWhen(until))) : '');
     sayLive(text);
     return text;
   };
@@ -3623,8 +3635,8 @@ function DeskApp(props: DeskProps) {
     const byHand = awByHand.current;
     awByHand.current = false;
     if (awWas.current !== awOff && !byHand && AW.offSource(ws, awNow) === 'plan' && !ws.afterWork) {
-      notify(AFTER_WORK_TEXT.planSwitched(awOff), undefined, false, undefined, document.querySelector('.tb-awbox'));
-      sayLive(AFTER_WORK_TEXT.planSwitched(awOff));
+      notify(awSaid(awOff, awNow, true), undefined, false, undefined, document.querySelector('.tb-awbox'));
+      sayLive(awSaid(awOff, awNow, true));
     }
     awWas.current = awOff;
     if (ws.afterWork?.until !== undefined && awNow >= ws.afterWork.until) dispatch({ type: 'afterWorkTidy', now: awNow });
@@ -3636,7 +3648,7 @@ function DeskApp(props: DeskProps) {
     if (to === undefined || to === here) return;
     // V265 (allgemeine Regel): ein Desk-Wechsel baut den Desk neu – ist gerade ein Dialog offen (z. B. „Spaces und
     // Cases“, in dem man den Desk eben zur Arbeit gemacht hat), wird erst nach dem Schließen gewechselt
-    const go = () => props.onSwitch(to, AFTER_WORK_TEXT.deskGone(windowName(ws, here)));
+    const go = () => props.onSwitch(to, (awOff ? AFTER_WORK_TEXT.deskGone : AFTER_WORK_TEXT.privDeskGone)(windowName(ws, here)));
     const busy = () => !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]');
     if (!busy()) return go();
     const t = window.setInterval(() => {
@@ -5624,7 +5636,7 @@ function DeskApp(props: DeskProps) {
           },
           onManage: openLayouts,
           recede: recedes(meta.id) && groupNow ? { group: groupNow.name, mode: groupMode } : undefined,
-          offWork: offSpaceOf(meta.id) !== null ? { space: offSpaceOf(meta.id) ?? '', onWork: () => awSwitch(false, false, document.querySelector(`[data-panel-id="${meta.id}"]`)) } : undefined,
+          offWork: offSpaceOf(meta.id) !== null ? { space: offSpaceOf(meta.id) ?? '', atWork: !awOff, onWork: () => awSwitch(!awOff, false, document.querySelector(`[data-panel-id="${meta.id}"]`)) } : undefined,
           onShowThis: () => setGroupWake((w) => ({ group: groupNow?.id ?? '', ids: [...(w.group === (groupNow?.id ?? '') ? w.ids : []), meta.id] })),
           onShowAll: () => notify(pickGroup(null)),
         }}
@@ -6672,14 +6684,14 @@ function DeskApp(props: DeskProps) {
               value={awOff ? 'off' : 'work'}
               onChange={(id) => awSwitch(id === 'off', false, document.querySelector('.tb-awbox'))}
               options={[
-                { id: 'work', name: AFTER_WORK_TEXT.work, hint: AFTER_WORK_TEXT.workHint },
-                { id: 'off', name: AFTER_WORK_TEXT.off, hint: AFTER_WORK_TEXT.offHint },
+                { id: 'work', name: AFTER_WORK_TEXT.work, hint: AW.restsIn(ws, false) ? AFTER_WORK_TEXT.workRestHint : AFTER_WORK_TEXT.workHint },
+                awVac ? { id: 'off', name: AFTER_WORK_TEXT.vac, hint: AFTER_WORK_TEXT.vacHint(dayText(awVac.to)) } : { id: 'off', name: AFTER_WORK_TEXT.off, hint: AFTER_WORK_TEXT.offHint },
               ]}
             />
             {/* Wie die Menüs der Kopfleiste an <body> gehängt – sonst greifen die Knopf-Farben der Kopfleiste (V264, Lesbarkeit) */}
             {awAsk && createPortal(
-              <span className="tb-awask menu__list menu__list--float menu__list--toolbar" style={awAskAt()} role="group" aria-label={AFTER_WORK_TEXT.askBack} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAwAsk(false); sayLive(AFTER_WORK_TEXT.stayed); } }}>
-                <span>{AFTER_WORK_TEXT.askBack}</span>
+              <span className="tb-awask menu__list menu__list--float menu__list--toolbar" style={awAskAt()} role="group" aria-label={awAskText} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAwAsk(false); sayLive(AFTER_WORK_TEXT.stayed); } }}>
+                <span>{awAskText}</span>
                 <button type="button" onClick={() => awSwitch(false, true, document.querySelector('.tb-awbox'))}>{AFTER_WORK_TEXT.askYes}</button>
                 <button type="button" onClick={() => { setAwAsk(false); sayLive(AFTER_WORK_TEXT.stayed); window.setTimeout(() => document.querySelector<HTMLElement>('.tb-awbox [role=slider]')?.focus(), 0); }}>{AFTER_WORK_TEXT.askNo}</button>
               </span>,
@@ -8211,12 +8223,12 @@ function DeskApp(props: DeskProps) {
           {padLayer()}
           {offPadsHere && (
             // V265 (FS3): Desk zeigt im Feierabend keine Pads mehr – sagen warum, zurück zur Arbeit am Ort
-            <div className="aw-deskhint" role="group" aria-label={AFTER_WORK_TEXT.hidden}>
+            <div className="aw-deskhint" role="group" aria-label={awOff ? AFTER_WORK_TEXT.hidden : AFTER_WORK_TEXT.privHidden}>
               <Icon name="hide" size={24} />
-              <span className="win__paused-title">{AFTER_WORK_TEXT.hidden}</span>
-              <span className="win__paused-host">{AFTER_WORK_TEXT.padsHidden(offPadsHere.count, offPadsHere.space)}</span>
+              <span className="win__paused-title">{awOff ? AFTER_WORK_TEXT.hidden : AFTER_WORK_TEXT.privHidden}</span>
+              <span className="win__paused-host">{(awOff ? AFTER_WORK_TEXT.padsHidden : AFTER_WORK_TEXT.privPads)(offPadsHere.count, offPadsHere.space)}</span>
               <span className="win__hidden-btns">
-                <button type="button" className="help__run" onClick={(e) => awSwitch(false, false, e.currentTarget)}>{AFTER_WORK_TEXT.backToWork}</button>
+                <button type="button" className="help__run" onClick={(e) => awSwitch(!awOff, false, e.currentTarget)}>{awOff ? AFTER_WORK_TEXT.backToWork : AFTER_WORK_TEXT.toOff}</button>
                 {notesMode && (
                   <button type="button" className="help__run" title={AFTER_WORK_TEXT.newPadHint} onClick={() => dispatch({ type: 'padNew', desk: win, id: newId(), sheet: newId(), place: padHome() })}>
                     {AFTER_WORK_TEXT.newPad}

@@ -29,7 +29,7 @@ import { COLUMN_MAX, createView, viewById, viewsOf } from './notes';
 import { SEEN_MAX, isOwnName, pagesOf } from './portalSets';
 import { projectOfCase } from './projectCase';
 import { parseTint } from './tint';
-import { isWorkName, setSpaceWork } from './afterWork';
+import { isWorkName, setSpacePriv, setSpaceWork } from './afterWork';
 import { CASE_TPL_TEXT as T } from './terms';
 import { hostOf } from './workspace';
 
@@ -57,8 +57,10 @@ export interface CaseTemplate {
   /** Name des Space (beim Anlegen gesucht, sonst neu angelegt). */
   space: string;
   work?: true;
+  /** A542: ruht bei der Arbeit */
+  priv?: true;
   /** A540: weitere Spaces, in denen der Case liegt */
-  more?: { name: string; work?: true }[];
+  more?: { name: string; work?: true; priv?: true }[];
   color?: string;
   /** Immer leer; muss für Geräte mit A505 und A506 dabei sein. */
   layouts: never[];
@@ -127,8 +129,8 @@ export function templateFromCase(ws: Workspace, caseId: string, name: string, ne
     id: newId(),
     name: name.trim().slice(0, 60) || c.name,
     space: sp?.name ?? T.noSpace,
-    ...(sp?.work ? { work: true as const } : {}),
-    ...(others.length ? { more: others.map((s) => ({ name: s.name, ...(s.work ? { work: true as const } : {}) })) } : {}),
+    ...(sp?.work ? { work: true as const } : sp?.priv ? { priv: true as const } : {}),
+    ...(others.length ? { more: others.map((s) => ({ name: s.name, ...(s.work ? { work: true as const } : s.priv ? { priv: true as const } : {}) })) } : {}),
     ...(c.color ? { color: c.color } : {}),
     layouts: [],
     sets,
@@ -231,11 +233,11 @@ function setsFor(ws: Workspace, t: CaseTemplate, newId: () => string): { ws: Wor
 }
 
 /** Space mit diesem Namen, sonst neu. A534 (Enrico: Space erst, wenn man ihn braucht): Ohne Spaces entsteht keiner. null = kein Platz mehr */
-function spaceFor(ws: Workspace, want: { name: string; work?: true }, newId: () => string): { ws: Workspace; id: string; made: boolean } | null {
+function spaceFor(ws: Workspace, want: { name: string; work?: true; priv?: true }, newId: () => string): { ws: Workspace; id: string; made: boolean } | null {
   const hit = ws.spheres.find((s) => fold(s.name) === fold(want.name)); if (hit) return { ws, id: hit.id, made: false };
   if (!ws.spheres.length || noSpaceName(want.name)) return { ws, id: '', made: false };
   const r = addSpace(ws, want.name, newId); if (!r.id) return null;
-  return { ws: want.work && !r.ws.spheres.find((s) => s.id === r.id)?.work ? setSpaceWork(r.ws, r.id, true) : r.ws, id: r.id, made: true };
+  return { ws: want.work ? setSpaceWork(r.ws, r.id, true) : want.priv ? setSpacePriv(r.ws, r.id, true) : r.ws, id: r.id, made: true };
 }
 
 /** Leere Sheets für die Pads, benannt nach dem neuen Case. Gleiche Namen bekommen eine Nummer */
@@ -254,7 +256,7 @@ function sheetsFor(ws: Workspace, t: CaseTemplate, caseName: string, newId: () =
 /** Case aus einer Vorlage anlegen. Kein Desk ändert sich, „Aufrufen“ kommt danach. null = es gibt schon zu viele Cases oder Spaces */
 export function applyTemplate(ws: Workspace, t: CaseTemplate, newId: () => string, caseName?: string): Applied | null {
   let next = ws; let newSpace = false; const spaces: string[] = [];
-  for (const want of [{ name: t.space, ...(t.work ? { work: t.work } : {}) }, ...(t.more ?? [])]) {
+  for (const want of [{ name: t.space, ...(t.work ? { work: t.work } : t.priv ? { priv: t.priv } : {}) }, ...(t.more ?? [])]) {
     const r = spaceFor(next, want, newId); if (!r) return null;
     next = r.ws; newSpace ||= r.made; if (r.id) spaces.push(r.id);
   }
@@ -344,13 +346,13 @@ export function parseCaseTemplates(v: unknown): CaseTemplate[] {
       for (const id of texts(s.panels)) known.add(id);
     }
     fromLayouts(sets, t.layouts, known);
-    const more = list(t.more).flatMap((s) => (isObj(s) && str(s.name) ? [{ name: str(s.name), ...(s.work === true ? { work: true as const } : {}) }] : []));
+    const more = list(t.more).flatMap((s) => (isObj(s) && str(s.name) ? [{ name: str(s.name), ...(s.work === true ? { work: true as const } : s.priv === true ? { priv: true as const } : {}) }] : []));
     const planned = parseTplPlan(t.plan, t.sheets, sets);
     if (!sets.length && !planned.plan?.pads) continue;
     const g = isObj(t.group) && str(t.group.name) ? { name: str(t.group.name), ...(typeof t.group.color === 'string' && HEX.test(t.group.color) ? { color: t.group.color } : {}), panels: [] } : undefined;
     out.push({
       id: t.id, name: str(t.name, 60), space: str(t.space) || T.noSpace, layouts: [],
-      ...(t.work === true ? { work: true as const } : {}),
+      ...(t.work === true ? { work: true as const } : t.priv === true ? { priv: true as const } : {}),
       ...(typeof t.color === 'string' && HEX.test(t.color) ? { color: t.color } : {}),
       ...(more.length ? { more } : {}),
       sets,

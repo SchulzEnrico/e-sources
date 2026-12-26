@@ -79,7 +79,7 @@ export interface PanelGroups {
   /** Gesetzt, wenn das Portal gerade zurücktritt: Name der hervorgehobenen Gruppe und Art. */
   recede?: { group: string; mode: 'dim' | 'pause' | 'hide' };
   /** V264 (F-116 FS3): im Feierabend ausgeblendet – Name des Arbeits-Space, „Jetzt arbeiten“ am Ort. */
-  offWork?: { space: string; onWork: () => void };
+  offWork?: { space: string; /** A542: ruht bei der Arbeit, sonst im Feierabend */ atWork?: boolean; onWork: () => void };
   onShowThis: () => void;
   onShowAll: () => void;
 }
@@ -520,7 +520,7 @@ export function SpacePage(props: { ws: Workspace; kind: AW.SpaceKind; id: string
     props.dispatch({ type: 'ownSpace', kind: props.kind, id: props.id, space: x.space });
     props.say?.(AFTER_WORK_TEXT.spaceSaid(props.what, x.space === null ? c.from.name : x.name, x.space === null));
   };
-  const mark = (x: AW.SpaceChoice) => (x.work ? AFTER_WORK_TEXT.spaceWorkMark : '');
+  const mark = (x: AW.SpaceChoice) => (x.work ? AFTER_WORK_TEXT.spaceWorkMark : x.priv ? AFTER_WORK_TEXT.privMark : '');
   return (
     <>
       {!props.alone && <Item icon="back" back onClick={() => props.go('')}>{PORTAL_HEAD_TEXT_BACK()}</Item>}
@@ -1031,7 +1031,7 @@ export function PanelFrame(p: Props) {
   return (
     <section
       className={noteOver ? `${cls} win--noteover` : cls}
-      aria-description={p.groups?.offWork ? AFTER_WORK_TEXT.hiddenWhy(p.groups.offWork.space) : p.groups?.recede ? GROUP_TEXT.recede(p.groups.recede.group) : p.inspect?.lit && !showsInsp ? INSPECT_TEXT.lit : undefined}
+      aria-description={p.groups?.offWork ? (p.groups.offWork.atWork ? AFTER_WORK_TEXT.privWhy : AFTER_WORK_TEXT.hiddenWhy)(p.groups.offWork.space) : p.groups?.recede ? GROUP_TEXT.recede(p.groups.recede.group) : p.inspect?.lit && !showsInsp ? INSPECT_TEXT.lit : undefined}
       onDragOver={(e) => {
         if (!url || !e.dataTransfer.types.includes(DRAG_NOTE) || dropTaken(e)) return;
         e.preventDefault();
@@ -2035,12 +2035,12 @@ export function PanelFrame(p: Props) {
           )}
           {p.groups?.offWork ? (
             // V264 (F-116 FS3): Feierabend – Lage bleibt, Inhalt ruht; zurück zur Arbeit am Ort
-            <div className="win__hidden" role="group" aria-label={AFTER_WORK_TEXT.hidden}>
+            <div className="win__hidden" role="group" aria-label={p.groups.offWork.atWork ? AFTER_WORK_TEXT.privHidden : AFTER_WORK_TEXT.hidden}>
               <Icon name="hide" size={24} />
-              <span className="win__paused-title">{AFTER_WORK_TEXT.hidden}</span>
-              <span className="win__paused-host">{AFTER_WORK_TEXT.hiddenWhy(p.groups.offWork.space)}</span>
+              <span className="win__paused-title">{p.groups.offWork.atWork ? AFTER_WORK_TEXT.privHidden : AFTER_WORK_TEXT.hidden}</span>
+              <span className="win__paused-host">{(p.groups.offWork.atWork ? AFTER_WORK_TEXT.privWhy : AFTER_WORK_TEXT.hiddenWhy)(p.groups.offWork.space)}</span>
               <span className="win__hidden-btns">
-                <button type="button" className="help__run" onClick={p.groups.offWork.onWork}>{AFTER_WORK_TEXT.backToWork}</button>
+                <button type="button" className="help__run" onClick={p.groups.offWork.onWork}>{p.groups.offWork.atWork ? AFTER_WORK_TEXT.toOff : AFTER_WORK_TEXT.backToWork}</button>
               </span>
             </div>
           ) : p.groups?.recede?.mode === 'hide' ? (

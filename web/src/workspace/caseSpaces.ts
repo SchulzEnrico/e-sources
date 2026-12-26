@@ -14,5 +14,12 @@ export const shareSpace = (a: Lies, b: Lies): boolean => { const x = spacesOfCas
 export function spaceFields(ids: readonly string[]): { space: string; more?: string[] } { const [space = '', ...more] = [...new Set(ids.filter(Boolean))]; return more.length ? { space, more } : { space }; }
 /** Case mit genau diesen Spaces */
 export function withSpaces(c: Case, ids: readonly string[]): Case { const { more: _m, ...rest } = c; return { ...rest, ...spaceFields(ids) }; } // eslint-disable-line @typescript-eslint/no-unused-vars
-/** Der Space, der für den Feierabend zählt: Liegt der Case auch in einem privaten, ruht er nicht. Nur wenn alle Arbeit sind, gilt der erste */
-export const restSpace = (ws: Workspace, c: Lies): string => { const all = spacesOfCase(c); return all.find((id) => !ws.spheres.find((s) => s.id === id)?.work) ?? all[0] ?? ''; };
+/**
+ * Der Space, der fürs Ausruhen zählt: Ein Case ruht im Feierabend nur, wenn alle seine Spaces Arbeit sind, und bei der Arbeit (A542) nur,
+ * wenn alle dann ruhen. Zuerst also einer, der nie ruht; sind sie gemischt, gilt keiner.
+ */
+export const restSpace = (ws: Workspace, c: Lies): string => {
+  const all = spacesOfCase(c); const at = (id: string) => ws.spheres.find((s) => s.id === id);
+  const never = all.find((id) => !at(id)?.work && !at(id)?.priv); if (never !== undefined) return never;
+  return all.every((id) => at(id)?.work) || all.every((id) => at(id)?.priv) ? all[0] ?? '' : '';
+};

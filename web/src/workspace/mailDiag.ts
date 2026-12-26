@@ -108,7 +108,7 @@ export function taskDiag(ws: Workspace, show: TaskShow, now = Date.now(), seen: 
         faellig: n.due!,
         zustand: n.state ?? 'open',
         sheets,
-        ...(sp ? { space: `${sp.name}${sp.work ? ' (Arbeit)' : ''}` } : {}),
+        ...(sp ? { space: `${sp.name}${sp.work ? ' (Arbeit)' : sp.priv ? ' (ruht bei der Arbeit)' : ''}` } : {}),
         sichtbar: listed(n),
         ...(grund ? { grund } : {}),
       };

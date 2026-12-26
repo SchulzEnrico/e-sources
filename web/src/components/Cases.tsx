@@ -25,6 +25,7 @@ import { MoreLine } from './MoreLine';
 import { CaseAlso, SpaceButton, SpacePick } from './CaseSpaces';
 import { CaseWhenRow, whenText } from './CaseTime';
 import { PlanEdit } from './PlanEdit';
+import { VacationPart } from './Vacation';
 import { PlanPic } from './PlanPic';
 import { backdropClose } from '../workspace/backdrop';
 
@@ -178,6 +179,7 @@ export function RemoveButton({ name, ask, onRemove }: { name: string; ask: strin
 export function CasesDialog({ ws, dispatch, say, onClose, call, onCase }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void; /** Bildschirm des Desks, für „Vom Desk übernehmen“ */ call?: () => CaseCall; /** A540: Case aufrufen, der Dialog schließt vorher */ onCase?: (id: string) => void }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [start] = useState(() => Cs.snapCases(ws));
+  const [startTimes] = useState(() => ({ plan: ws.workPlan, vacation: ws.vacation })); // A542: „Zurücksetzen“ nimmt auch Zeitplan und Urlaub zurück
   const [undo, setUndo] = useState<{ snap: Cs.CasesSnap; name: string } | null>(null);
   const [spaceOpen, setSpaceOpen] = useState(''); // A539
   const [back] = useState(() => document.activeElement as HTMLElement | null);
@@ -188,7 +190,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, call, onCase }: { ws: 
   const groupChoices = groupDesks.flatMap((d) =>
     (ws.deskGroups?.[d] ?? []).map((g) => ({ id: g.id, label: groupDesks.length > 1 ? `${g.name} (${d ? (ws.windows.find((w) => w.id === d)?.name ?? d) : 'Main Desk'})` : g.name })),
   );
-  const changed = JSON.stringify(start) !== JSON.stringify(Cs.snapCases(ws));
+  const changed = JSON.stringify([start, startTimes]) !== JSON.stringify([Cs.snapCases(ws), { plan: ws.workPlan, vacation: ws.vacation }]);
   const focusLater = (sel: string) => window.setTimeout(() => dlg.current?.querySelector<HTMLElement>(sel)?.focus(), 0);
 
   useEffect(() => {
@@ -326,6 +328,13 @@ export function CasesDialog({ ws, dispatch, say, onClose, call, onCase }: { ws: 
                   <input type="checkbox" checked={!!s.work} aria-label={AT.workOf(s.name)} onChange={(e) => { dispatch({ type: 'spaceWork', id: s.id, work: e.target.checked }); say(AT.workSaid(s.name, e.target.checked)); }} />
                   <span>{AT.workBox}</span>
                 </label>
+                {/* A542: das Gegenstück, nur wo es Sinn ergibt */}
+                {!s.work && (
+                  <label className="cases__work cases__priv" title={AT.privBoxHint}>
+                    <input type="checkbox" checked={!!s.priv} aria-label={AT.privOf(s.name)} onChange={(e) => { dispatch({ type: 'spacePriv', id: s.id, priv: e.target.checked }); say(AT.privSaid(s.name, e.target.checked)); }} />
+                    <span>{AT.privBox}</span>
+                  </label>
+                )}
                 <RemoveButton name={s.name} ask={CT.askSpace(s.name, mine.length)} onRemove={() => removed(s.name, { type: 'spaceDelete', id: s.id })} />
               </NameRow>
               {mine.length === 0 ? (
@@ -351,6 +360,8 @@ export function CasesDialog({ ws, dispatch, say, onClose, call, onCase }: { ws: 
         changed={changed}
         onReset={() => {
           dispatch({ type: 'casesRestore', snap: start });
+          if (JSON.stringify(startTimes.plan) !== JSON.stringify(ws.workPlan)) dispatch({ type: 'workPlan', plan: startTimes.plan ?? null, now: Date.now() });
+          if (JSON.stringify(startTimes.vacation) !== JSON.stringify(ws.vacation)) dispatch({ type: 'vacation', list: startTimes.vacation ?? [], now: Date.now() });
           setUndo(null);
           say(DIALOG_TEXT.resetDone);
         }}
@@ -440,7 +451,7 @@ function AfterWorkPart({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Act
                     {ws.spheres.map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.name}
-                        {x.work ? ` · ${AT.workBox}` : ''}
+                        {x.work ? ` · ${AT.workBox}` : x.priv ? AT.privMark : ''}
                       </option>
                     ))}
                   </select>
@@ -492,6 +503,7 @@ function AfterWorkPart({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Act
           </div>
         )}
       </section>
+      <VacationPart ws={ws} dispatch={dispatch} say={say} />
     </>
   );
 }

@@ -50,6 +50,7 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'afterWorkDesk', sel: '.aw-deskhint', help: 'afterWork' },
   { id: 'caseTemplates', sel: '.cases__tpls', help: 'cases' },
   { id: 'caseTime', sel: '.csets__clock, .tb-casebox', help: 'cases' },
+  { id: 'casePlan', sel: '.csets__plan', help: 'cases' }, // A535 (P2)
   { id: 'caseTake', sel: '.csets__take', help: 'cases' },
   { id: 'caseSets', sel: '.csets__assign', help: 'cases' },
   { id: 'caseSetsCall', sel: '.csets__call', affects: ['main'], help: 'cases' },

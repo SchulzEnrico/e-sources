@@ -15468,3 +15468,52 @@ select.ccard__in { min-height: 32px; font: inherit; font-size: 14px; }
 /* Rad „Case“ und Projekt-Filter zugleich: Im schmalen Fenster zeigt der Filter nur sein Logo, der Name steht im Tooltip */
 @media (max-width: 1300px) { .toolbar > .brand:has(.tb-casewheelbox) .dpj__chip :is(.dpj__name, .dpj__caret) { display: none; } }
 @media (max-width: 1100px) { .toolbar > .brand:has(.tb-casewheelbox) .tb-win__pj { display: none; } .toolbar > .brand:has(.tb-casewheelbox):has(.dpj.is-bound) { gap: 4px; } :root[data-theme] .toolbar.toolbar.toolbar.toolbar.toolbar > .brand:has(.tb-casewheelbox) button.dpj__x { display: none; } }
+/* A535 (F-290, P2): Plan eines Case im kleinen Bild bearbeiten. Solange er offen ist, nimmt die Karte die ganze Breite */
+.csets__list li.ccard:has(.planed) { grid-column: 1 / -1; }
+.ccard:has(.planed) > .ccard__pic, .ccard:has(.planed) .csets__chips { display: none; }
+.planed { flex: 1 0 100%; min-width: 0; display: grid; gap: 10px; padding: 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); hyphens: none; }
+.planed p { margin: 0; font-size: 14px; }
+.planed.is-dragging, .planed.is-dragging * { cursor: grabbing !important; user-select: none; }
+.planed__cap { font-size: 13px; font-weight: 600; color: var(--group-text); }
+.planed__tpls, .planed__tray { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.planed button.planed__tpl { position: relative; width: 56px; height: 32px; min-height: 0; padding: 0; border-radius: 6px; }
+.planed__tpl > i { position: absolute; box-sizing: border-box; border: 2px solid transparent; background: color-mix(in srgb, currentColor 55%, transparent); background-clip: padding-box; border-radius: 4px; }
+.planed button.planed__tpl[aria-pressed='true'], .planed__bar button[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: -1px; }
+/* Bild und Ablage bleiben zusammen im Blick, das Cockpit ist höchstens 72vh hoch */
+.planed__main { display: grid; grid-template-columns: minmax(0, 74vh) minmax(260px, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .planed__main { grid-template-columns: minmax(0, 1fr); } }
+.planed button.planed__slot { margin: 0; min-height: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-size: 14px; cursor: grab; touch-action: none; }
+.planed button.planed__slot.is-free { cursor: pointer; color: var(--muted); }
+.planed__slot.is-free::before { border-style: dashed; }
+.planed button.planed__slot[aria-pressed='true']::before { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
+.planed button.planed__slot:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; z-index: 1; }
+.planed__pad { pointer-events: none; }
+.planed__line { position: absolute; z-index: 2; width: 12px; margin-left: -6px; cursor: col-resize; touch-action: none; }
+.planed__line.is-flat { width: auto; height: 12px; margin: -6px 0 0; cursor: row-resize; }
+.planed__line::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: min(28px, 60%); transform: translate(-50%, -50%); border-radius: 2px; background: color-mix(in srgb, currentColor 60%, transparent); }
+.planed__line.is-flat::after { width: min(28px, 60%); height: 4px; }
+.planed__line:is(:hover, :focus-visible)::after { background: var(--accent); }
+.planed__line:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 4px; }
+.planed__drop { position: absolute; z-index: 3; display: grid; place-items: center; box-sizing: border-box; padding: 4px; border: 2px solid currentColor; border-radius: 8px; background: color-mix(in srgb, var(--panel, Canvas) 95%, transparent); font-size: 13px; text-align: center; pointer-events: none; }
+.planed__ghost { position: fixed; z-index: 5000; transform: translate(12px, 12px); padding: 4px 10px; border-radius: 6px; border: 1px solid currentColor; background: var(--panel, Canvas); color: var(--text, CanvasText); font-size: 14px; pointer-events: none; }
+.planed__edit { display: grid; gap: 8px; min-width: 0; }
+.planed__edit h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+.csets__list .planed__sets, .planed__sets { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }
+.csets__list .planed__sets li, .planed__sets li { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.planed__setname { min-width: 0; overflow-wrap: anywhere; } .planed__sets .sset__x { margin-left: auto; } .planed__sets .help__run { opacity: 1; margin: 0; }
+.planed__field { display: grid; gap: 2px; font-size: 13px; } .planed__field select { min-height: 32px; width: 100%; font: inherit; font-size: 14px; }
+.planed__bar { flex-wrap: wrap; max-width: 100%; } .planed .kbar button { min-height: 32px; font-size: 14px; }
+.planed__tray { padding: 8px; border-radius: 8px; border: 1px dashed color-mix(in srgb, currentColor 35%, transparent); }
+.planed__tray.is-on { border-color: currentColor; border-style: solid; }
+.planed button.planed__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin: 0; padding: 4px 12px; border-radius: 6px; font-size: 14px; cursor: grab; touch-action: none; }
+.planed__tray .help__text { font-size: 14px; }
+.planed .planed__undo { min-height: 32px; margin: 0; font-size: 14px; }
+.planed__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .planed__foot .help__text { flex: 1 1 24ch; margin: 0; }
+.planed__undo[aria-disabled='true'] { opacity: 0.55; }
+@media (hover: none), (pointer: coarse) {
+  .planed .kbar button, .planed .planed__undo, .planed button.planed__chip, .planed__field select { min-height: 44px; } .planed button.planed__tpl { width: 64px; height: 44px; } .planed__sets :is(.sset__x, .help__run) { min-width: 44px; min-height: 44px; }
+  .planed__line { width: 28px; margin-left: -14px; } .planed__line.is-flat { width: auto; height: 28px; margin: -14px 0 0; }
+}
+@media (forced-colors: active) { .planed__tpl > i { background: CanvasText; } .planed__line::after { background: CanvasText; } .planed button.planed__slot[aria-pressed='true']::before { border-color: Highlight; } }
+/* A535: Mit „Plan bearbeiten“ sind es fünf Knöpfe, der Satz darüber bekommt im Dialog eine eigene Zeile */
+.cases .csets__names { flex-basis: 100%; }

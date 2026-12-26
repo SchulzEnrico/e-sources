@@ -2,6 +2,7 @@ import { guestSafe } from '../workspace/guestMode';
 import { KeptFrame, keptFrameOf } from './KeptFrame';
 import { focusShown, useOverflow } from './Overflow';
 import { OVERFLOW_TEXT } from '../workspace/terms';
+import { tipUrl } from '../workspace/tipUrl';
 import { DevBar } from './DevBar';
 import { INSPECT_TEXT } from '../workspace/terms';
 import { dropSource, publishSource } from '../workspace/inspectSource';
@@ -1840,7 +1841,7 @@ export function PanelFrame(p: Props) {
               onDragOver={(e) => dragTab.current && e.preventDefault()}
               onDrop={(e) => dropTab(e, i)}
               onClick={() => p.onSelectTab(t.id)}
-              title={`${t.url ?? tabLabel(t, p.ws)}${isPaused(t) ? ` · ${PAUSE_TEXT.paused}` : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? ` · ${PAUSE_TEXT.tabKept}` : ''}${t.id === tab.id && reloadMin ? ` · ${RELOAD_TEXT.badge(reloadMin)}` : ''}${linksIn ? ` · ${LINK_TO_TEXT.badge(linksIn.name)}` : ''}`}
+              title={`${t.url ? tipUrl(t.url) : tabLabel(t, p.ws)}${isPaused(t) ? ` · ${PAUSE_TEXT.paused}` : (t.keep || p.keptBySource?.(t.url)) && !p.panel.keep ? ` · ${PAUSE_TEXT.tabKept}` : ''}${t.id === tab.id && reloadMin ? ` · ${RELOAD_TEXT.badge(reloadMin)}` : ''}${linksIn ? ` · ${LINK_TO_TEXT.badge(linksIn.name)}` : ''}`}
             >
               <span className="tab__label">{(WP.isPage(t.url) && WP.pageState(frameKey(t))?.title) || tabLabel(t, p.ws)}</span>
               {/* F-201/F-202: Pause-Zeichen vor dem × – Zustand auf einen Blick, Klick öffnet das Pause-Menü */}

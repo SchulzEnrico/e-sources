@@ -14,7 +14,7 @@ import { type ScreenSetup, layoutKey, specOf } from './screen';
 import { opensOutside } from './sourceOpen';
 import * as T from './tree';
 import { padsOf, setPlace, tabAlive } from './pads';
-import type { Arrangement, Case, Pad, PanelMeta, PortalSet, Workspace } from './types';
+import type { Arrangement, Case, CasePlan, Pad, PanelMeta, PortalSet, Workspace } from './types';
 import { STACK_MAX, ensureAreaNames, newId, newPanel, panelsIn } from './workspace';
 
 export const caseOfDesk = (ws: Workspace, win: string | undefined): Case | undefined => { const id = caseIdOf(win); return id ? casesOf(ws).find((c) => c.id === id) : undefined; };
@@ -123,4 +123,9 @@ export function takePlan(ws: Workspace, caseId: string, setup: ScreenSetup): Too
 export function dropPlan(ws: Workspace, caseId: string): Workspace {
   if (!casesOf(ws).some((c) => c.id === caseId && c.plan)) return ws;
   return { ...ws, scenarios: casesOf(ws).map((c) => { if (c.id !== caseId) return c; const { plan: _p, ...rest } = c; return rest; }) }; // eslint-disable-line @typescript-eslint/no-unused-vars
+}
+/** A535 (P2): Plan und Collections genau so setzen, wie der Editor im kleinen Bild sie zeigt */
+export function setPlan(ws: Workspace, caseId: string, plan: CasePlan | undefined, sets: readonly string[]): Workspace {
+  if (!casesOf(ws).some((c) => c.id === caseId)) return ws;
+  return { ...ws, scenarios: casesOf(ws).map((c) => { if (c.id !== caseId) return c; const { plan: _p, sets: _s, ...rest } = c; return { ...rest, ...(sets.length ? { sets: [...sets] } : {}), ...(plan ? { plan } : {}) }; }) }; // eslint-disable-line @typescript-eslint/no-unused-vars
 }

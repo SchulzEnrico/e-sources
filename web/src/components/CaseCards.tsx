@@ -5,6 +5,7 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { caseHasContent, caseIsOpen } from '../workspace/caseOpen';
 import { planSets } from '../workspace/casePlan';
+import { evenTree } from '../workspace/planEdit';
 import { setsOfCase } from '../workspace/caseSets';
 import * as Cs from '../workspace/cases';
 import { viewById } from '../workspace/notes';
@@ -25,7 +26,7 @@ function PlanPic({ ws, c, sets }: { ws: Workspace; c: Case; sets: PortalSet[] })
   const plan = c.plan; const known = (id: string) => sets.find((s) => s.id === id);
   let slots: { id: string; list: PortalSet[]; r: T.FRect }[] = [];
   if (plan?.tree) slots = [...T.rects(plan.tree)].map(([id, r]) => ({ id, r, list: (plan.slots[id] ?? []).flatMap((s) => known(s) ?? []) }));
-  else if (sets.length) slots = [...T.rects(T.standard(sets.slice(0, 6).map((s) => s.id), 2, Math.max(2, Math.ceil(Math.min(6, sets.length) / 2)), 'landscape'))].map(([id, r]) => ({ id, r, list: known(id) ? [known(id)!] : [] }));
+  else if (sets.length) slots = [...T.rects(evenTree(sets.map((s) => s.id)))].map(([id, r]) => ({ id, r, list: known(id) ? [known(id)!] : [] }));
   const pads = (plan?.pads ?? []).filter((p) => p.place && !p.docked);
   return (
     <div className={`ccard__pic${plan ? '' : ' is-even'}`} aria-hidden="true">

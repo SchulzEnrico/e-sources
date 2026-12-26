@@ -25,7 +25,7 @@ import { type CaseCall, callCase, setCaseSet } from './caseSets';
 import { caseIdOf, isCaseDesk } from './caseDeskId';
 import * as Co from './caseOpen';
 import { setCaseMeets, setCaseWhen } from './caseTime';
-import type { CaseWhen } from './types';
+import type { CasePlan, CaseWhen } from './types';
 import { useEffect, useReducer, useRef } from 'react';
 import * as LU from './layoutUndo';
 import type { Lines, Orientation, ScreenClassId, ScreenSetup } from './screen';
@@ -340,6 +340,7 @@ export type Action =
   /** A533 (F-290): Case als eigener Desk; `casePlan` ohne `setup` entfernt den Plan */
   | { type: 'caseOpen'; caseId: string; setup: ScreenSetup; max: number }
   | { type: 'casePlan'; caseId: string; setup?: ScreenSetup }
+  | { type: 'casePlanSet'; caseId: string; plan?: CasePlan; sets: string[] }
   | { type: 'caseSet'; caseId: string; set: string; on: boolean }
   | { type: 'caseWhen'; caseId: string; /** A509 (F-117): null = keine Uhrzeit */ when: CaseWhen | null }
   | { type: 'caseMeets'; caseId: string; /** A511 (F-117): vor Terminen vorschlagen */ on: boolean }
@@ -1693,6 +1694,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return Co.openCase(ws, a.caseId, a.setup, a.max)?.ws ?? ws;
     case 'casePlan':
       return a.setup ? Co.takePlan(ws, a.caseId, a.setup)?.ws ?? ws : Co.dropPlan(ws, a.caseId);
+    case 'casePlanSet':
+      return Co.setPlan(ws, a.caseId, a.plan, a.sets);
     case 'casePick':
       if (a.call) return callCase(ws, a.win, a.caseId, a.call).ws;
       // V209 (F-64 G7): hat der Case eine Gruppe dieses Desks, wird sie gleich hervorgehoben

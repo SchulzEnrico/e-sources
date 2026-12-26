@@ -22,6 +22,7 @@ import { DialogFoot } from './DialogFoot';
 import { Icon } from './Icon';
 import { MoreLine } from './MoreLine';
 import { CaseWhenRow, whenText } from './CaseTime';
+import { PlanEdit } from './PlanEdit';
 import { backdropClose } from '../workspace/backdrop';
 
 const colorName = (c?: string) => {
@@ -382,6 +383,7 @@ export function CaseSets({ ws, c, dispatch, say, children, desk, chips, startOpe
   const drop = () => { const snap = Cs.snapCases(ws); dispatch({ type: 'casePlan', caseId: c.id }); tell(ST.dropped(c.name), snap); };
   const size = planSize(c.plan);
   const [open, setOpen] = useState(!!startOpen); const btn = useRef<HTMLButtonElement>(null);
+  const [edit, setEdit] = useState(false); const editBtn = useRef<HTMLButtonElement>(null); // A535 (P2)
   const [clock, setClock] = useState(false); const clockBtn = useRef<HTMLButtonElement>(null);
   const mine = setsOfCase(ws, c); const all = ws.portalSets ?? [];
   return (
@@ -395,10 +397,12 @@ export function CaseSets({ ws, c, dispatch, say, children, desk, chips, startOpe
         {children}
         <button type="button" ref={btn} className="help__run csets__assign" aria-expanded={open} aria-label={open ? undefined : ST.assignOf(c.name)} onClick={() => setOpen(!open)}>{open ? ST.done : ST.assign}</button>
         <button type="button" ref={clockBtn} className="help__run csets__assign csets__clock" aria-expanded={clock} aria-label={clock ? undefined : WT.of(c.name)} onClick={() => setClock(!clock)}>{clock ? ST.done : WT.set}</button>
+        <button type="button" ref={editBtn} className="help__run csets__assign csets__plan" aria-expanded={edit} aria-label={edit ? undefined : ST.editOf(c.name)} onClick={() => setEdit(!edit)}>{edit ? ST.done : ST.edit}</button>
         {desk && <button type="button" ref={takeBtn} className="help__run csets__assign csets__take" title={ST.takeHint} aria-label={ST.takeOf(c.name)} onClick={take}>{ST.take}</button>}
         {c.plan && <button type="button" data-del="" className="help__run csets__assign csets__noplan" aria-label={ST.dropOf(c.name)} onClick={drop}>{ST.drop}</button>}
       </span>
       {took && <p ref={note} className="csets__note" role="status">{took.text}{took.snap && <>{' '}<button type="button" className="help__run" onClick={() => { dispatch({ type: 'casesRestore', snap: took.snap! }); setTook(null); say(CT.undone(c.name)); takeBtn.current?.focus(); }}><Icon name="undo" size={13} className="icon icon--inline" /> {CT.undo}</button></>}</p>}
+      {edit && <PlanEdit ws={ws} c={c} dispatch={dispatch} say={say} onClose={() => { setEdit(false); editBtn.current?.focus(); }} />}
       {open && (all.length ? (
         <div className="csets__pick" role="group" aria-label={ST.assignOf(c.name)} onKeyDown={(e) => escape(e, () => { setOpen(false); btn.current?.focus(); })}>
           {all.map((s) => { const on = mine.some((m) => m.id === s.id); return (

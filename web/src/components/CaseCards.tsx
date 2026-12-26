@@ -10,7 +10,8 @@ import { setsOfCase } from '../workspace/caseSets';
 import * as Cs from '../workspace/cases';
 import { sheetTitle } from '../workspace/pads';
 import type { ScreenSetup } from '../workspace/screen';
-import { CASE_SET_TEXT as ST, CASE_TEXT as CT } from '../workspace/terms';
+import { CASE_SET_TEXT as ST, CASE_TEXT as CT, PROJECT_CASE_TEXT as PJT } from '../workspace/terms';
+import { projectOfCase } from '../workspace/projectCase';
 import * as T from '../workspace/tree';
 import type { Case, PortalSet, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
@@ -22,7 +23,7 @@ const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 const at = (r: { x: number; y: number; w: number; h: number }) => ({ left: pc(r.x), top: pc(r.y), width: pc(r.w), height: pc(r.h) });
 
 /** Kleines Bild: Slots mit der vorderen Collection, Pads mit festem Platz daneben, schwebende gestrichelt darüber. Ohne Plan gleich große Slots, mit Stammplatz dort. Der Text daneben sagt dasselbe */
-function PlanPic({ ws, c, sets }: { ws: Workspace; c: Case; sets: PortalSet[] }) {
+export function PlanPic({ ws, c, sets }: { ws: Workspace; c: Case; sets: PortalSet[] }) {
   const plan = c.plan; const known = (id: string) => sets.find((s) => s.id === id);
   let slots: { id: string; list: PortalSet[]; r: T.FRect }[] = [];
   if (plan?.tree) slots = [...T.rects(plan.tree)].filter(([id]) => plan.slots[id]).map(([id, r]) => ({ id, r, list: (plan.slots[id] ?? []).flatMap((s) => known(s) ?? []) }));
@@ -65,6 +66,7 @@ export function CaseCards(p: { ws: Workspace; dispatch: (a: Action) => void; say
         <RemoveButton name={c.name} ask={CT.askCase(c.name)} onRemove={() => remove(c)} />
       </NameRow>
       <PlanPic ws={ws} c={c} sets={sets} />
+      {projectOfCase(ws, c) && <p className="sset__at ccard__project">{PJT.of(projectOfCase(ws, c)!.name)}</p>}
       {rest.length > 0 && <p className="sset__at">{ST.rest(rest.map((x) => x.name))}</p>}
       <CaseSets ws={ws} c={c} dispatch={p.dispatch} say={p.say} desk={p.desk} chips startOpen={made === c.id}>
         {caseHasContent(ws, c) && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, sets.length)} onClick={() => p.onCase(c.id)}><Icon name="collection" className="icon icon--inline" /> {caseIsOpen(ws, c.id) ? ST.show : ST.call}</button>}

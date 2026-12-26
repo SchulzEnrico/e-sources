@@ -788,6 +788,7 @@ function DeskApp(props: DeskProps) {
   /** V108 (F-222 E1/E6): Cockpit „Entscheidungen“ – '' = ohne bestimmte Entscheidung, sonst deren Id. */
   const [overviewDecision, setOverviewDecision] = useState<string | null>(null);
   /** V183 (Suche, S4): Person, mit der das Cockpit „Personen“ aufgeht (nur beim Öffnen, danach wieder leer). */
+  const [overviewNamed, setOverviewNamed] = useState(false); // A538
   const [overviewPerson, setOverviewPerson] = useState<{ id: string; at: number } | null>(null);
   /** V95 (Bau 5): Fokus-Zeile öffnet „Notizen“ › „Fokus“. */
   const [overviewFocus, setOverviewFocus] = useState(false);
@@ -3442,6 +3443,14 @@ function DeskApp(props: DeskProps) {
     window.setTimeout(() => setOverview(true), 0);
     // nur für dieses Öffnen – später geht das Cockpit wieder wie gewohnt auf
     window.setTimeout(() => setOverviewPerson(null), 400);
+  }
+  /** A538 (F-290, P12): Aus dem Projekt ins Cockpit „Collections“, Fokus auf „Plan bearbeiten“ an diesem Case */
+  function editCaseInCockpit(id: string) {
+    for (const off of [setOverviewRules, setOverviewLayouts, setOverviewTasks, setOverviewNotes, setOverviewFocus, setOverviewFeedback]) off(false);
+    setOverviewDecision(null); setOverviewNamed(true);
+    setOverviewTop((toolbarRef.current?.getBoundingClientRect().bottom ?? 60) + 6);
+    setOverview(false); window.setTimeout(() => setOverview(true), 0);
+    window.setTimeout(() => { setOverviewNamed(false); const b = document.querySelector<HTMLElement>(`.overview .csets[data-case="${CSS.escape(id)}"] .csets__plan`); b?.closest('.ccard')?.scrollIntoView({ block: 'nearest' }); b?.focus(); }, 500);
   }
   /** V95 (P13) / V227: Cockpit „Notizen“ › „Fokus“ – vorher Klick auf die Fokus-Zeile, jetzt aus der Uhr */
   const openFocusCockpit = () => {
@@ -7957,6 +7966,7 @@ function DeskApp(props: DeskProps) {
           openPerson={overviewPerson?.id ?? null}
           openPersonAt={overviewPerson?.at}
           startFocus={overviewFocus}
+          startNamed={overviewNamed}
           onNotesNew={notesOff ? undefined : (kind) => (kind === 'pad' ? newPad(false) : kind === 'decision' ? newDecisionHere() : newNoteHere(kind, undefined, false))}
           onShowPad={notesOff ? undefined : showPad}
           onPadToDesk={notesOff ? undefined : padToDesk}
@@ -8111,7 +8121,7 @@ function DeskApp(props: DeskProps) {
           )}
           {projectsMode && (
             <div className="projlayer">
-              <ProjectCockpit ws={wsShown} dispatch={dispatchShown} say={sayLive} desk={{ win, shown: deskShown, onShow: showProject, onOwn: addOwnDesk }} />
+              <ProjectCockpit ws={wsShown} dispatch={dispatchShown} say={sayLive} desk={{ win, shown: deskShown, onShow: showProject, onOwn: addOwnDesk, onCase: pickCaseHere, onCaseEdit: editCaseInCockpit }} />
             </div>
           )}
           {padLayer()}

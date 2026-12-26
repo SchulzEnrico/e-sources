@@ -54,6 +54,7 @@ import { DESK_PROJECT_TEXT as DPT } from '../workspace/terms';
 import { MsgLine, useMsg } from './DeskProject';
 import { isCaseDesk } from '../workspace/caseDeskId';
 import { sampleText, PAPER_TEXT } from '../workspace/terms';
+import { ProjectCases } from './ProjectCases';
 import { ProjectSheet } from './ProjectSheet';
 import { LIVE_PROJECT, hasLiveProject, liveBlockedAt, liveCopyId, liveCounts, liveLocked } from '../workspace/liveProject';
 import { LIVE_STAND } from '../workspace/liveProjectData';
@@ -116,7 +117,7 @@ let lastShown: string | undefined;
 export const shownProjectId = (): string | undefined => lastShown;
 
 /** V117 (Inside): Desk dieses Fensters – zuletzt gezeigtes Projekt (PD9), merken, „Eigener Desk“ (PD2). */
-export type ProjectDeskProps = { win: string; shown?: string; onShow: (id: string | undefined) => void; onOwn: (project: string, justMade?: string, sheet?: string, msg?: ImportMsg) => void };
+export type ProjectDeskProps = { win: string; shown?: string; onShow: (id: string | undefined) => void; onOwn: (project: string, justMade?: string, sheet?: string, msg?: ImportMsg) => void; /** A538 (P12): Case aufrufen, im Cockpit „Collections“ bearbeiten */ onCase?: (id: string) => void; onCaseEdit?: (id: string) => void };
 
 export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dispatch: (a: Action) => void; say: (t: string) => void; desk?: ProjectDeskProps }) {
   const allRows = Pj.projectRows(ws);
@@ -1043,7 +1044,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           <>
           {/* V251: mit einer Seite steht die Meldung „Neues Projekt aus …“ direkt über dem Steckbrief */}
           {!second && copyNote?.pane === 1 && <p className="pj__fromMsg">{copyNoteView(1)}</p>}
-          <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} win={desk?.win} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} onMade={(pid, text, undo) => (setSel(pid), focusRow(pid), showCopy({ pane: 1, text, undo, back: shown.id }))} />
+          <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} win={desk?.win} onCase={desk?.onCase} onCaseEdit={desk?.onCaseEdit} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} onMade={(pid, text, undo) => (setSel(pid), focusRow(pid), showCopy({ pane: 1, text, undo, back: shown.id }))} />
           </>
           )}
           </div>
@@ -1108,7 +1109,7 @@ function UndoLine({ undo, dispatch, say, onBack }: { undo: { text: string; u: Pj
 type Patch = Partial<Omit<Project, 'id' | 'created' | 'changed'>>;
 
 /** Steckbrief der gewählten Zeile (MS Project: „Projektinfo“, ICB4: Projektsteckbrief). */
-function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, onOwnDesk, win, onImported, onMade }: { /** A534: gezeigter Desk, für „Nur dieses Projekt zeigen“ */ win?: string; ws: Workspace; p: Project; row: Pj.ProjectRow; dispatch: (a: Action) => void; say: (t: string) => void; boxRef: React.RefObject<HTMLElement>; onRename: () => void; onRemove: () => void; onOwnDesk?: () => void; onImported?: (pid: string, name: string, sheet?: string, msg?: ImportMsg) => void; onMade?: (pid: string, text: string, undo: CopyUndo) => void }) {
+function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, onOwnDesk, win, onCase, onCaseEdit, onImported, onMade }: { onCase?: (id: string) => void; onCaseEdit?: (id: string) => void; /** A534: gezeigter Desk, für „Nur dieses Projekt zeigen“ */ win?: string; ws: Workspace; p: Project; row: Pj.ProjectRow; dispatch: (a: Action) => void; say: (t: string) => void; boxRef: React.RefObject<HTMLElement>; onRename: () => void; onRemove: () => void; onOwnDesk?: () => void; onImported?: (pid: string, name: string, sheet?: string, msg?: ImportMsg) => void; onMade?: (pid: string, text: string, undo: CopyUndo) => void }) {
   // V118 (F-230, F10): Export/Import am Ort, Meldung unter den Knöpfen mit Rückgängig
   const [xMsg, setXMsg] = useState<{ text: string; undo?: () => void } | null>(null);
   const xTimer = useNoticeTimer();
@@ -1254,6 +1255,8 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
           {row.late > 0 && <b className="pj__late"> · {T.lateLabel(row.late)}</b>}
           {p.budget !== undefined && <> · {T.budget.replace(' (Euro)', '')}: {euro(p.budget)}</>}
         </p>
+      {/* A538 (F-290, P12): Cases zu diesem Projekt */}
+      <ProjectCases key={p.id} ws={ws} p={p} dispatch={dispatch} say={say} onCase={onCase} onEdit={onCaseEdit} />
       {/* V132 (F-232 P4): alles, was nicht im Report steht, in der zuklappbaren Leiste „Verwaltung“ */}
       <details className="pj__admin">
         <summary title={PAPER_TEXT.adminHint}>{PAPER_TEXT.admin}</summary>

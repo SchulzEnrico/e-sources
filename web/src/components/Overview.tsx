@@ -156,6 +156,8 @@ export interface OverviewProps {
   startRules?: boolean;
   /** V95 (F-206 Schritt 8, Bau 5): in „Notizen“ gleich die Seite „Fokus“ zeigen (Klick auf die Fokus-Zeile). */
   startFocus?: boolean;
+  /** A538: gleich in der Ansicht „Collections“ öffnen */
+  startNamed?: boolean;
   /** F-187: Modus „Layouts“ – Bedienung der Layouts und gleich in diesem Modus öffnen. */
   layoutOps?: LayoutOps;
   /** V91 (F-210 Schritt 5): nach Wechsel eines Notizen-Layouts in den Notes & Docs Desk schalten. */
@@ -337,7 +339,7 @@ export function Overview(p: OverviewProps) {
   /** V189 (F-248, W17): Ansicht „Aufgaben“ – alle Boards, Listen und Matrizen. */
   const [tasks, setTasks] = useState(!!p.startTasks && !!p.tasks);
   /** A503 (F-290): Ansicht „Benannte Portale“ – Portale mit eigenem Namen mit ihren Seiten. */
-  const [namedOn, setNamedOn] = useState(false);
+  const [namedOn, setNamedOn] = useState(!!p.startNamed && !!p.dispatch && !!p.onNamedPortal);
   const mode: Mode = namedOn ? 'named' : decisions ? 'decisions' : feedback ? 'feedback' : layouts ? 'layouts' : sources ? 'sources' : persons ? 'persons' : tasks ? 'tasks' : notes ? 'notes' : 'portals';
   const has: Partial<Record<Mode, boolean>> = { sources: true, portals: true, named: !!(p.dispatch && p.onNamedPortal), notes: !!canNotes, tasks: !!p.tasks, decisions: !!p.dispatch, persons: !!canNotes, layouts: !!p.layoutOps, feedback: !!p.dispatch };
   const modes = COCKPIT_ORDER.filter((m) => has[m]);

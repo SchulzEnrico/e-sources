@@ -127,6 +127,8 @@ export interface Case extends Named {
   meets?: true;
   /** A533 (F-290, Weg B): Plan mit Slots und Pads, gilt auf allen Geräten; fehlt = gleich große Slots */
   plan?: CasePlan;
+  /** A538 (F-290, P12): Projekt, zu dem der Case gehört (Id aus projects); gibt es das nicht mehr, bleibt der Case ohne */
+  project?: string;
 }
 
 /** A533 (F-290, P11): Pad im Plan eines Case */

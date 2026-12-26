@@ -50,6 +50,7 @@ import { clearDeskTints, restoreTints, setPanelTint, setSlotTint, type TintKind,
 import { type ImportPlan, applyImport } from './browserBookmarks';
 import { setSortRename, sortAll, sortInto } from './sortHelp';
 import { setCategoryIcon, setCategoryTint, setPanelCategory, setPanelNewCategory } from './category';
+import { type CaseWish, linkCase, makeProjectCase, undoProjectCase } from './projectCase';
 import * as Cs from './cases';
 import * as NS from './noteSources';
 import * as RCH from './research';
@@ -335,6 +336,9 @@ export type Action =
   | { type: 'caseAdd'; id: string; space: string; name: string; color?: string }
   | { type: 'caseEdit'; id: string; name?: string; color?: string | null; space?: string }
   | { type: 'caseDelete'; id: string }
+  | { type: 'projectCase'; wish: CaseWish }
+  | { type: 'projectCaseUndo'; id: string; made: string[] }
+  | { type: 'caseProject'; id: string; project: string | null }
   | { type: 'casesRestore'; snap: Cs.CasesSnap }
   | { type: 'casePick'; win: string; caseId: string | null; /** A504 (F-290 S9): seine benannten Portale mit aufrufen */ call?: CaseCall }
   /** A533 (F-290): Case als eigener Desk; `casePlan` ohne `setup` entfernt den Plan */
@@ -1687,6 +1691,12 @@ function step(ws: Workspace, a: Action): Workspace {
       return Cs.editCase(ws, a.id, a);
     case 'caseDelete':
       return Cs.deleteCase(ws, a.id);
+    case 'projectCase':
+      return makeProjectCase(ws, a.wish);
+    case 'projectCaseUndo':
+      return undoProjectCase(ws, a.id, a.made);
+    case 'caseProject':
+      return linkCase(ws, a.id, a.project);
     case 'casesRestore':
       return Cs.restoreCases(ws, a.snap);
     case 'caseSet':

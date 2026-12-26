@@ -15537,3 +15537,19 @@ select.ccard__in { min-height: 32px; font: inherit; font-size: 14px; }
 @media (forced-colors: active) { .planed__tpl > i { background: CanvasText; } .planed__line::after { background: CanvasText; } .planed button.planed__slot[aria-pressed='true']::before { border-color: Highlight; } }
 /* A535: Mit „Plan bearbeiten“ sind es fünf Knöpfe, der Satz darüber bekommt im Dialog eine eigene Zeile */
 .cases .csets__names { flex-basis: 100%; }
+
+/* A538 (F-290, P12): Cases am Steckbrief eines Projekts */
+.pjcase { display: grid; gap: 10px; margin: 12px 0; }
+.pjcase .cases__subhead { margin: 0; font-size: 15px; }
+.pjcase .csets__do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pjcase button, .pjcase select, .pjcase input:not([type='checkbox']) { min-height: 32px; font-size: 14px; }
+.pjcase__have, .pjcase__name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.pjcase__have select { max-width: 24ch; }
+.pjcase__name input { flex: 1 1 20ch; max-width: 48ch; min-width: 0; font: inherit; }
+.pjcase__form { display: grid; gap: 10px; }
+.pjcase__form fieldset { min-width: 0; margin: 0; padding: 6px 12px 10px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 8px; }
+.pjcase__form legend { padding: 0 6px; font-size: 14px; font-weight: 600; }
+.pjcase__form small { font-size: 13px; }
+.pjcase .help__text { font-size: 14px; }
+.pjcase__form .csets__pick { padding: 0; border: 0; }
+@media (hover: none), (pointer: coarse) { .pjcase button, .pjcase .csets__do button.csets__call, .pjcase .csets__do button.help__run, .pjcase select, .pjcase input:not([type='checkbox']), .pjcase__form .csets__pick label { min-height: 44px; } }

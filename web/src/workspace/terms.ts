@@ -7842,6 +7842,33 @@ export const CASE_SET_TEXT = {
     `Case „${c}“: ${portals} ${portals === 1 ? 'Collection' : 'Collections'}, ${pages ? `${pages} ${pages === 1 ? 'Seite' : 'Seiten'} geöffnet` : 'alles schon offen'}${away ? `, ${away} auf einem anderen Desk` : ''}${out ? `, ${out} nur außerhalb` : ''}`,
 };
 
+/** A538 (F-290, P12): Cases am Steckbrief eines Projekts */
+export const PROJECT_CASE_TEXT = {
+  head: 'Cases zu diesem Projekt',
+  lead: 'Ein Case öffnet als eigener Desk, was du für eine Arbeit am Projekt brauchst, z. B. Seiten zur Recherche, Tasks, Notizen und Docs.',
+  list: (p: string) => `Cases zum Projekt „${p}“`,
+  add: 'Case anlegen\u00a0…',
+  formOf: (p: string) => `Case zum Projekt „${p}“ anlegen`,
+  name: 'Name',
+  pick: 'Hake an, was der Case öffnen soll. Collections werden Slots. Notizen, Tasks und Docs bekommen je ein Pad.',
+  collections: 'Collections',
+  groups: { notes: 'Notizen aus dem Projekt', tasks: 'Tasks aus dem Projekt', docs: 'Docs aus dem Projekt' } as Record<string, string>,
+  fresh: 'neu anlegen',
+  cancel: 'Abbrechen',
+  made: (c: string, full: boolean) => (full ? `Case „${c}“ angelegt.` : `Case „${c}“ angelegt. Er öffnet noch nichts, Collections und Pads bekommt er in „Collections“.`),
+  edit: 'In „Collections“ bearbeiten',
+  editOf: (c: string) => `Case „${c}“ im Cockpit „Collections“ bearbeiten`,
+  editHint: 'Öffnet das Cockpit an diesem Case, dort stehen Plan, Collections, Uhrzeit, Name und Farbe',
+  takeOut: 'Aus dem Projekt nehmen',
+  takeOutOf: (c: string) => `Case „${c}“ aus dem Projekt nehmen`,
+  takeOutHint: 'Der Case bleibt und steht weiter im Cockpit „Collections“',
+  out: (c: string) => `Case „${c}“ gehört nicht mehr zum Projekt. Er steht weiter im Cockpit „Collections“.`,
+  have: 'Vorhandener Case',
+  choose: 'Zuordnen\u00a0…',
+  linked: (c: string) => `Case „${c}“ gehört jetzt zu diesem Projekt.`,
+  of: (p: string) => `Projekt: ${p}`,
+};
+
 /** A509 (F-117): Case zu seiner Uhrzeit vorschlagen */
 export const CASE_TIME_TEXT = {
   set: 'Uhrzeit\u00a0…',

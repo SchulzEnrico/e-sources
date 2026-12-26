@@ -85,18 +85,19 @@ function caseOfProject(ws: Workspace, id: string): string | null {
 }
 
 /** Laufende Projekte eines Cases – aus ihnen kommen seine Termine */
-export const projectsOfCase = (ws: Workspace, caseId: string): Project[] => (ws.projects ?? []).filter((p) => p.state !== 'stopped' && p.state !== 'done' && caseOfProject(ws, p.id) === caseId);
+export const projectsOfCase = (ws: Workspace, caseId: string): Project[] => (ws.projects ?? []).filter((p) => p.state !== 'stopped' && p.state !== 'done' && (caseOfProject(ws, p.id) === caseId || casesOf(ws).some((c) => c.id === caseId && c.project === p.id)));
 
 /** Termine, die gerade anstehen, für alle Cases mit `meets` */
 export function meetsNow(ws: Workspace, now: number): CaseMeet[] {
-  const on = new Map(casesOf(ws).filter((c) => c.meets).flatMap((c) => projectsOfCase(ws, c.id).map((p) => [p.id, c.id] as const)));
+  // A538: Ein Projekt kann mehrere Cases haben, jeder mit Haken schlägt sich vor
+  const on = new Map<string, string[]>(); for (const c of casesOf(ws)) if (c.meets) for (const p of projectsOfCase(ws, c.id)) on.set(p.id, [...(on.get(p.id) ?? []), c.id]);
   if (!on.size) return [];
   const from = now - MEET_AFTER * 60000; const to = now + MEET_BEFORE * 60000; const out: CaseMeet[] = [];
   for (const list of calendarItems(ws, isoDay(from), isoDay(to), { kinds: new Set(['project'] as const) }).values()) for (const x of list) {
-    const caseId = x.project && on.get(x.project);
-    if (!caseId || !x.time || x.done) continue;
+    const ids = x.project && on.get(x.project);
+    if (!ids || !x.time || x.done) continue;
     const key = `${x.day}T${x.time}`; const start = new Date(`${key}:00`).getTime();
-    if (start > from && start <= to) out.push({ caseId, start, time: x.time, title: x.title, key });
+    if (start > from && start <= to) for (const caseId of ids) out.push({ caseId, start, time: x.time, title: x.title, key });
   }
   return out;
 }

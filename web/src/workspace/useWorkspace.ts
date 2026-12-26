@@ -340,7 +340,8 @@ export type Action =
   /** A533 (F-290): Case als eigener Desk; `casePlan` ohne `setup` entfernt den Plan */
   | { type: 'caseOpen'; caseId: string; setup: ScreenSetup; max: number }
   | { type: 'casePlan'; caseId: string; setup?: ScreenSetup }
-  | { type: 'casePlanSet'; caseId: string; plan?: CasePlan; sets: string[] }
+  /** A536 (P11): `make` legt das Sheet eines neuen Pads gleich mit an, `drop` nimmt ein leeres beim Rückgängig wieder weg */
+  | { type: 'casePlanSet'; caseId: string; plan?: CasePlan; sets: string[]; make?: { id: string; kind: NoteViewKind; name: string }; drop?: string }
   | { type: 'caseSet'; caseId: string; set: string; on: boolean }
   | { type: 'caseWhen'; caseId: string; /** A509 (F-117): null = keine Uhrzeit */ when: CaseWhen | null }
   | { type: 'caseMeets'; caseId: string; /** A511 (F-117): vor Terminen vorschlagen */ on: boolean }
@@ -502,6 +503,8 @@ export type Action =
   // F-206 Schritt 3: Pads (Ids kommen vom Aufrufer, damit er weiß, was entsteht)
   | { type: 'padNew'; desk: string; id: string; sheet: string; place?: PadPlace; filler?: true }
   | { type: 'padPlace'; desk: string; id: string; place: PadPlace }
+  /** A536 (F-290, P11): Pad fest neben diesen Platz legen */
+  | { type: 'padTile'; setup: ScreenSetup; id: string; near: string; side: 'left' | 'right' | 'top' | 'bottom' }
   /** F-210 Schritt 4 (V90): Baum der Pads im Notes & Docs Desk setzen. */
   | { type: 'noteTree'; desk: string; tree: Node | null; key: string; realm?: NL.LayoutRealm }
   /** V192 (F-250 L6): Main Stage im Task Desk setzen/lösen, samt Baum mit bzw. ohne Blatt `@stage` */
@@ -1370,7 +1373,9 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'layoutUndo':
       return LU.restoreLayout(ws, a.snap);
     case 'padPlace':
-      return Pd.setPlace(ws, a.desk, a.id, a.place);
+      return Pd.setPlace(W.untilePad(ws, a.desk, a.id), a.desk, a.id, a.place);
+    case 'padTile':
+      return W.tilePad(ws, a.setup, a.id, a.near, a.side);
     case 'taskStage': {
       const next = TS.setTaskStage(ws, a.desk, a.stage).ws;
       return a.key && a.tree !== undefined ? NL.inRealm(next, a.desk, 'tasks', (w) => NT.setNoteTree(w, a.desk, a.tree ?? null, a.key!)) : next;
@@ -1694,8 +1699,11 @@ function step(ws: Workspace, a: Action): Workspace {
       return Co.openCase(ws, a.caseId, a.setup, a.max)?.ws ?? ws;
     case 'casePlan':
       return a.setup ? Co.takePlan(ws, a.caseId, a.setup)?.ws ?? ws : Co.dropPlan(ws, a.caseId);
-    case 'casePlanSet':
-      return Co.setPlan(ws, a.caseId, a.plan, a.sets);
+    case 'casePlanSet': {
+      let next = a.make ? No.createView(ws, a.make.kind, a.make.name, { id: a.make.id }).ws : ws;
+      next = Co.setPlan(next, a.caseId, a.plan, a.sets);
+      return a.drop && Pd.isEmptySheet(No.viewById(next, a.drop)) && !Pd.padWith(next, a.drop) ? (No.deleteView(next, a.drop)?.ws ?? next) : next;
+    }
     case 'casePick':
       if (a.call) return callCase(ws, a.win, a.caseId, a.call).ws;
       // V209 (F-64 G7): hat der Case eine Gruppe dieses Desks, wird sie gleich hervorgehoben

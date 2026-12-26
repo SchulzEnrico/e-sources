@@ -133,6 +133,8 @@ export interface PadProps {
    * Kopf ziehen = andocken/tauschen, Ränder = Grenze zum Nachbarn, Alt + Pfeil = mit Nachbar
    * tauschen, Alt + Umschalt + Pfeil = Grenze verschieben.
    */
+  /** A536 (F-290, P11): auf dem Desk eines Case hat das Pad einen festen Platz oder schwebt */
+  fix?: { on: boolean; toggle: () => void };
   /** V103 (Enrico): im Desk-/Project Desk – Pad nur noch im Notes & Docs Desk zeigen */
   toNotes?: () => void;
   tile?: {
@@ -157,7 +159,7 @@ export interface PadProps {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, stageBtn, plan, tile, onClosed, stage, toNotes, tear, far, moves }: PadProps) {
+export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, stageBtn, plan, tile, onClosed, stage, toNotes, tear, far, moves, fix }: PadProps) {
   const [live, setLive] = useState<PadPlace | null>(null);
   const [renaming, setRenaming] = useState(false);
   /** V88 (BL3): „Als Vorlage speichern …“ – Leiste unter dem Kopf */
@@ -1201,6 +1203,11 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
               {!dock && (
                 <Item icon="slot" disabled={!plan} hint={plan ? (tile ? PLAN_TEXT.notesMoveHint : PLAN_TEXT.padMoveHint) : undefined} title={plan ? undefined : PAD_TEXT.menuPlaceNotes} onClick={() => go('place')}>
                   {PAD_TEXT.menuPlace}
+                </Item>
+              )}
+              {fix && !dock && (
+                <Item icon="pin" checked={fix.on} hint={fix.on ? PAD_TEXT.fixOnHint : PAD_TEXT.fixOffHint} onClick={() => (close(), fix.toggle())}>
+                  {PAD_TEXT.fix}
                 </Item>
               )}
               {!dock && moves && !!moves().length && (

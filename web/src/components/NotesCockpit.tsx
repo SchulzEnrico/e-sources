@@ -27,7 +27,7 @@ import { NOTE_DOCS_TEXT as NDT } from '../workspace/terms';
 import * as Sh from '../workspace/sheets';
 import { padWith } from '../workspace/pads';
 import { padOpenResult } from '../workspace/useWorkspace';
-import { newId } from '../workspace/workspace';
+import { tiledPlace, newId } from '../workspace/workspace';
 import { COL_STATE_ICON, focusColLater } from './KanbanSheet';
 import { OpacitySlider, PAD_STEP, PAD_STEP_HOLD } from './Pad';
 import { tagHex } from '../workspace/tags';
@@ -92,7 +92,7 @@ export function NotesCockpit(p: NotesCockpitProps) {
     const ids = padsOn(ws, desk).map((x) => x.id).sort();
     return treeRects(syncNoteTree(noteTreeOf(ws, desk, ''), ids, { min: { w: 0, h: 0 }, aspect: 16 / 10 }).tree);
   };
-  const placeOf = (w: Workspace, desk: string, id: string): PadPlace | undefined => (notesOn(desk) ? treeOf(desk).get(id) : floatOf(w, desk, id));
+  const placeOf = (w: Workspace, desk: string, id: string): PadPlace | undefined => (notesOn(desk) ? treeOf(desk).get(id) : tiledPlace(w, desk, id) ?? floatOf(w, desk, id));
   // Desks: alle aus dem Radar, dazu Desks, auf denen nur Pads liegen (ohne Portale fallen sie dort weg)
   const deskIds = [...new Set([...p.wins.map((w) => w.win), ...(ws.pads ?? []).map((x) => x.desk)])];
   const desks = deskIds.map((id) => {

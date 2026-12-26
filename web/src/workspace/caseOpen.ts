@@ -13,7 +13,7 @@ import { fill, pagesOf } from './portalSets';
 import { type ScreenSetup, layoutKey, specOf } from './screen';
 import { opensOutside } from './sourceOpen';
 import * as T from './tree';
-import { padsOf, setPlace, tabAlive } from './pads';
+import { padsOf, padsOn, setPlace, tabAlive } from './pads';
 import type { Arrangement, Case, CasePlan, Pad, PanelMeta, PortalSet, Workspace } from './types';
 import { STACK_MAX, ensureAreaNames, newId, newPanel, panelsIn } from './workspace';
 
@@ -29,28 +29,35 @@ function ordered(ws: Workspace, c: Case): PortalSet[] {
 }
 
 /** Anordnung für diesen Bildschirm. `max` = empfohlene Zahl Slots, gilt nur ohne Plan */
-function arrange(ws: Workspace, setup: ScreenSetup, c: Case, max?: number): { arr: Arrangement; stage?: string } | null {
+function arrange(ws: Workspace, setup: ScreenSetup, c: Case, max?: number): { arr: Arrangement; stage?: string; /** Pads, für die hier kein Platz ist */ out: string[] } | null {
   const mine = panelsIn(ws.panels, setup.win ?? ''); if (!mine.length) return null;
   const spec = specOf(setup); const cap = Math.max(spec.capacity, spec.max ?? 0); const of = (set: string) => mine.filter((p) => p.set === set).map((p) => p.id);
   const areas: Arrangement['areas'] = {}; const seen = new Set<string>();
   const put = (ids: string[]): string => { const id = `area-${ids[0]}`; areas[id] = { id, panels: ids, front: ids[0]! }; ids.forEach((x) => seen.add(x)); return id; };
-  let tree: T.Node | null = null; let stage: string | undefined; const plan = c.plan; const allowed = new Set(ordered(ws, c).map((s) => s.id));
+  let tree: T.Node | null = null; let stage: string | undefined; const plan = c.plan; const pads: Record<string, string> = {}; const out: string[] = [];
+  // A536 (P11): Das Pad zum Platz ist das mit denselben Sheets, je Case liegt ein Sheet nur in einem Pad
+  const padAt = (leaf: string) => { const x = plan?.pads?.find((q) => q.slot === leaf); return x && padsOn(ws, setup.win ?? '').find((q) => !q.docked && q.sheets.some((s) => x.sheets.includes(s))); }; const allowed = new Set(ordered(ws, c).map((s) => s.id));
   if (plan?.tree) {
     tree = plan.tree; const order = T.readingOrder(plan.tree); let n = 0;
     // Zuerst die Main Stage, dann in Lesereihenfolge – so fehlt am kleineren Bildschirm nie das Wichtigste
     for (const leaf of plan.stage ? [plan.stage, ...order.filter((x) => x !== plan.stage)] : order) {
+      const pad = padAt(leaf);
+      if (pad && n < cap) { const id = `pad-${pad.id}`; pads[id] = pad.id; n++; if (tree) tree = T.replaceLeaf(tree, leaf, id); continue; }
+      if (pad) out.push(pad.id);
       const ids = (plan.slots[leaf] ?? []).filter((s) => allowed.has(s)).flatMap(of).slice(0, STACK_MAX);
       if (!ids.length || n >= cap) { tree = tree && T.removeLeaf(tree, leaf); continue; }
       const id = put(ids); n++; if (tree) tree = T.replaceLeaf(tree, leaf, id); if (leaf === plan.stage) stage = id;
     }
   }
+  // Nur Pads haben hier Platz oder stehen im Plan: Daneben bleibt immer ein Slot
+  if (tree && !Object.keys(areas).length) tree = T.addToLargest(tree, put([mine[0]!.id]), spec.aspect);
   if (!tree) {
     const groups = ordered(ws, c).map((s) => of(s.id).slice(0, STACK_MAX)).filter((l) => l.length); const list = groups.length ? groups : [[mine[0]!.id]];
     tree = T.standard(list.slice(0, Math.max(1, Math.min(cap, max ?? cap))).map(put), spec.lines, spec.perLine, spec.orientation);
   }
   if (!tree) return null;
   const dock = mine.filter((p) => !seen.has(p.id)).map((p) => p.id);
-  return { arr: { tree, areas, ...(dock.length ? { dock } : {}) }, ...(stage ? { stage } : {}) };
+  return { arr: { tree, areas, ...(Object.keys(pads).length ? { pads } : {}), ...(dock.length ? { dock } : {}) }, ...(stage ? { stage } : {}), out };
 }
 
 function arranged(ws: Workspace, setup: ScreenSetup, c: Case, max?: number): Workspace {
@@ -87,12 +94,14 @@ export function openCase(ws: Workspace, caseId: string, here: ScreenSetup, max: 
   for (const s of sets) { const r = addSet(next, win, s); next = r.ws; pages += r.pages; out += r.out; }
   // Nur Pads im Plan: Ein leeres Portal hält den Desk offen
   if (!sets.length) next = { ...next, panels: [...next.panels, { ...newPanel(`Portal ${next.nextNumber}`), win }], nextNumber: next.nextNumber + 1 };
-  next = arranged(next, setup, c, max);
   for (const p of c.plan?.pads ?? []) {
     const sheets = p.sheets.filter((s) => tabAlive(next, s)); if (!sheets.length) continue;
     const pad: Pad = { id: newId(), desk: win, sheets, active: p.active && sheets.includes(p.active) ? p.active : sheets[0]!, ...(p.docked ? { docked: true } : {}) };
     next = { ...next, pads: [...padsOf(next), pad] }; if (p.place) next = setPlace(next, win, pad.id, p.place);
   }
+  next = arranged(next, setup, c, max);
+  // Was am kleineren Bildschirm keinen Platz hat, liegt im Dock (P8), Pads wie Portale
+  const late = new Set(arrange(next, setup, c, max)?.out); if (late.size) next = { ...next, pads: padsOf(next).map((p) => (late.has(p.id) ? { ...p, docked: true } : p)) };
   return { ws: pickCase(setDeskSpace(next, win, c.space), win, caseId), win, already: false, sets: ids, pages, out, away: 0 };
 }
 

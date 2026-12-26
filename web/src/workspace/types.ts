@@ -130,7 +130,7 @@ export interface Case extends Named {
 }
 
 /** A533 (F-290, P11): Pad im Plan eines Case */
-export interface CasePad { sheets: string[]; active?: string; /** Lage als Anteil des Desks */ place?: PadPlace; docked?: true }
+export interface CasePad { sheets: string[]; active?: string; /** Lage als Anteil des Desks */ place?: PadPlace; docked?: true; /** A536: eigener Platz = Blatt von `tree`, fehlt = schwebt */ slot?: string }
 /** A533 (F-290, P2): Plätze (Blätter von `tree`) und was in jedem liegt, die vordere Collection zuerst. Ohne `tree` nur Pads */
 export interface CasePlan { tree?: Node; slots: Record<string, string[]>; pads?: CasePad[]; /** Platz der Main Stage */ stage?: string; fixed?: true }
 
@@ -226,6 +226,8 @@ export interface Arrangement {
   dock?: string[];
   /** A533: Wo ein Portal im Dock vorher seinen eigenen Slot hatte. Hat sich sonst nichts geändert, kommt es genau dorthin zurück */
   dockWas?: Record<string, { tree: Node; area: string }>;
+  /** A536 (F-290, P11): Plätze (Blätter von `tree`), auf denen statt eines Slots ein Pad fest liegt → Kennung des Pads */
+  pads?: Record<string, string>;
 }
 
 /** Eine Area für die Anzeige, mit Lage als Anteil der Fläche. */

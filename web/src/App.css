@@ -6239,6 +6239,12 @@ h3.cases__name { font-size: 1.05em; }
   color: var(--accent-ink);
 }
 
+/* A536 (F-290, P11): Anfasser und Ablage an Pads mit festem Platz. Über den Pads, selbst nicht klickbar */
+.tile.padtile { z-index: 21; pointer-events: none; }
+.padtile > .grip { pointer-events: auto; }
+/* Liegt ein Slot links vom Pad, gehört der Anfasser dem Slot: Er muss über das Pad ragen, aber nicht über schwebende */
+:has(> .padtile.is-top) > .tile > .grip { z-index: 22; }
+
 /* ---------- F-206 Schritt 3 (V67): Pads – schwebende Fenster über dem Desk */
 .padlayer {
   position: absolute;
@@ -15461,6 +15467,9 @@ select.ccard__in { min-height: 32px; font: inherit; font-size: 14px; }
 .ccard__slot.is-stage::before { border-width: 2px; border-top-width: 4px; }
 .ccard__slot > span, .ccard__pad > span { position: relative; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ccard__pad { border: 1px dashed currentColor; border-radius: 6px; background: var(--bg, Canvas); background: color-mix(in srgb, var(--panel, Canvas) 88%, transparent); }
+/* A536 (P11): Pad mit eigenem Platz, durchgezogen statt gestrichelt */
+.ccard__pad.is-fixed { border: 0; background: none; }
+.ccard__pad.is-fixed::before, .planed button.planed__slot.is-pad::before { content: ''; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb, currentColor 55%, transparent); border-radius: 6px; background: color-mix(in srgb, currentColor 9%, transparent); }
 .ccard__none { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--muted); }
 .csets__chips { flex: 1 0 100%; display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .csets__list .csets__chips li { display: flex; align-items: center; gap: 6px; min-height: 28px; } .csets__chips li .sset__x { margin-left: auto; }
@@ -15508,10 +15517,12 @@ select.ccard__in { min-height: 32px; font: inherit; font-size: 14px; }
 .planed button.planed__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin: 0; padding: 4px 12px; border-radius: 6px; font-size: 14px; cursor: grab; touch-action: none; }
 .planed__tray .help__text { font-size: 14px; }
 .planed .planed__undo { min-height: 32px; margin: 0; font-size: 14px; }
+/* A536: Pads im Editor */
+.planed__newpad { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .planed__newpad select { min-height: 32px; max-width: 22ch; font: inherit; font-size: 14px; }
 .planed__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .planed__foot .help__text { flex: 1 1 24ch; margin: 0; }
 .planed__undo[aria-disabled='true'] { opacity: 0.55; }
 @media (hover: none), (pointer: coarse) {
-  .planed .kbar button, .planed .planed__undo, .planed button.planed__chip, .planed__field select { min-height: 44px; } .planed button.planed__tpl { width: 64px; height: 44px; } .planed__sets :is(.sset__x, .help__run) { min-width: 44px; min-height: 44px; }
+  .planed .kbar button, .planed .planed__undo, .planed button.planed__chip, .planed__field select, .planed__newpad select { min-height: 44px; } .planed button.planed__tpl { width: 64px; height: 44px; } .planed__sets :is(.sset__x, .help__run) { min-width: 44px; min-height: 44px; }
   .planed__line { width: 28px; margin-left: -14px; } .planed__line.is-flat { width: auto; height: 28px; margin: -14px 0 0; }
 }
 @media (forced-colors: active) { .planed__tpl > i { background: CanvasText; } .planed__line::after { background: CanvasText; } .planed button.planed__slot[aria-pressed='true']::before { border-color: Highlight; } }

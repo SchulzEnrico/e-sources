@@ -6,10 +6,18 @@
  */
 import { parsePlan } from './casePlan';
 import * as T from './tree';
-import type { CasePlan } from './types';
+import type { CasePad, CasePlan } from './types';
+import { PAD_SHEETS_MAX } from './noteObjects';
 import { STACK_MAX } from './workspace';
 
-export interface Draft { tree: T.Node; slots: Record<string, string[]>; stage?: string; fixed?: true }
+/**
+ * A536 (P11): In einem Platz liegen Collections (Slot) oder genau ein Pad. Im Entwurf steht das Pad als Schlüssel `@1`, `@2` … in `slots`,
+ * so gelten Ziehen, Tauschen und Teilen für beide gleich. Ein Pad ohne Platz schwebt über den Slots.
+ */
+export interface Draft { tree: T.Node; slots: Record<string, string[]>; stage?: string; fixed?: true; pads?: Record<string, CasePad> }
+export const isPad = (item: string | undefined): boolean => !!item?.startsWith('@');
+/** So viele Pads nimmt ein Plan (`parsePlan`) */
+export const PLAN_PADS = 12;
 /** So viele Slots bietet der Editor an. Vom Desk übernommene Pläne dürfen mehr haben */
 export const PLAN_SLOTS = 12;
 export const PLAN_MIN: T.Min = { w: 0.1, h: 0.12 };
@@ -29,15 +37,20 @@ const fresh = (d: Draft): string => { const all = new Set(T.leaves(d.tree)); let
 const withSlots = (d: Draft, change: Record<string, string[]>): Draft => ({ ...d, slots: Object.fromEntries(Object.entries({ ...d.slots, ...change }).filter(([, l]) => l.length)) });
 
 export function draftOf(plan: CasePlan | undefined, sets: readonly string[]): Draft {
+  const pads = Object.fromEntries((plan?.pads ?? []).map((p, i) => [`@${i + 1}`, p] as const)); const withPads = plan?.pads?.length ? { pads } : {};
   if (plan?.tree) {
     const slots = Object.fromEntries(Object.entries(plan.slots).map(([k, l]) => [k, l.filter((s) => sets.includes(s))] as const).filter(([, l]) => l.length));
-    return { tree: plan.tree, slots, ...(plan.stage ? { stage: plan.stage } : {}), ...(plan.stage && plan.fixed ? { fixed: true as const } : {}) };
+    for (const [k, p] of Object.entries(pads)) if (p.slot) slots[p.slot] = [k];
+    return { ...withPads, tree: plan.tree, slots, ...(plan.stage ? { stage: plan.stage } : {}), ...(plan.stage && plan.fixed ? { fixed: true as const } : {}) };
   }
   const ids = sets.slice(0, 6).map((_, i) => `s${i + 1}`);
-  return { tree: evenTree(ids) ?? { id: 's1' }, slots: Object.fromEntries(ids.map((id, i) => [id, [sets[i]!]])) };
+  return { ...withPads, tree: evenTree(ids) ?? { id: 's1' }, slots: Object.fromEntries(ids.map((id, i) => [id, [sets[i]!]])) };
 }
-/** Was davon gespeichert wird. Die Pads des Plans bleiben unberührt */
-export const planOf = (d: Draft, pads: CasePlan['pads']): CasePlan | undefined => parsePlan({ tree: d.tree, slots: d.slots, ...(d.stage ? { stage: d.stage } : {}), ...(d.fixed ? { fixed: true } : {}), ...(pads?.length ? { pads } : {}) });
+/** Was davon gespeichert wird */
+export function planOf(d: Draft): CasePlan | undefined {
+  const pads = Object.entries(d.pads ?? {}).map(([k, { slot: _s, ...p }]) => { const slot = slotOf(d, k); if (!slot) return p; const { docked: _d, ...open } = p; return { ...open, slot }; }); // eslint-disable-line @typescript-eslint/no-unused-vars
+  return parsePlan({ tree: d.tree, slots: Object.fromEntries(Object.entries(d.slots).filter(([, l]) => !l.some(isPad))), ...(d.stage ? { stage: d.stage } : {}), ...(d.fixed ? { fixed: true } : {}), ...(pads.length ? { pads } : {}) });
+}
 
 const row = (...c: T.Node[]): T.Node => ({ dir: 'row', children: c, sizes: c.map(() => 1 / c.length) });
 const col = (...c: T.Node[]): T.Node => ({ dir: 'col', children: c, sizes: c.map(() => 1 / c.length) });
@@ -60,7 +73,7 @@ export function applyTemplate(d: Draft, id: TemplateId, sets: readonly string[])
   let tree = tpl.tree; const slots: Record<string, string[]> = {};
   order.forEach((t, i) => { tree = T.replaceLeaf(tree, t, `s${i + 1}`); if (lists[i]) slots[`s${i + 1}`] = lists[i]!; });
   const front = d.stage && listOf(d, d.stage)[0]; const stage = front && Object.keys(slots).find((k) => slots[k]![0] === front);
-  return { tree, slots, ...(stage ? { stage, ...(d.fixed ? { fixed: true as const } : {}) } : {}) };
+  return { ...(d.pads ? { pads: d.pads } : {}), tree, slots, ...(stage ? { stage, ...(d.fixed ? { fixed: true as const } : {}) } : {}) };
 }
 
 export function removeSlot(d: Draft, slot: string): Draft {
@@ -78,9 +91,10 @@ export function split(d: Draft, slot: string, dir: T.Dir): { draft: Draft; slot:
 
 /** Darf die Collection hierhin? Sonst zeigt das Bild kein Ziel */
 export function canPlace(d: Draft, set: string, slot: string, zone: PlanZone): boolean {
-  const from = slotOf(d, set); const list = listOf(d, slot);
-  if (zone === 'center') return list[0] !== set;
-  if (zone === 'stack') return from !== slot && list.length < STACK_MAX;
+  const from = slotOf(d, set); const list = listOf(d, slot); const mixed = isPad(set) || list.some(isPad);
+  // A536: Ein Pad teilt sich seinen Platz mit nichts, getauscht wird nur Platz gegen Platz
+  if (zone === 'center') return list[0] !== set && (!mixed || (list.length < 2 && (!from || listOf(d, from).length < 2)));
+  if (zone === 'stack') return !mixed && from !== slot && list.length < STACK_MAX;
   if (from === slot && list.length === 1) return false;
   // Ein Slot, der dadurch leer wird, fällt weg: Die Zahl der Slots bleibt gleich
   const r = T.rects(d.tree).get(slot); const wide = zone === 'left' || zone === 'right'; const moves = !!from && listOf(d, from).length === 1;
@@ -91,6 +105,7 @@ export function place(d: Draft, set: string, slot: string, zone: PlanZone): Draf
   if (!canPlace(d, set, slot, zone)) return d;
   const from = slotOf(d, set); const list = listOf(d, slot); const without = (l: string[]) => l.filter((s) => s !== set);
   if (zone === 'center') {
+    if (from && (isPad(set) || list.some(isPad))) return swapSlots(d, from, slot);
     if (from === slot) return withSlots(d, { [slot]: [set, ...without(list)] });
     const old = list[0]; const next = [set, ...list.slice(1)];
     return withSlots(d, { [slot]: next, ...(from ? { [from]: listOf(d, from).flatMap((s) => (s === set ? (old ? [old] : []) : [s])) } : {}) });
@@ -111,7 +126,32 @@ export function addTo(d: Draft, set: string, slot?: string): { draft: Draft; slo
 export const takeOut = (d: Draft, set: string): Draft => { const from = slotOf(d, set); return from ? withSlots(d, { [from]: listOf(d, from).filter((s) => s !== set) }) : d; };
 /** Zwei Slots tauschen Platz und Größe */
 export const swapSlots = (d: Draft, a: string, b: string): Draft => ({ ...d, tree: T.swapLeaves(d.tree, a, b) });
-export function setStage(d: Draft, slot: string): Draft { const { stage, fixed: _f, ...rest } = d; return stage === slot ? rest : { ...rest, stage: slot }; } // eslint-disable-line @typescript-eslint/no-unused-vars
+export function setStage(d: Draft, slot: string): Draft { if (listOf(d, slot).some(isPad)) return d; const { stage, fixed: _f, ...rest } = d; return stage === slot ? rest : { ...rest, stage: slot }; } // eslint-disable-line @typescript-eslint/no-unused-vars
+
+// ---- A536 (P11): Pads
+export const padsIn = (d: Draft): [string, CasePad][] => Object.entries(d.pads ?? {});
+/** Neues Pad mit diesem Sheet auf einen Platz legen: gewählter freier Platz, sonst der erste freie, sonst daneben */
+export function addPad(d: Draft, sheet: string, slot?: string): { draft: Draft; slot: string } | null {
+  if (padsIn(d).length >= PLAN_PADS || padsIn(d).some(([, p]) => p.sheets.includes(sheet))) return null;
+  let n = 1; while (d.pads?.[`@${n}`]) n++;
+  return addTo({ ...d, pads: { ...d.pads, [`@${n}`]: { sheets: [sheet], active: sheet } } }, `@${n}`, slot);
+}
+const setPad = (d: Draft, k: string, p: CasePad): Draft => ({ ...d, pads: { ...d.pads, [k]: p } });
+/** Weiteres Sheet als Reiter; dasselbe Sheet liegt je Case nur in einem Pad */
+export function addPadSheet(d: Draft, k: string, sheet: string): Draft {
+  const p = d.pads?.[k]; if (!p || p.sheets.length >= PAD_SHEETS_MAX || padsIn(d).some(([, x]) => x.sheets.includes(sheet))) return d;
+  return setPad(d, k, { ...p, sheets: [...p.sheets, sheet] });
+}
+/** Dieses Sheet ist beim Aufrufen zu sehen */
+export const frontSheet = (d: Draft, k: string, sheet: string): Draft => { const p = d.pads?.[k]; return p?.sheets.includes(sheet) ? setPad(d, k, { ...p, active: sheet }) : d; };
+/** Sheet aus dem Pad nehmen; das letzte nimmt das Pad mit, der Platz bleibt frei stehen */
+export function dropPadSheet(d: Draft, k: string, sheet: string): Draft {
+  const p = d.pads?.[k]; if (!p?.sheets.includes(sheet)) return d; const sheets = p.sheets.filter((s) => s !== sheet);
+  return sheets.length ? setPad(d, k, { ...p, sheets, active: p.active && p.active !== sheet ? p.active : sheets[0]! }) : dropPad(d, k);
+}
+export function dropPad(d: Draft, k: string): Draft { const { pads, ...rest } = takeOut(d, k); const { [k]: _g, ...left } = pads ?? {}; return { ...rest, ...(Object.keys(left).length ? { pads: left } : {}) }; } // eslint-disable-line @typescript-eslint/no-unused-vars
+/** Pad vom Platz nehmen: Es schwebt an derselben Stelle weiter */
+export function floatOut(d: Draft, k: string): Draft { const at = slotOf(d, k); const p = d.pads?.[k]; const r = at && T.rects(d.tree).get(at); return p && r ? takeOut(setPad(d, k, { ...p, place: { ...r } }), k) : d; }
 
 /** Trennlinie: Sie gehört zu dem Blatt links bzw. oben davon */
 export interface Line { leaf: string; edge: 'right' | 'bottom'; /** Lage und Länge als Anteil der Fläche */ x: number; y: number; len: number }

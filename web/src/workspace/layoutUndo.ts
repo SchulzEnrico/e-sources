@@ -10,7 +10,7 @@ import type { Workspace } from './types';
 
 export const UNDO_MAX = 30;
 /** Aktionen, die nur die Anordnung ändern. */
-export const LAYOUT_ACTIONS: ReadonlySet<string> = new Set(['setLayout', 'swap', 'drop', 'setSize', 'resetPanel', 'distribute', 'padPlace', 'noteTree']);
+export const LAYOUT_ACTIONS: ReadonlySet<string> = new Set(['setLayout', 'swap', 'drop', 'setSize', 'resetPanel', 'distribute', 'padPlace', 'padTile', 'noteTree']);
 
 export interface LayoutSnap {
   layouts: Workspace['layouts'];

@@ -8,7 +8,7 @@ import { planSets } from '../workspace/casePlan';
 import { evenTree } from '../workspace/planEdit';
 import { setsOfCase } from '../workspace/caseSets';
 import * as Cs from '../workspace/cases';
-import { viewById } from '../workspace/notes';
+import { sheetTitle } from '../workspace/pads';
 import type { ScreenSetup } from '../workspace/screen';
 import { CASE_SET_TEXT as ST, CASE_TEXT as CT } from '../workspace/terms';
 import * as T from '../workspace/tree';
@@ -21,11 +21,11 @@ import { Icon } from './Icon';
 const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 const at = (r: { x: number; y: number; w: number; h: number }) => ({ left: pc(r.x), top: pc(r.y), width: pc(r.w), height: pc(r.h) });
 
-/** Kleines Bild: Slots mit der vorderen Collection, Pads gestrichelt darüber. Ohne Plan gleich große Slots. Der Text daneben sagt dasselbe */
+/** Kleines Bild: Slots mit der vorderen Collection, Pads mit festem Platz daneben, schwebende gestrichelt darüber. Ohne Plan gleich große Slots. Der Text daneben sagt dasselbe */
 function PlanPic({ ws, c, sets }: { ws: Workspace; c: Case; sets: PortalSet[] }) {
   const plan = c.plan; const known = (id: string) => sets.find((s) => s.id === id);
   let slots: { id: string; list: PortalSet[]; r: T.FRect }[] = [];
-  if (plan?.tree) slots = [...T.rects(plan.tree)].map(([id, r]) => ({ id, r, list: (plan.slots[id] ?? []).flatMap((s) => known(s) ?? []) }));
+  if (plan?.tree) slots = [...T.rects(plan.tree)].filter(([id]) => plan.slots[id]).map(([id, r]) => ({ id, r, list: (plan.slots[id] ?? []).flatMap((s) => known(s) ?? []) }));
   else if (sets.length) slots = [...T.rects(evenTree(sets.map((s) => s.id)))].map(([id, r]) => ({ id, r, list: known(id) ? [known(id)!] : [] }));
   const pads = (plan?.pads ?? []).filter((p) => p.place && !p.docked);
   return (
@@ -36,7 +36,7 @@ function PlanPic({ ws, c, sets }: { ws: Workspace; c: Case; sets: PortalSet[] })
           <span>{s.list[0]?.name}{s.list.length > 1 && <b> +{s.list.length - 1}</b>}</span>
         </span>
       ); })}
-      {pads.map((p, i) => <span key={i} className="ccard__pad" style={at(p.place!)}><span>{viewById(ws, p.active ?? p.sheets[0]!)?.name}</span></span>)}
+      {pads.map((p, i) => <span key={i} className={`ccard__pad${p.slot ? ' is-fixed' : ''}`} style={at(p.place!)}><span><Icon name="note" size={12} className="icon icon--inline" /> {sheetTitle(ws, p.active ?? p.sheets[0]!)}</span></span>)}
     </div>
   );
 }

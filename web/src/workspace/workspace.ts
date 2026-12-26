@@ -178,8 +178,15 @@ export function normalize(panels: PanelMeta[], stored: Arrangement | null | unde
   let tree: T.Node | null = stored.tree;
   const areas: Record<string, Area> = {};
   const dock: string[] = [];
+  const pads: Record<string, string> = {};
   for (const id of T.leaves(stored.tree)) {
     const old = stored.areas[id];
+    // A536 (P11): Platz eines Pads. Ob es das Pad noch gibt, prüft `viewOf`
+    const pad = old ? undefined : stored.pads?.[id];
+    if (typeof pad === 'string' && !pads[id] && !Object.values(pads).includes(pad)) {
+      pads[id] = pad;
+      continue;
+    }
     const all = (old?.panels ?? []).filter((m) => exists.has(m) && !seen.has(m));
     all.forEach((m) => seen.add(m));
     const members = areas[id] ? all : stackKeeps(all, old?.front);
@@ -198,15 +205,22 @@ export function normalize(panels: PanelMeta[], stored: Arrangement | null | unde
     seen.add(id);
     dock.push(id);
   }
+  // A536: Neben Pads bleibt immer mindestens ein Slot, sonst hätte der Desk kein Portal
+  const own = () => Object.keys(areas).length > 0;
+  if (!own() && dock.length) {
+    const m = dock.shift()!, id = newAreaId(m, areas);
+    areas[id] = { id, panels: [m], front: m };
+    tree = T.addToLargest(tree, id, spec.aspect);
+  }
   for (const p of panels) {
     if (seen.has(p.id)) continue;
-    if (T.leaves(tree).length < spec.capacity) {
+    if (T.leaves(tree).length < spec.capacity || !own()) {
       const id = newAreaId(p.id, areas);
       areas[id] = { id, panels: [p.id], front: p.id };
       tree = T.addToLargest(tree, id, spec.aspect);
     } else dock.push(p.id);
   }
-  return withDock({ tree, areas, ...(stored.dockWas ? { dockWas: stored.dockWas } : {}) }, dock);
+  return withDock({ tree, areas, ...(Object.keys(pads).length ? { pads } : {}), ...(stored.dockWas ? { dockWas: stored.dockWas } : {}) }, dock);
 }
 
 export interface View {
@@ -218,27 +232,76 @@ export interface View {
   slots: Slot[];
   /** A532 (F-292): offene Portale, die gerade keinen Slot haben. */
   dock: PanelMeta[];
+  /** A536 (F-290, P11): Pads mit festem Platz, `id` = Blatt im Baum */
+  pads: PadTile[];
 }
+export interface PadTile { id: string; pad: string; rect: T.FRect }
 
 /** Areas mit Lage und Panels zu einer Anordnung. */
 export function describe(ws: Workspace, key: string, spec: ScreenSpec, arrangement: Arrangement | null): View {
   const byId = new Map(ws.panels.map((p) => [p.id, p]));
   const tree = arrangement?.tree ?? null;
   const slots: Slot[] = [];
+  const pads: PadTile[] = [];
   for (const [id, rect] of T.rects(tree)) {
+    const pad = arrangement!.pads?.[id];
+    if (pad) pads.push({ id, pad, rect });
     const area = arrangement!.areas[id];
     const panels = (area?.panels ?? []).map((m) => byId.get(m)).filter((m): m is PanelMeta => !!m);
     if (panels.length === 0) continue;
     slots.push({ id, rect, panels, front: panels.find((m) => m.id === area.front) ?? panels[0] });
   }
   const dock = (arrangement?.dock ?? []).map((m) => byId.get(m)).filter((m): m is PanelMeta => !!m);
-  return { key, spec, arrangement, tree, slots, dock };
+  return { key, spec, arrangement, tree, slots, dock, pads };
 }
 
 export function viewOf(ws: Workspace, setup: ScreenSetup): View {
   const key = layoutKey(setup);
   const spec = specOf(setup);
-  return describe(ws, key, spec, normalize(panelsIn(ws.panels, setup.win), ws.layouts[key], spec));
+  return describe(ws, key, spec, normalize(panelsIn(ws.panels, setup.win), livePads(ws, setup.win ?? '', ws.layouts[key]), spec));
+}
+
+/** A536: Ein geschlossenes, ins Dock gelegtes oder verschobenes Pad gibt seinen Platz frei, der Nachbar übernimmt ihn. */
+function livePads(ws: Workspace, win: string, arr: Arrangement | undefined): Arrangement | undefined {
+  if (!arr?.pads) return arr;
+  const here = new Set((ws.pads ?? []).filter((p) => p.desk === win && !p.docked && !p.notes && !p.tasks).map((p) => p.id));
+  const { pads, ...rest } = arr;
+  const live = Object.entries(pads).filter(([, p]) => here.has(p));
+  return live.length === Object.keys(pads).length ? arr : { ...rest, ...(live.length ? { pads: Object.fromEntries(live) } : {}) };
+}
+
+/** A536 (P11): Pad auf einen festen Platz neben diesem Blatt legen (`side`) oder, wenn es schon einen hat, dorthin umziehen. */
+export function tilePad(ws: Workspace, setup: ScreenSetup, pad: string, near: string, side: T.Side): Workspace {
+  return change(ws, setup, (arr, v) => {
+    if (!T.hasLeaf(arr.tree, near)) return null;
+    const had = v.pads.find((p) => p.pad === pad);
+    if (had) return had.id === near ? null : withTree(arr, T.drop(arr.tree, had.id, near, side));
+    let id = `pad-${pad}`;
+    for (let n = 2; T.hasLeaf(arr.tree, id); n++) id = `pad-${pad}-${n}`;
+    return { ...arr, tree: T.insertAt(arr.tree, near, id, side), pads: { ...arr.pads, [id]: pad } };
+  });
+}
+/** Schlüssel der Anordnungen dieses Desks */
+const keysOf = (ws: Workspace, win: string): string[] => Object.keys(ws.layouts).filter((k) => (win ? k.startsWith(`${win}/`) : !k.includes('/')));
+/** A536: Das Pad schwebt wieder, auf jedem Bildschirm dieses Desks geht sein Platz an den Nachbarn. */
+export function untilePad(ws: Workspace, win: string, pad: string): Workspace {
+  let layouts = ws.layouts;
+  for (const k of keysOf(ws, win)) {
+    const arr = layouts[k];
+    const at = Object.entries(arr?.pads ?? {}).find(([, p]) => p === pad)?.[0];
+    const tree = arr && at ? T.removeLeaf(arr.tree, at) : null;
+    if (!arr || !at || !tree) continue;
+    const { pads, ...rest } = arr;
+    const left = Object.entries(pads ?? {}).filter(([id]) => id !== at);
+    layouts = { ...layouts, [k]: { ...rest, tree, ...(left.length ? { pads: Object.fromEntries(left) } : {}) } };
+  }
+  return layouts === ws.layouts ? ws : { ...ws, layouts };
+}
+/** A536: Lage eines festen Pads auf seinem Desk, für Übersichten; sonst undefined */
+export function tiledPlace(ws: Workspace, win: string, pad: string): T.FRect | undefined {
+  const arr = ws.layouts[ws.winSetup[win] ?? ''];
+  const at = Object.entries(arr?.pads ?? {}).find(([, p]) => p === pad)?.[0];
+  return arr && at ? T.rects(arr.tree).get(at) : undefined;
 }
 
 /** Area, auf der ein Panel in dieser Ansicht liegt. */
@@ -737,8 +800,9 @@ export function fromDock(ws: Workspace, setup: ScreenSetup, panelId: string, nea
     return ensureAreaNames(commit(ws, v.key, withDock(next, rest)), setup);
   }
   const stage = ws.deskNotes?.[setup.win ?? '']?.stage?.area;
-  const order = T.readingOrder(arr.tree);
-  const at = near && arr.areas[near] ? near : (order.includes(T.rightmost(arr.tree)) && T.rightmost(arr.tree) !== stage ? T.rightmost(arr.tree) : (order.filter((id) => id !== stage).at(-1) ?? T.rightmost(arr.tree)));
+  const order = T.readingOrder(arr.tree).filter((id) => arr.areas[id]); // A536: nur Slots, keine Pads
+  const last = T.rightmost(arr.tree);
+  const at = near && arr.areas[near] ? near : (order.includes(last) && last !== stage ? last : (order.filter((id) => id !== stage).at(-1) ?? order.at(-1)!));
   const area = arr.areas[at];
   const out = area.front;
   const next = withArea(arr, { ...area, panels: area.panels.map((m) => (m === out ? panelId : m)), front: panelId });
@@ -756,7 +820,7 @@ export function toDock(ws: Workspace, setup: ScreenSetup, ids: readonly string[]
     if (out && at && out.areas[at]!.panels.length === 1) out = { ...out, dockWas: { ...out.dockWas, [id]: { tree: out.tree, area: at } } };
     out = out && takeOut(out, id);
   }
-  return out ? pruneAreaNames(commit(ws, v.key, withDock(out, [...(out.dock ?? []), ...mine]))) : null;
+  return out && Object.keys(out.areas).length ? pruneAreaNames(commit(ws, v.key, withDock(out, [...(out.dock ?? []), ...mine]))) : null;
 }
 
 /** Wechselt im Stapel einer Area um `step` Panels weiter (−1 = zurück); am Ende geht es vorne weiter. */
@@ -979,7 +1043,7 @@ export function resetPanel(ws: Workspace, setup: ScreenSetup, id: string, min = 
 
 /** F-13: Splitscreen – der aktive und die folgenden Areas in Lesereihenfolge. */
 export function splitSelection(view: View, activePlace: string | null, count: number): string[] {
-  const ordered = T.readingOrder(view.tree);
+  const ordered = T.readingOrder(view.tree).filter((id) => view.slots.some((s) => s.id === id));
   if (ordered.length <= count) return ordered;
   const start = Math.max(0, ordered.indexOf(activePlace ?? ''));
   return Array.from({ length: count }, (_, k) => ordered[(start + k) % ordered.length]);

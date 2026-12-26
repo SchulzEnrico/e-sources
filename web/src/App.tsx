@@ -1601,7 +1601,7 @@ function DeskApp(props: DeskProps) {
 
   // ---------------------------------------------------------------- F-11 Ziehen: tauschen oder andocken
 
-  const hitTest = (cx: number, cy: number, slots: Slot[]): { target: string; zone: T.Zone } | null => {
+  const hitTest = (cx: number, cy: number, slots: readonly { id: string; rect: T.FRect }[]): { target: string; zone: T.Zone } | null => {
     const box = areaRef.current?.getBoundingClientRect();
     if (!box) return null;
     const x = cx - box.left;
@@ -1648,11 +1648,13 @@ function DeskApp(props: DeskProps) {
   const startDrag = (e: ReactPointerEvent, id: string) => {
     if (swapFrom) return;
     const farOk = !notesMode && !projectsMode && windows.open.size > 1;
-    if (view.slots.length < 2 && !farOk) return noTarget(e, NOTES_TREE_TEXT.onlyOneSlot);
+    if (view.slots.length + view.pads.length < 2 && !farOk) return noTarget(e, NOTES_TREE_TEXT.onlyOneSlot);
     if (id === fixedStage()) return notify(STAGE_TEXT.lockedMove);
     const x0 = e.clientX;
     const y0 = e.clientY;
     const slots = view.slots;
+    // A536 (P11): Plätze von Pads sind gleichwertige Ziele, Mitte = tauschen, Rand = daneben
+    const goals = [...slots, ...view.pads];
     const at = e.currentTarget as Element;
     const fixed = fixedStage();
     const what = farOk ? farWhat(slots.find((s) => s.id === id)) : null;
@@ -1666,7 +1668,7 @@ function DeskApp(props: DeskProps) {
         started = true;
         outside = !!what && deskDrag.move(what, ev);
         if (outside) return setDrag((last = { id, x: ev.clientX, y: ev.clientY, target: null, zone: null }));
-        const hit = hitTest(ev.clientX, ev.clientY, slots);
+        const hit = hitTest(ev.clientX, ev.clientY, goals);
         const target = hit && hit.target !== id ? hit.target : null;
         last = { id, x: ev.clientX, y: ev.clientY, target, zone: target ? hit!.zone : null, no: !!target && hit!.zone === 'center' && target === fixed };
         setDrag(last);
@@ -2022,7 +2024,7 @@ function DeskApp(props: DeskProps) {
   const padsWithout = area.width > 0 ? deskPads.filter((p) => !placeOf(ws, win, p.id)).map((p) => p.id).join() : '';
   useEffect(() => {
     if (!padsWithout) return;
-    for (const p of deskPads) if (!placeOf(ws, win, p.id)) dispatch({ type: 'padPlace', desk: win, id: p.id, place: padHome(p) });
+    for (const p of deskPads) if (!placeOf(ws, win, p.id) && !view.pads.some((x) => x.pad === p.id)) dispatch({ type: 'padPlace', desk: win, id: p.id, place: padHome(p) });
   }, [padsWithout]); // eslint-disable-line react-hooks/exhaustive-deps
   const newPad = (focus = true) => {
     const id = newId();
@@ -2902,16 +2904,67 @@ function DeskApp(props: DeskProps) {
     notify(text, 8000, false, [{ label: TASK_STAGE_TEXT.undo, run: undo }], at?.isConnected ? at : document.querySelector('.tdk--strip .tdk__stagebtn'));
     sayLive(text);
   };
-  const padLayer =
-    !notesOff && (notesMode ? notePads.length > 0 : (!padsHidden && deskPads.length > 0) || !!taskStage) ? (
+  // ---------------------------------------------------------------- A536 (F-290, P11): Pads mit festem Platz auf dem Desk eines Case
+  const deskNameOf = (leaf: string): string => { const pad = view.pads.find((x) => x.id === leaf); const p = pad && allPads.find((x) => x.id === pad.pad); const sl = view.slots.find((x) => x.id === leaf); return p ? padName(p) : sl ? areaLabel(ws, sl) || sl.front.name : ''; };
+  const caseTile = (leaf: string) => ({
+    grips: [], // die Anfasser liegen in der Lücke, wie bei den Slots
+    onGrip: () => {},
+    onHead: (e: ReactPointerEvent) => startDrag(e, leaf),
+    onSwap: (dir: PadSide) => {
+      const r = view.tree && NT.swapToward(view.tree, leaf, dir);
+      if (!r) return sayLive(NOTES_TREE_TEXT.noNeighbour);
+      if (r.with === fixedStage()) return notify(STAGE_TEXT.lockedSwap);
+      if (layoutTo(r.tree)) sayLive(NOTES_TREE_TEXT.swapped(deskNameOf(leaf), deskNameOf(r.with)));
+    },
+    onEdge: (dir: PadSide) => {
+      if (!view.tree) return;
+      const t = sizeStep(view.tree, leaf, { kind: 'edge', dir, other: false }, min);
+      if (t === view.tree) return sayLive(NOTES_TREE_TEXT.noBorder);
+      const r = layoutTo(t) && T.rects(t).get(leaf);
+      if (r) sayLive(NOTES_TREE_TEXT.sized(Math.round(r.w * iw), Math.round(r.h * ih)));
+    },
+  });
+  /** Schweben oder fester Platz. Fest wird es neben dem aktiven Slot, an dessen längerer Seite */
+  const toggleFixed = (p: PadT) => {
+    const at = view.pads.find((x) => x.pad === p.id);
+    if (at) dispatch({ type: 'padPlace', desk: win, id: p.id, place: { ...at.rect } });
+    else {
+      const sl = view.slots.find((x) => x.panels.some((m) => m.id === currentPanel())) ?? view.slots[0];
+      if (!sl) return;
+      dispatch({ type: 'padTile', setup, id: p.id, near: sl.id, side: sl.rect.w * iw >= sl.rect.h * ih ? 'right' : 'bottom' });
+    }
+    sayLive(at ? PAD_TEXT.floats(padName(p)) : PAD_TEXT.fixed(padName(p)));
+    focusPadHead(p.id);
+  };
+  const caseTilePlan = (leaf: string, name: string) => (done: () => void, back: () => void) => {
+    const tiles: PlanTile[] = [...view.slots, ...view.pads].map((x) => ({ id: x.id, name: deskNameOf(x.id), rect: x.rect }));
+    const blocked = (pick: PlanPick): string | null => {
+      if (pick.tile === leaf) return PLAN_TEXT.notesSelf;
+      if (pick.zone === 'full') return !pick.tile ? PLAN_TEXT.noWhole : pick.tile === fixedStage() ? STAGE_TEXT.lockedSwap : null;
+      const r = pickRect(tiles, pick, pick.tile ? 0.5 : T.sideShare(view.tree, pick.zone));
+      return r.w + 1e-9 < min.w || r.h + 1e-9 < min.h ? PLAN_TEXT.notesSmall : null;
+    };
+    return (
+      <SitePlan title={PLAN_TEXT.movePad(name)} kind="notesMove" tiles={tiles} start={{ tile: tiles.find((x) => x.id !== leaf)?.id ?? null, zone: 'right' }} ar={deskAr} blocked={blocked} edgeFrac={(side) => T.sideShare(view.tree, side)} onPreview={setPlanPrev} onBack={back}
+        onPick={(pick) => { done(); if (view.tree && layoutTo(NT.moveInTree(view.tree, leaf, pick.tile, pick.zone))) sayLive(PLAN_TEXT.placed(pickName(tiles, pick, 'notesMove'))); }} />
+    );
+  };
+  /** Erst beim Zeichnen gerechnet: Die Lage hängt auch an der Gruppe, die den Desk gerade füllt (`groupFill`) */
+  const padLayer = () => {
+    const fixedPads = new Map(tileMode || phone || mode.kind !== 'area' ? [] : shownView.pads.map((x) => [x.pad, { id: x.id, rect: groupFill?.rects.get(x.id) ?? x.rect }] as const));
+    /** Ausblenden gilt nur für schwebende Pads; in Solo und Split View ruhen feste Pads wie die übrigen Slots */
+    const seenPads = padOrder.filter((p) => (fixedPads.size && fixedPads.has(p.id)) || (!padsHidden && !(mode.kind !== 'area' && !phone && view.pads.some((x) => x.pad === p.id))));
+    return !notesOff && (notesMode ? notePads.length > 0 : seenPads.length > 0 || !!taskStage) ? (
       <div className={`padlayer${tileMode ? ' is-notes' : ''}${tasksMode ? ' is-tasks' : ''}`}>
-        {(fullOn ? (notesMode ? notePads : deskPads).filter((x) => x.id === fullOn) : tileMode ? (noteViewRects ? noteOrder.filter((x) => noteViewRects.has(x.id)) : noteOrder) : padOrder).map((p, i) => {
+        {(fullOn ? (notesMode ? notePads : deskPads).filter((x) => x.id === fullOn) : tileMode ? (noteViewRects ? noteOrder.filter((x) => noteViewRects.has(x.id)) : noteOrder) : seenPads).map((p, i) => {
           const z = tileMode ? i : deskPads.indexOf(p);
-          const place = fullOn ? FULL : tileMode ? (noteViewRects?.get(p.id) ?? noteRects.get(p.id) ?? FULL) : (placeOf(ws, win, p.id) ?? padHome(p));
+          const place = fullOn ? FULL : tileMode ? (noteViewRects?.get(p.id) ?? noteRects.get(p.id) ?? FULL) : (fixedPads.get(p.id)?.rect ?? placeOf(ws, win, p.id) ?? padHome(p));
+          const own = fullOn ? undefined : fixedPads.get(p.id);
           const tiled = tileMode && !fullOn;
           return (
             <PadView
-              stage={!tiled && !fullOn ? stageRect() : undefined}
+              stage={!tiled && !fullOn && !own ? stageRect() : undefined}
+              fix={isCaseDesk(win) && !tileMode && !fullOn && !phone && mode.kind === 'area' ? { on: !!own, toggle: () => toggleFixed(p) } : undefined}
               key={p.id}
               ws={wsShown}
               dispatch={dispatchShown}
@@ -2929,7 +2982,7 @@ function DeskApp(props: DeskProps) {
                     ? tilePads.length > 1
                       ? notesPlan(PLAN_TEXT.movePad(noteName(p.id)), 'notesMove', p.id, (pick) => moveNoteTo(p.id, pick))
                       : undefined
-                    : padPlan(PLAN_TEXT.movePad(viewById(ws, p.active)?.name ?? 'Pad'), (pick) => movePadTo(p.id, pick))
+                    : own ? caseTilePlan(own.id, padName(p)) : padPlan(PLAN_TEXT.movePad(viewById(ws, p.active)?.name ?? 'Pad'), (pick) => movePadTo(p.id, pick))
               }
               toNotes={
                 notesMode
@@ -2950,7 +3003,7 @@ function DeskApp(props: DeskProps) {
                       onSwap: (dir) => noteSwap(p.id, dir),
                       onEdge: (dir) => noteEdge(p.id, dir),
                     }
-                  : undefined
+                  : own ? caseTile(own.id) : undefined
               }
               onClosed={(u) => u && setPadGone({ undo: u, rect: place })}
               tear={fullOn ? undefined : { onDrag: (e, sheet) => startTearDrag(e, p, sheet), onKey: (sheet) => tearKey(p, sheet) }}
@@ -2963,7 +3016,7 @@ function DeskApp(props: DeskProps) {
                     }
               }
               moves={fullOn ? undefined : (sheet) => padPlaces(p, sheet)}
-              z={z + 1}
+              z={own ? 1 : z + 2}
               picked={padPick}
               onPick={pickInPad}
               notify={notify}
@@ -3016,6 +3069,7 @@ function DeskApp(props: DeskProps) {
           })}
       </div>
     ) : null;
+  };
 
   // ---------------------------------------------------------------- F-206 Schritt 4 (V81): Dock
   // D1: Leiste am rechten Rand (D3), ein Pad sichtbar, Reiter je Pad, einklappbar zur Lasche.
@@ -6018,6 +6072,13 @@ function DeskApp(props: DeskProps) {
             </div>
           );
         })}
+        {/* A536 (P11): Anfasser und Ablage an den festen Plätzen der Pads, sonst wie an jedem Slot */}
+        {mode.kind === 'area' && !groupFill && !phone && shownView.pads.map((x) => (
+          <div key={x.id} className={`tile padtile${padsHidden || deskPads.every((p) => view.pads.some((v) => v.pad === p.id)) ? ' is-top' : ''}`} style={px(x.rect)}>
+            {grips(x.id)}
+            {drag?.target === x.id && drag.zone && <div className={`drop drop--${drag.zone} ${zoneClass(drag.zone)}`}><span>{ZONE_LABEL[drag.zone]}</span></div>}
+          </div>
+        ))}
         {drag?.target === T.AREA && drag.zone && (
           <div className="area-drop">
             <div className={`drop drop--${drag.zone} drop--dock`}>
@@ -6032,14 +6093,14 @@ function DeskApp(props: DeskProps) {
         )}
         {drag && (
           <div className="ghost" style={{ left: drag.x + 12, top: drag.y + 12 }}>
-            {drag.far ? drag.far : drag.stack ? (ws.panels.find((x) => x.id === drag.id)?.name ?? '') : (shown(drag.id)?.name ?? '')}
+            {drag.far ? drag.far : drag.stack ? (ws.panels.find((x) => x.id === drag.id)?.name ?? '') : (shown(drag.id)?.name ?? deskNameOf(drag.id))}
             {drag.hint ? ` · ${drag.hint}` : ''}
             {drag.stack
               ? drag.target
                 ? ` → ${drag.stack.ok ? (drag.far ? FIXED_TEXT.dropInPortal : `in „${drag.stack.label}“ ablegen`) : 'Stack voll'}`
                 : ''
               : drag.target && drag.zone
-                ? ` → ${ghostLabel(drag.target, drag.zone, shown(drag.target)?.name ?? '')}`
+                ? ` → ${ghostLabel(drag.target, drag.zone, shown(drag.target)?.name ?? deskNameOf(drag.target))}`
                 : ''}
           </div>
         )}
@@ -8053,7 +8114,7 @@ function DeskApp(props: DeskProps) {
               <ProjectCockpit ws={wsShown} dispatch={dispatchShown} say={sayLive} desk={{ win, shown: deskShown, onShow: showProject, onOwn: addOwnDesk }} />
             </div>
           )}
-          {padLayer}
+          {padLayer()}
           {offPadsHere && (
             // V265 (FS3): Desk zeigt im Feierabend keine Pads mehr – sagen warum, zurück zur Arbeit am Ort
             <div className="aw-deskhint" role="group" aria-label={AFTER_WORK_TEXT.hidden}>

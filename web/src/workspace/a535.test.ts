@@ -16,7 +16,7 @@ const rect = (d: E.Draft, set: string) => T.rects(d.tree).get(E.slotOf(d, set)!)
 const start = (...sets: string[]) => E.draftOf(undefined, sets);
 
 describe('A535 Aufteilung wählen', () => {
-  it('ohne Plan beginnt der Entwurf wie beim Aufrufen: gleich große Slots, ohne Collection ein freier', () => { expect(at(start('a', 'b', 'c'))).toEqual([['a'], ['b'], ['c']]); expect(at(start())).toEqual([[]]); expect(E.planOf(start(), undefined)).toBeUndefined(); });
+  it('ohne Plan beginnt der Entwurf wie beim Aufrufen: gleich große Slots, ohne Collection ein freier', () => { expect(at(start('a', 'b', 'c'))).toEqual([['a'], ['b'], ['c']]); expect(at(start())).toEqual([[]]); expect(E.planOf(start())).toBeUndefined(); });
   it('jede Vorlage hat eigene Plätze und wird wiedererkannt', () => { for (const t of E.TEMPLATES) { const d = E.applyTemplate(start('a'), t.id, ['a']); expect(E.templateOf(d)).toBe(t.id); expect(E.slotIds(d)).toHaveLength(T.leaves(t.tree).length); expect(at(d)[0]).toEqual(['a']); } });
   it('kleiner und wieder größer: nichts geht verloren, was nicht passt, kommt zurück', () => {
     const sets = ['a', 'b', 'c', 'd']; let d = E.applyTemplate(start(...sets), 'cols2', sets); expect(at(d)).toEqual([['a'], ['b']]); d = E.applyTemplate(d, 'grid4', sets); expect(at(d)).toEqual([['a'], ['b'], ['c'], ['d']]);
@@ -52,15 +52,15 @@ describe('A535 Speichern und Aufrufen', () => {
   const mit = (): Workspace => { let w = run(bm(base(), 4), { type: 'caseAdd', id: 'c', space: '', name: 'Bewerbung' }); ['a', 'b', 'd'].forEach((id, i) => { w = run(w, { type: 'portalSet', edit: { k: 'new', id, name: `Thema ${id}` } }, { type: 'portalSet', edit: { k: 'sources', id, ids: [`b${i}`] } }); }); return w; };
   it('der Case geht genau so auf, freie Slots fallen weg, der Plan übersteht Laden und Abgleich', () => {
     const w0 = mit(); let d = E.applyTemplate(start('a', 'b'), 'left1r3', ['a', 'b']); d = E.setStage(d, E.slotOf(d, 'a')!); expect(E.emptySlots(d)).toHaveLength(2);
-    const w = run(w0, { type: 'casePlanSet', caseId: 'c', plan: E.planOf(d, undefined), sets: ['a', 'b'] }); expect(reread(w).scenarios).toEqual(w.scenarios); expect(merge(w0, w, w0).scenarios[0]!.plan).toEqual(w.scenarios[0]!.plan);
+    const w = run(w0, { type: 'casePlanSet', caseId: 'c', plan: E.planOf(d), sets: ['a', 'b'] }); expect(reread(w).scenarios).toEqual(w.scenarios); expect(merge(w0, w, w0).scenarios[0]!.plan).toEqual(w.scenarios[0]!.plan);
     const o = run(w, { type: 'caseOpen', caseId: 'c', setup, max: 4 }); const v = viewOf(o, { ...setup, win: caseDesk('c') }); expect(v.slots.map((x) => [x.panels.map((p) => p.set), +x.rect.w.toFixed(2), x.rect.h])).toEqual([[['a'], 0.6, 1], [['b'], 0.4, 1]]);
     expect(o.deskNotes?.[caseDesk('c')]?.stage?.area).toBe(v.slots[0]!.id);
   });
   it('Pads im Plan bleiben, zurück heißt genau der alte Stand', () => {
-    const pads = [{ sheets: ['x'], place: { x: 0, y: 0, w: 0.3, h: 0.3 } }]; expect(E.planOf(start('a'), pads)!.pads).toEqual(pads); const w = mit(); const x = run(w, { type: 'casePlanSet', caseId: 'c', plan: E.planOf(start('a'), undefined), sets: ['a'] }, { type: 'casePlanSet', caseId: 'c', sets: [] });
+    const pads = [{ sheets: ['x'], place: { x: 0, y: 0, w: 0.3, h: 0.3 } }]; expect(E.planOf(E.draftOf({ slots: {}, pads }, ['a']))!.pads).toEqual(pads); const w = mit(); const x = run(w, { type: 'casePlanSet', caseId: 'c', plan: E.planOf(start('a')), sets: ['a'] }, { type: 'casePlanSet', caseId: 'c', sets: [] });
     expect(x.scenarios).toEqual(w.scenarios); expect(run(w, { type: 'casePlanSet', caseId: 'weg', sets: ['a'] })).toBe(w);
   });
-  it('eine herausgenommene Collection steht auch im Entwurf nicht mehr', () => expect(at(E.draftOf(E.planOf(start('a', 'b'), undefined), ['b']))).toEqual([[], ['b']]));
+  it('eine herausgenommene Collection steht auch im Entwurf nicht mehr', () => expect(at(E.draftOf(E.planOf(start('a', 'b')), ['b']))).toEqual([[], ['b']]));
 });
 describe('A535 Adresse im Tooltip', () => {
   it('Codes und Kennungen hinter ? und # erscheinen nicht', () => { expect(tipUrl('https://web.example.de/profil/pd/?state=de21&code=69f5')).toBe('https://web.example.de/profil/pd/ …'); expect(tipUrl('https://a.de/#x')).toBe('https://a.de/ …'); expect(tipUrl('https://a.de/b')).toBe('https://a.de/b'); expect(tipUrl(`https://a.de/${'x'.repeat(200)}`)).toHaveLength(80); });

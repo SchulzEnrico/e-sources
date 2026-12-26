@@ -145,7 +145,6 @@ export interface OverviewProps {
   onCase?: (id: string) => void;
   /** A505/A506: Angaben zum Aufrufen und der Wechsel zum Source Desk, für Case-Vorlagen im Dialog „Cases & Spaces“ */
   caseCall?: () => CaseCall;
-  showSources?: () => (() => void) | null;
   /** F-170: Slotmaschine öffnen. */
   onJackpot?: () => void;
   /** F-172: Während einer Tour nicht einklappen, wenn der Fokus ins Hinweisfenster wandert. */
@@ -1306,7 +1305,7 @@ export function Overview(p: OverviewProps) {
             );
           })()}
         {namedOn && p.dispatch && p.onNamedPortal ? (
-          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} targets={p.setTargets} whereOf={p.whereOf} onPlace={p.onPlaceSet} onCase={(id) => p.onCase?.(id)} win={p.win} call={p.caseCall} showSources={p.showSources} say={setSaid} />
+          <NamedPortals ws={p.ws} dispatch={p.dispatch} deskName={(w) => windowName(p.ws, w)} onOpen={p.onNamedPortal} targets={p.setTargets} whereOf={p.whereOf} onPlace={p.onPlaceSet} onCase={(id) => p.onCase?.(id)} win={p.win} call={p.caseCall} say={setSaid} />
         ) : decisions && p.dispatch ? (
           <Decisions ws={p.ws} dispatch={p.dispatch} say={setSaid} open={p.openDecision} />
         ) : feedback && p.dispatch ? (

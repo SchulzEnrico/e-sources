@@ -14010,6 +14010,7 @@ tr.pj2__ghost > :first-child { box-shadow: inset 3px 0 0 rgba(127, 127, 127, 0.6
 .cases__tplmeta { color: var(--muted); font-weight: normal; }
 .cases__tplshow { margin: 4px 0 8px 12px; padding: 6px 10px; border-left: 2px solid var(--line); }
 .cases__tplshow ul { margin: 2px 0 6px; padding-left: 18px; }
+.cases__tplpic { max-width: 320px; margin: 4px 0 8px; } /* A540: Plan der Vorlage */
 .cases__tplhead { font-weight: 600; }
 .cases__tplurl, .cases__tplnot { color: var(--muted); }
 .cases__tplurl { overflow-wrap: anywhere; }
@@ -15555,6 +15556,6 @@ html[data-theme='light'] :is(.srcpeek__x, .srcview__head .help__x) { --danger-te
 .cspace__pick { flex: none; align-items: center; margin: 6px 0; } .cspace__pick .help__text { flex: 1 0 100%; margin: 0; font-size: var(--fs-aside); color: var(--muted); } .cspace__pick > button { margin-left: auto; }
 .cspace__also { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px; border-radius: 8px; border: 1px dashed color-mix(in srgb, currentColor 26%, transparent); min-width: 0; align-self: start; }
 .cspace__name { overflow-wrap: anywhere; } .cspace__at { font-size: var(--fs-aside); color: var(--muted); } .cspace__also .csets__do { margin-left: auto; }
-@media (hover: none), (pointer: coarse) { .cases__tools .help__run, .cases__tools select, .cspace__pick label, .cspace__pick > button, .cspace__also button, .cspace__also .csets__do button.csets__call { min-height: 44px; } }
+@media (hover: none), (pointer: coarse) { .cases__tools .help__run, .cases__tplnote .help__run, .cases__tools select, .cspace__pick label, .cspace__pick > button, .cspace__also button, .cspace__also .csets__do button.csets__call { min-height: 44px; } }
 .pjcase__form .csets__pick { padding: 0; border: 0; }
 @media (hover: none), (pointer: coarse) { .pjcase button, .pjcase .csets__do button.csets__call, .pjcase .csets__do button.help__run, .pjcase select, .pjcase input:not([type='checkbox']), .pjcase__form .csets__pick label { min-height: 44px; } }

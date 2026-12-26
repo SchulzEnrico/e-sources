@@ -3671,17 +3671,6 @@ function DeskApp(props: DeskProps) {
     notify(caseSaid(c, res), 2000);
     if (res.sets.length) setSetCall(res.sets.find((id) => panelsOfSet(res.ws, id, here).length) ?? res.sets[0]!);
   };
-  /**
-   * A506 (F-116): Eine Vorlage hat Portale auf diesen Desk gelegt – dahinter zum Source Desk wechseln. Der Dialog bleibt offen
-   * und sagt es selbst an. Zurück kommt der Weg für „Rückgängig“ (null = der Source Desk war schon zu sehen).
-   */
-  const showSources = (): (() => void) | null => {
-    setMode({ kind: 'area' });
-    if (phone || deskModeNow === 'desk') return null;
-    const was = deskModeNow;
-    setDeskMode('desk', true);
-    return () => setDeskModeRef.current(was, true);
-  };
   const layoutOps: LayoutOps = {
     evenCount: screenClass(setup.cls).capacity,
     onSwitch: (id) => {
@@ -7717,7 +7706,7 @@ function DeskApp(props: DeskProps) {
         />
       )}
       {update.found && !asGuest() && <UpdateNotice onReload={() => window.location.reload()} onLater={update.later} />}
-      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} win={win} call={caseCall} showSources={showSources} />}
+      {casesOpen && <CasesDialog ws={ws} dispatch={dispatch} say={sayLive} onClose={() => setCasesOpen(false)} call={caseCall} onCase={(id) => { setCasesOpen(false); pickCaseHere(id); }} />}
       {transferPick && (
         <TransferPick
           ws={ws}
@@ -7900,7 +7889,6 @@ function DeskApp(props: DeskProps) {
           onPlaceSet={(id, t) => placeSetAt(id, t)}
           onCase={pickCaseHere}
           caseCall={caseCall}
-          showSources={showSources}
           onFetch={(id) => fetchHere([id])}
           onFetchAll={(from) => fetchHere(ws.panels.filter((x) => (x.win ?? '') === from).map((x) => x.id))}
           onOpenWindow={(target) => {

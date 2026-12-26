@@ -12,7 +12,8 @@ import { CASE_SET_TEXT as ST, CASE_TEXT as CT, PLAN_EDIT_TEXT as PT, PROJECT_CAS
 import type { Project, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { newId } from '../workspace/workspace';
-import { PlanPic } from './CaseCards';
+import { sheetTitle } from '../workspace/pads';
+import { PlanPic } from './PlanPic';
 import { Dot } from './Cases';
 import { Icon } from './Icon';
 
@@ -54,7 +55,7 @@ export function ProjectCases({ ws, p, dispatch, say, onCase, onEdit }: { ws: Wor
       {mine.length > 0 && <ul className="csets__list ccard__list" aria-label={T.list(p.name)}>{mine.map((c) => { const sets = setsOfCase(ws, c); return (
         <li key={c.id} className="cases__space ccard" data-case={c.id}>
           <div className="cases__row"><span className="cases__name"><Dot color={c.color} /> {c.name}</span></div>
-          <PlanPic ws={ws} c={c} sets={sets} />
+          <PlanPic c={c} sets={sets} title={(s) => sheetTitle(ws, s)} />
           <span className="csets__do">
             {onCase && caseHasContent(ws, c) && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, sets.length)} onClick={() => onCase(c.id)}><Icon name="collection" className="icon icon--inline" /> {caseIsOpen(ws, c.id) ? ST.show : ST.call}</button>}
             {onEdit && <button type="button" className="help__run pjcase__edit" title={T.editHint} aria-label={T.editOf(c.name)} onClick={() => onEdit(c.id)}>{T.edit}</button>}

@@ -45,7 +45,7 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
           <button type="button" onClick={() => { edit({ k: 'back', set: gone.set, at: gone.at }); setGone(null); focus(`[data-set="${gone.set.id}"] .sset__go`); }}><Icon name="undo" className="icon icon--inline" /> {T.undo}</button>
         </p>
       )}
-      {dialog && <CasesDialog ws={ws} dispatch={p.dispatch} say={p.say} win={p.win} call={p.call} showSources={p.showSources} onClose={() => setDialog(false)} />}
+      {dialog && <CasesDialog ws={ws} dispatch={p.dispatch} say={p.say} call={p.call} onCase={(id) => { setDialog(false); p.onCase(id); }} onClose={() => setDialog(false)} />}
       {!sets.length && <p className="overview__empty">{T.empty}</p>}
       <div className="sset__list">
         {sets.map((s, i) => (

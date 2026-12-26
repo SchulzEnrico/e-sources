@@ -4,7 +4,6 @@ import { portalStore } from './a503.help';
 import * as CT from './caseTemplates';
 import { callCase, setsOfCase } from './caseSets';
 import { layoutsOf } from './deskLayouts';
-import { panelsOfSet } from './portalSets';
 import { CASE_SET_TEXT as ST, CASE_TEXT } from './terms';
 import { EN } from './terms.en';
 import { TOURS } from './tour';
@@ -16,9 +15,6 @@ const run = (w: Workspace, ...as: Action[]) => as.reduce(reducer, w);
 let n = 0; const nid = () => `n${++n}`; const call = { setup, max: 9 };
 const one = (g: Record<string, unknown>) => Object.values(g)[0] as string;
 const desk = one(import.meta.glob('../components/DeskLayouts.tsx', { query: '?raw', import: 'default', eager: true }));
-const named = one(import.meta.glob('../components/NamedPortals.tsx', { query: '?raw', import: 'default', eager: true }));
-const over = one(import.meta.glob('../components/Overview.tsx', { query: '?raw', import: 'default', eager: true }));
-const app = one(import.meta.glob('../App.tsx', { query: '?raw', import: 'default', eager: true }));
 
 /** Vorlage, wie A504 bis A506 sie gespeichert haben */
 const tab = (id: string, url?: string) => ({ id, ...(url ? { url } : {}) });
@@ -58,11 +54,11 @@ describe('A507: Vorlagen aus alten Layouts', () => {
 });
 
 describe('A507: ein Case fasst kein Layout an', () => {
-  it('Vorlage anlegen: Portale kommen auf den Desk, wie er ist, kein neues Layout', () => {
+  it('Vorlage anlegen: kein neues Layout, der Desk bleibt, wie er ist (A540)', () => {
     for (const t of [...CT.BUILTIN_TEMPLATES, CT.parseCaseTemplates([alt()])[0]!]) {
-      const w0 = base(); const r = CT.applyTemplate(w0, t, '', nid, undefined, call)!; const w = run(w0, { type: 'replace', ws: r.ws });
-      expect(layoutsOf(w, '').list.map((l) => l.id)).toEqual(layoutsOf(w0, '').list.map((l) => l.id)); for (const p of w0.panels) expect(w.panels.some((x) => x.id === p.id)).toBe(true);
-      const sets = setsOfCase(w, w.scenarios.find((c) => c.id === r.caseId)!); expect(sets).toHaveLength(t.sets.length); for (const s of sets) expect(panelsOfSet(w, s.id, '').length).toBeGreaterThan(0); expect(CT.landsHere(r)).toBe(true);
+      const w0 = base(); const r = CT.applyTemplate(w0, t, nid)!; const w = run(w0, { type: 'caseTpl', ws: r.ws });
+      expect(layoutsOf(w, '').list.map((l) => l.id)).toEqual(layoutsOf(w0, '').list.map((l) => l.id)); expect(w.panels).toEqual(w0.panels);
+      expect(setsOfCase(w, w.scenarios.find((c) => c.id === r.caseId)!)).toHaveLength(t.sets.length);
     }
   });
   it('Case ohne Portale: gewählt, sonst passiert nichts; die Meldung sagt es', () => {
@@ -74,9 +70,6 @@ describe('A507: ein Case fasst kein Layout an', () => {
     expect(TOURS.cockpit.find((s) => s.id === 'cases')?.target).toContain('.is-named'); expect(TOURS.cockpit.find((s) => s.id === 'layoutActions')?.text).not.toContain('Case');
     const en = (EN as unknown as { CASE_TEXT: typeof CASE_TEXT }).CASE_TEXT;
     for (const t of [CASE_TEXT.caseTerm, en.caseTerm]) expect(t).not.toMatch(/layout/i);
-  });
-  it('der Dialog im Cockpit „Collections“ wechselt zum Source Desk (Fehler aus A506)', () => {
-    expect(named).toContain('call={p.call} showSources={p.showSources}'); expect(over).toContain('call={p.caseCall} showSources={p.showSources}'); expect(app).toMatch(/caseCall=\{caseCall\}\s+showSources=\{showSources\}/);
   });
 });
 

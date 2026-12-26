@@ -4,19 +4,29 @@
  * - Eine Vorlage hält Space (Name, Arbeit ja/nein), Case-Name und -Farbe, die benannten Portale des Cases mit Name, Farbe und
  *   Adressen (`sets`, A505) sowie die hervorgehobene Gruppe – keine Notizen, Verläufe, Anmeldungen oder Verweise auf eigene Inhalte (FS9).
  * - V1: „Als Vorlage speichern …“ am Case (`templateFromCase`), V2: drei mitgelieferte Vorlagen (`BUILTIN_TEMPLATES`).
- * - Anlegen (`applyTemplate`): Space suchen oder anlegen, Case anlegen, Portale zuordnen und aufrufen. Gibt es schon ein Portal mit
- *   dem Namen, gilt dieses unverändert, sonst entsteht es neu.
+ * - Anlegen (`applyTemplate`): Spaces suchen oder anlegen, Case anlegen, Collections zuordnen. Gibt es schon eine mit dem Namen, gilt
+ *   diese unverändert, sonst entsteht sie neu.
  * - A507: Cases und Layouts haben keinen Zusammenhang, eine Vorlage kennt deshalb keine Layouts mehr. Portale aus den Layouts älterer
  *   Vorlagen werden beim Laden zu benannten Portalen (`fromLayouts`). `layouts: []` bleibt gespeichert, sonst ließe ein Gerät
  *   mit A505 oder A506 die Vorlage beim Laden fallen.
+ * - A540 (F-290, Doc A531 „Case-Vorlagen nehmen den Plan mit“): dazu der Plan mit seinen Pads, der Stammplatz jeder Collection, alle Spaces
+ *   und das Projekt. Im Plan stehen Namen statt Kennungen. Pads kommen als leere Sheets mit, ihr Inhalt nie (FS9). Projekt und Gruppe gelten
+ *   nur, wenn es sie mit diesem Namen schon gibt. Der freie Desk bleibt beim Anlegen, wie er ist (P6), aufgerufen wird der Case danach.
  */
 import { SYNC_ROOM } from './syncRoom';
-import type { Tint, Workspace } from './types';
+import type { Case, CasePad, CasePlan, ColState, NoteViewKind, SetHome, Tint, Workspace } from './types';
 import { addCase, addSpace, casesOf } from './cases';
-import { addGroup, groupById, setCaseGroup, setGroupOn } from './groups';
+import { groupsOf, setCaseGroup } from './groups';
 import { sameUrlKey } from './bookmarks';
-import { type CaseCall, callCase, setsOfCase } from './caseSets';
-import { SEEN_MAX, isOwnName, pagesOf, panelsOfSet, trackPortals } from './portalSets';
+import { parsePlan } from './casePlan';
+import { setsOfCase } from './caseSets';
+import { spacesOfCase, withSpaces } from './caseSpaces';
+import { isColColor } from './columnLook';
+import { isZenSheet } from './docs';
+import { parseHome } from './homePlace';
+import { COLUMN_MAX, createView, viewById, viewsOf } from './notes';
+import { SEEN_MAX, isOwnName, pagesOf } from './portalSets';
+import { projectOfCase } from './projectCase';
 import { parseTint } from './tint';
 import { isWorkName, setSpaceWork } from './afterWork';
 import { CASE_TPL_TEXT as T } from './terms';
@@ -27,6 +37,17 @@ export interface TemplateSet {
   name: string;
   urls: string[];
   tint?: Tint;
+  /** A540: Stammplatz, gilt nur, wenn die Collection hier neu entsteht */
+  home?: SetHome;
+}
+
+/** A540: Sheet eines Pads. Beim Anlegen entsteht es leer; `{case}` im Namen steht für den Namen des neuen Case */
+export interface TemplateSheet {
+  id: string;
+  kind: NoteViewKind;
+  name: string;
+  /** Spalten eines Kanban-Boards ohne Karten */
+  cols?: { name: string; state?: ColState; color?: string; wip?: number }[];
 }
 
 export interface CaseTemplate {
@@ -35,13 +56,20 @@ export interface CaseTemplate {
   /** Name des Space (beim Anlegen gesucht, sonst neu angelegt). */
   space: string;
   work?: true;
+  /** A540: weitere Spaces, in denen der Case liegt */
+  more?: { name: string; work?: true }[];
   color?: string;
   /** Immer leer; muss für Geräte mit A505 und A506 dabei sein. */
   layouts: never[];
   /** Benannte Portale, die der Case zusammen aufruft. */
   sets: TemplateSet[];
-  /** Hervorgehobene Gruppe; die Portale des Cases kommen beim Aufrufen hinein (S9g). `panels` bleibt leer, ältere Geräte erwarten es. */
+  /** Hervorgehobene Gruppe, gilt nur, wenn es sie hier gibt (A540). `panels` bleibt leer, ältere Geräte erwarten es. */
   group?: { name: string; color?: string; panels: never[] };
+  /** A540: Plan. In `slots` stehen Namen aus `sets`, in den Pads Kennungen aus `sheets` */
+  plan?: CasePlan;
+  sheets?: TemplateSheet[];
+  /** A540: Name des Projekts, zu dem der Case gehört */
+  project?: string;
   /** Mitgeliefert (nicht gespeichert, nicht löschbar). */
   builtin?: true;
   /** Kurzbeschreibung für die Vorschau. */
@@ -56,33 +84,62 @@ const webUrl = (u: string | undefined) => !!u && /^https?:\/\//i.test(u);
 
 // ---------------------------------------------------------------- V1: aus einem Case
 
-/** Vorlage aus einem Case: seine benannten Portale mit Adressen und seine hervorgehobene Gruppe. */
+const KINDS: readonly NoteViewKind[] = ['block', 'todo', 'kanban', 'eisenhower'];
+const STATES: readonly ColState[] = ['open', 'doing', 'review', 'done'];
+const CASE = '{case}';
+/** Name des Case im Namen eines Sheets, nur als ganzes Wort („KI“ nicht in „Kiosk“) */
+const markCase = (name: string, c: string): string => name.replace(new RegExp(`(?<![\\p{L}\\p{N}])${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'giu'), () => CASE);
+const fillCase = (name: string, c: string): string => name.split(CASE).join(c);
+
+/** Kommt dieser Reiter leer mit? Dokumente und Tagesboards gehören zum Inhalt, sie bleiben draußen */
+const bringable = (ws: Workspace, s: string): boolean => { const v = viewById(ws, s); return isZenSheet(s) || (!!v && !v.dayOf); };
+/** Reiter im Plan, die eine Vorlage nicht mitnimmt */
+export const leftOut = (ws: Workspace, c: Case): number => (c.plan?.pads ?? []).flatMap((p) => p.sheets).filter((s) => !bringable(ws, s)).length;
+
+function planFromCase(ws: Workspace, c: Case, names: ReadonlyMap<string, string>): Pick<CaseTemplate, 'plan' | 'sheets'> {
+  if (!c.plan) return {};
+  const sheets: TemplateSheet[] = []; const key = new Map<string, string>();
+  for (const s of c.plan.pads?.flatMap((p) => p.sheets) ?? []) {
+    if (key.has(s) || !bringable(ws, s)) continue;
+    const v = viewById(ws, s); if (!v) { key.set(s, s); continue; } // ES-zen
+    const id = `b${sheets.length + 1}`; key.set(s, id);
+    const cols = v.kind === 'kanban' ? (v.cols ?? []).map((x) => ({ name: x.name, ...(x.state ? { state: x.state } : {}), ...(x.color ? { color: x.color } : {}), ...(x.wip ? { wip: x.wip } : {}) })) : undefined;
+    sheets.push({ id, kind: v.kind, name: markCase(v.name, c.name), ...(cols?.length ? { cols } : {}) });
+  }
+  const plan = parsePlan({ ...c.plan, slots: Object.fromEntries(Object.entries(c.plan.slots).map(([k, l]) => [k, l.flatMap((id) => names.get(id) ?? [])])), pads: remapPads(c.plan.pads, key) });
+  return plan ? { plan, ...(sheets.length ? { sheets } : {}) } : {};
+}
+const remapPads = (pads: CasePad[] | undefined, to: ReadonlyMap<string, string>): CasePad[] => (pads ?? []).map((p) => ({ ...p, sheets: p.sheets.flatMap((s) => to.get(s) ?? []), ...(p.active ? { active: to.get(p.active) } : {}) }));
+
+/** Vorlage aus einem Case: Collections mit Adressen und Stammplatz, Plan mit leeren Sheets, Spaces, Projekt und Gruppe. */
 export function templateFromCase(ws: Workspace, caseId: string, name: string, newId: () => string): CaseTemplate | null {
   const c = casesOf(ws).find((x) => x.id === caseId);
   if (!c) return null;
-  const sp = ws.spheres.find((s) => s.id === c.space);
+  const [sp, ...others] = spacesOfCase(c).flatMap((id) => ws.spheres.find((s) => s.id === id) ?? []);
   const mine = setsOfCase(ws, c);
-  // Die Gruppe gehört dazu, wenn eins der benannten Portale darin liegt
   const g = c.group ? Object.values(ws.deskGroups ?? {}).flat().find((x) => x.id === c.group) : undefined;
-  const group = g && mine.some((s) => panelsOfSet(ws, s.id).some((p) => g.panels.includes(p.id))) ? { name: g.name, ...(g.color ? { color: g.color } : {}), panels: [] } : undefined;
-  const sets = mine.map((s): TemplateSet => ({ name: s.name, urls: pagesOf(ws, s).map((p) => p.url).filter(webUrl), ...(s.tint ? { tint: s.tint } : {}) }));
+  const sets = mine.map((s): TemplateSet => ({ name: s.name, urls: pagesOf(ws, s).map((p) => p.url).filter(webUrl), ...(s.tint ? { tint: s.tint } : {}), ...(s.home ? { home: s.home } : {}) }));
+  const project = projectOfCase(ws, c)?.name;
   return {
     id: newId(),
     name: name.trim().slice(0, 60) || c.name,
     space: sp?.name ?? T.noSpace,
     ...(sp?.work ? { work: true as const } : {}),
+    ...(others.length ? { more: others.map((s) => ({ name: s.name, ...(s.work ? { work: true as const } : {}) })) } : {}),
     ...(c.color ? { color: c.color } : {}),
     layouts: [],
     sets,
-    ...(group ? { group } : {}),
+    ...planFromCase(ws, c, new Map(mine.map((s) => [s.id, s.name]))),
+    ...(project ? { project } : {}),
+    ...(g ? { group: { name: g.name, ...(g.color ? { color: g.color } : {}), panels: [] } } : {}),
   };
 }
 
 /** Steht für „kein Space“; beide Sprachen, die Vorlage kann vom Gerät mit der anderen kommen */
 export const noSpaceName = (s: string): boolean => [T.noSpace, 'Ohne Space', 'No space'].some((x) => fold(x) === fold(s));
 
-/** Lohnt sich die Vorlage? Ohne benanntes Portal wäre sie leer. */
-export const hasContent = (t: CaseTemplate): boolean => t.sets.length > 0;
+/** Lohnt sich die Vorlage? Ohne Collection und ohne Pad wäre sie leer. */
+export const hasContent = (t: CaseTemplate): boolean => t.sets.length > 0 || !!t.plan?.pads?.length;
 
 /** Eigene Vorlage speichern (gleicher Name ersetzt); null, wenn schon TEMPLATE_MAX da sind. */
 export function saveTemplate(ws: Workspace, t: CaseTemplate): Workspace | null {
@@ -119,10 +176,17 @@ export const BUILTIN_TEMPLATES: CaseTemplate[] = [
 
 export const templatesOf = (ws: Workspace): CaseTemplate[] => [...BUILTIN_TEMPLATES, ...(ws.caseTemplates ?? [])];
 
-/** Inhalt für die Vorschau (FS10): Space, die benannten Portale mit Adressen, die Gruppe. */
-export function previewOf(t: CaseTemplate): { space: string; work: boolean; sets: { name: string; urls: string[] }[]; group?: string } {
-  return { space: t.space, work: !!t.work || isWorkName(t.space), sets: t.sets.map((s) => ({ name: s.name, urls: s.urls })), ...(t.group ? { group: t.group.name } : {}) };
+export interface TemplatePad { names: string[]; fixed: boolean }
+/** Inhalt für die Vorschau (FS10): Spaces, Collections mit Adressen, Pads mit ihren leeren Sheets, Projekt und Gruppe. */
+export function previewOf(t: CaseTemplate): { space: string; work: boolean; more: string[]; sets: { name: string; urls: string[] }[]; pads: TemplatePad[]; project?: string; group?: string } {
+  return {
+    space: t.space, work: !!t.work || isWorkName(t.space), more: (t.more ?? []).map((s) => s.name), sets: t.sets.map((s) => ({ name: s.name, urls: s.urls })),
+    pads: (t.plan?.pads ?? []).map((p) => ({ names: p.sheets.map((s) => sheetLabel(t, s)), fixed: !!p.slot })),
+    ...(t.project ? { project: t.project } : {}), ...(t.group ? { group: t.group.name } : {}),
+  };
 }
+/** Name eines Sheets der Vorlage, `{case}` durch ihren Namen ersetzt */
+export const sheetLabel = (t: CaseTemplate, id: string): string => { const s = t.sheets?.find((x) => x.id === id); return s ? fillCase(s.name, t.name) : T.zen; };
 
 // ---------------------------------------------------------------- Anlegen
 
@@ -130,17 +194,14 @@ export interface Applied {
   ws: Workspace;
   caseId: string;
   spaceId: string;
-  /** Die Gruppe passte nicht mehr auf den Desk (GROUP_MAX). */
-  noGroup: boolean;
   newSpace: boolean;
-  /** benannte Portale des Cases und wie viele davon neu sind; `away` = liegen auf einem anderen Desk und bleiben dort */
+  /** Collections des Case und wie viele davon neu sind */
   sets: number;
   newSets: number;
-  away: number;
+  pads: number;
+  /** Projekt, dem der Case jetzt zugeordnet ist */
+  project?: string;
 }
-
-/** A506: Hat das Anlegen auf diesem Desk ein Portal hingelegt? Nur dann wird er gezeigt. */
-export const landsHere = (r: Pick<Applied, 'sets' | 'away'>): boolean => r.sets > r.away;
 
 const fold = (s: string) => s.trim().toLocaleLowerCase('de');
 
@@ -156,7 +217,7 @@ function setsFor(ws: Workspace, t: CaseTemplate, newId: () => string): { ws: Wor
       const known = new Map(ws.bookmarks.map((b) => [sameUrlKey(b.url), b.id]));
       const sources = [...new Set(s.urls.flatMap((u) => known.get(sameUrlKey(u)) ?? []))];
       const seen = s.urls.filter((u) => !known.has(sameUrlKey(u))).slice(0, SEEN_MAX);
-      hit = { id: newId(), name: s.name, ...(s.tint ? { tint: s.tint } : {}), sources, ...(seen.length ? { seen } : {}), tidy: true };
+      hit = { id: newId(), name: s.name, ...(s.tint ? { tint: s.tint } : {}), ...(s.home ? { home: s.home } : {}), sources, ...(seen.length ? { seen } : {}), tidy: true };
       list.push(hit);
       made++;
     }
@@ -165,50 +226,48 @@ function setsFor(ws: Workspace, t: CaseTemplate, newId: () => string): { ws: Wor
   return { ws: made ? { ...ws, portalSets: list } : ws, ids, made };
 }
 
-/**
- * Case aus einer Vorlage auf Desk `win` anlegen und wählen. Null, wenn kein Case mehr angelegt werden kann.
- * Mit `call` ruft der Case seine benannten Portale gleich auf (wie beim Wählen, S9a–S9h).
- */
-export function applyTemplate(ws: Workspace, t: CaseTemplate, win: string, newId: () => string, caseName?: string, call?: CaseCall): Applied | null {
-  let next = ws;
-  let sp = next.spheres.find((s) => fold(s.name) === fold(t.space));
-  let newSpace = false;
-  // A534 (Enrico: Space erst, wenn man ihn braucht): Ohne Spaces entsteht hier keiner, ebenso bei Vorlagen aus einem Case ohne Space
-  if (!sp && next.spheres.length && !noSpaceName(t.space)) {
-    const made = addSpace(next, t.space, newId);
-    if (!made.id) return null;
-    next = made.ws;
-    newSpace = true;
-    sp = next.spheres.find((s) => s.id === made.id)!;
+/** Space mit diesem Namen, sonst neu. A534 (Enrico: Space erst, wenn man ihn braucht): Ohne Spaces entsteht keiner. null = kein Platz mehr */
+function spaceFor(ws: Workspace, want: { name: string; work?: true }, newId: () => string): { ws: Workspace; id: string; made: boolean } | null {
+  const hit = ws.spheres.find((s) => fold(s.name) === fold(want.name)); if (hit) return { ws, id: hit.id, made: false };
+  if (!ws.spheres.length || noSpaceName(want.name)) return { ws, id: '', made: false };
+  const r = addSpace(ws, want.name, newId); if (!r.id) return null;
+  return { ws: want.work && !r.ws.spheres.find((s) => s.id === r.id)?.work ? setSpaceWork(r.ws, r.id, true) : r.ws, id: r.id, made: true };
+}
+
+/** Leere Sheets für die Pads, benannt nach dem neuen Case. Gleiche Namen bekommen eine Nummer */
+function sheetsFor(ws: Workspace, t: CaseTemplate, caseName: string, newId: () => string): { ws: Workspace; key: Map<string, string> } {
+  let next = ws; const key = new Map<string, string>(); const used = new Set((t.plan?.pads ?? []).flatMap((p) => p.sheets));
+  for (const id of used) if (isZenSheet(id)) key.set(id, id);
+  for (const s of t.sheets ?? []) {
+    if (!used.has(s.id)) continue;
+    const base = fillCase(s.name, caseName); let name = base; for (let n = 2; viewsOf(next).some((v) => fold(v.name) === fold(name)); n++) name = `${base} ${n}`;
+    const id = newId(); key.set(s.id, id); next = createView(next, s.kind, name, { id, makeId: newId }).ws;
+    if (s.kind === 'kanban' && s.cols?.length) next = { ...next, noteViews: viewsOf(next).map((v) => (v.id === id ? { ...v, cols: s.cols!.map((x) => ({ ...x, id: newId(), ids: [] })) } : v)) };
   }
-  if (sp && newSpace && t.work && !sp.work) next = setSpaceWork(next, sp.id, true);
+  return { ws: next, key };
+}
+
+/** Case aus einer Vorlage anlegen. Kein Desk ändert sich, „Aufrufen“ kommt danach. null = es gibt schon zu viele Cases oder Spaces */
+export function applyTemplate(ws: Workspace, t: CaseTemplate, newId: () => string, caseName?: string): Applied | null {
+  let next = ws; let newSpace = false; const spaces: string[] = [];
+  for (const want of [{ name: t.space, ...(t.work ? { work: t.work } : {}) }, ...(t.more ?? [])]) {
+    const r = spaceFor(next, want, newId); if (!r) return null;
+    next = r.ws; newSpace ||= r.made; if (r.id) spaces.push(r.id);
+  }
   const taken = new Set(casesOf(next).map((c) => fold(c.name)));
   const base = (caseName ?? t.name).trim() || t.name;
   let name = base;
   for (let i = 2; taken.has(fold(name)); i++) name = `${base} ${i}`;
-  const c = addCase(next, sp?.id ?? '', name, newId, t.color && HEX.test(t.color) ? t.color : undefined);
-  if (!c.id) return null;
-  next = c.ws;
-  const named = setsFor(next, t, newId);
-  next = named.ws;
-  if (named.ids.length) next = { ...next, scenarios: next.scenarios.map((x) => (x.id === c.id ? { ...x, sets: named.ids } : x)) };
-  let noGroup = false;
-  if (t.group && named.ids.length) {
-    const g = addGroup(next, win, t.group.name, newId, { color: t.group.color, panels: [] });
-    if (g.id) next = setCaseGroup(g.ws, c.id, g.id);
-    else noGroup = true;
-  }
-  next = { ...next, activeCase: { ...next.activeCase, [win]: c.id } };
-  let away = 0;
-  if (call && named.ids.length) {
-    // Portale, die hier schon mit diesem Namen liegen, zuerst verbinden, sonst ginge dasselbe Portal ein zweites Mal auf
-    const done = callCase(trackPortals(ws, next), win, c.id, call);
-    next = done.ws;
-    away = done.away;
-    const gid = casesOf(next).find((x) => x.id === c.id)?.group;
-    if (gid && !groupById(next, win, gid)?.panels.length) next = setGroupOn(next, win, null); // eine leere Gruppe hebt nichts hervor
-  }
-  return { ws: next, caseId: c.id, spaceId: sp?.id ?? '', noGroup, newSpace, sets: named.ids.length, newSets: named.made, away };
+  const made = addCase(next, spaces[0] ?? '', name, newId, t.color && HEX.test(t.color) ? t.color : undefined);
+  if (!made.id) return null;
+  const id = made.id; const named = setsFor(made.ws, t, newId); const sheets = sheetsFor(named.ws, t, name, newId); next = sheets.ws;
+  const setId = new Map(t.sets.map((s, i) => [fold(s.name), named.ids[i]!]));
+  const plan = t.plan && parsePlan({ ...t.plan, slots: Object.fromEntries(Object.entries(t.plan.slots).map(([k, l]) => [k, l.flatMap((n) => setId.get(fold(n)) ?? [])])), pads: remapPads(t.plan.pads, sheets.key) });
+  const project = t.project ? next.projects?.find((p) => fold(p.name) === fold(t.project!)) : undefined;
+  next = { ...next, scenarios: casesOf(next).map((c) => (c.id === id ? { ...withSpaces(c, spaces), ...(named.ids.length ? { sets: named.ids } : {}), ...(plan ? { plan } : {}), ...(project ? { project: project.id } : {}) } : c)) };
+  const group = t.group && Object.keys(next.deskGroups ?? {}).flatMap((d) => groupsOf(next, d)).find((g) => fold(g.name) === fold(t.group!.name));
+  if (group) next = setCaseGroup(next, id, group.id);
+  return { ws: next, caseId: id, spaceId: spaces[0] ?? '', newSpace, sets: named.ids.length, newSets: named.made, pads: plan?.pads?.length ?? 0, ...(project ? { project: project.name } : {}) };
 }
 
 // ---------------------------------------------------------------- Lesen aus dem Speicher
@@ -219,14 +278,15 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const texts = (v: unknown): string[] => list(v).filter((u): u is string => typeof u === 'string');
 
 /** Portal dazunehmen; gleiche Namen sind dasselbe Portal, die erste Farbe gilt, jede Adresse kommt einmal vor */
-function putSet(out: TemplateSet[], name: string, urls: string[], rawTint: unknown): void {
+function putSet(out: TemplateSet[], name: string, urls: string[], rawTint: unknown, rawHome?: unknown): void {
   const hit = out.find((x) => fold(x.name) === fold(name));
   const have = new Set(hit?.urls.map(sameUrlKey));
   const fresh = urls.filter((u) => webUrl(u) && !have.has(sameUrlKey(u)) && !!have.add(sameUrlKey(u)));
   if (hit) return void (hit.urls = [...hit.urls, ...fresh].slice(0, URLS_MAX));
   if (out.length >= SETS_MAX) return;
   const tint = parseTint(rawTint);
-  out.push({ name, urls: fresh.slice(0, URLS_MAX), ...(tint ? { tint } : {}) });
+  const home = parseHome(rawHome);
+  out.push({ name, urls: fresh.slice(0, URLS_MAX), ...(tint ? { tint } : {}), ...(home ? { home } : {}) });
 }
 
 /**
@@ -246,6 +306,27 @@ function fromLayouts(out: TemplateSet[], layouts: unknown, known: ReadonlySet<st
   }
 }
 
+/** A540: Plan und Sheets, nur mit bekannten Collections und Sheets */
+function parseTplPlan(plan: unknown, raw: unknown, sets: readonly TemplateSet[]): Pick<CaseTemplate, 'plan' | 'sheets'> {
+  if (!isObj(plan)) return {};
+  const sheets: TemplateSheet[] = [];
+  for (const s of list(raw)) {
+    if (!isObj(s) || typeof s.id !== 'string' || !str(s.name) || !KINDS.includes(s.kind as NoteViewKind) || sheets.some((x) => x.id === s.id) || isZenSheet(s.id)) continue;
+    const cols = s.kind !== 'kanban' ? [] : list(s.cols).slice(0, COLUMN_MAX).flatMap((x) => (isObj(x) && str(x.name) ? [{ name: str(x.name), ...(STATES.includes(x.state as ColState) ? { state: x.state as ColState } : {}), ...(isColColor(x.color) ? { color: x.color } : {}), ...(typeof x.wip === 'number' && x.wip > 0 ? { wip: x.wip } : {}) }] : []));
+    sheets.push({ id: s.id, kind: s.kind as NoteViewKind, name: str(s.name), ...(cols.length ? { cols } : {}) });
+  }
+  const nameOf = (n: string) => sets.find((x) => fold(x.name) === fold(n))?.name ?? [];
+  const known = (s: string) => isZenSheet(s) || sheets.some((x) => x.id === s);
+  const out = parsePlan({
+    ...plan,
+    slots: isObj(plan.slots) ? Object.fromEntries(Object.entries(plan.slots).map(([k, l]) => [k, texts(l).flatMap(nameOf)])) : {},
+    pads: list(plan.pads).filter(isObj).map((p) => ({ ...p, sheets: texts(p.sheets).filter(known) })),
+  });
+  if (!out) return {};
+  const used = new Set(out.pads?.flatMap((p) => p.sheets)); const mine = sheets.filter((s) => used.has(s.id));
+  return { plan: out, ...(mine.length ? { sheets: mine } : {}) };
+}
+
 export function parseCaseTemplates(v: unknown): CaseTemplate[] {
   if (!Array.isArray(v)) return [];
   const out: CaseTemplate[] = [];
@@ -255,17 +336,22 @@ export function parseCaseTemplates(v: unknown): CaseTemplate[] {
     const known = new Set<string>();
     for (const s of list(t.sets)) {
       if (!isObj(s) || !str(s.name)) continue;
-      putSet(sets, str(s.name), texts(s.urls), s.tint);
+      putSet(sets, str(s.name), texts(s.urls), s.tint, s.home);
       for (const id of texts(s.panels)) known.add(id);
     }
     fromLayouts(sets, t.layouts, known);
-    if (!sets.length) continue;
+    const more = list(t.more).flatMap((s) => (isObj(s) && str(s.name) ? [{ name: str(s.name), ...(s.work === true ? { work: true as const } : {}) }] : []));
+    const planned = parseTplPlan(t.plan, t.sheets, sets);
+    if (!sets.length && !planned.plan?.pads) continue;
     const g = isObj(t.group) && str(t.group.name) ? { name: str(t.group.name), ...(typeof t.group.color === 'string' && HEX.test(t.group.color) ? { color: t.group.color } : {}), panels: [] } : undefined;
     out.push({
       id: t.id, name: str(t.name, 60), space: str(t.space) || T.noSpace, layouts: [],
       ...(t.work === true ? { work: true as const } : {}),
       ...(typeof t.color === 'string' && HEX.test(t.color) ? { color: t.color } : {}),
+      ...(more.length ? { more } : {}),
       sets,
+      ...planned,
+      ...(str(t.project) ? { project: str(t.project) } : {}),
       ...(g ? { group: g } : {}),
     });
   }

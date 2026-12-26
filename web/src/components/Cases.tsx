@@ -9,7 +9,7 @@ import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, 
 import * as Cs from '../workspace/cases';
 import { newId } from '../workspace/workspace';
 import { type CaseCall, type Called, setsOfCase } from '../workspace/caseSets';
-import { type Opened, takePlan } from '../workspace/caseOpen';
+import { type Opened, caseHasContent, takePlan } from '../workspace/caseOpen';
 import { planSize } from '../workspace/casePlan';
 import { spacesOfCase } from '../workspace/caseSpaces';
 import type { ScreenSetup } from '../workspace/screen';
@@ -25,6 +25,7 @@ import { MoreLine } from './MoreLine';
 import { CaseAlso, SpaceButton, SpacePick } from './CaseSpaces';
 import { CaseWhenRow, whenText } from './CaseTime';
 import { PlanEdit } from './PlanEdit';
+import { PlanPic } from './PlanPic';
 import { backdropClose } from '../workspace/backdrop';
 
 const colorName = (c?: string) => {
@@ -174,7 +175,7 @@ export function RemoveButton({ name, ask, onRemove }: { name: string; ask: strin
   );
 }
 
-export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSources }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void; /** V265: Desk, auf dem Vorlagen angelegt werden */ win?: string; /** A505: damit eine Vorlage ihre benannten Portale gleich aufruft */ call?: () => CaseCall; /** A506: Source Desk zeigen, liefert den Rückweg */ showSources?: () => (() => void) | null }) {
+export function CasesDialog({ ws, dispatch, say, onClose, call, onCase }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onClose: () => void; /** Bildschirm des Desks, für „Vom Desk übernehmen“ */ call?: () => CaseCall; /** A540: Case aufrufen, der Dialog schließt vorher */ onCase?: (id: string) => void }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [start] = useState(() => Cs.snapCases(ws));
   const [undo, setUndo] = useState<{ snap: Cs.CasesSnap; name: string } | null>(null);
@@ -344,7 +345,7 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
           <AddForm label={CT.newSpace} hint={CT.newSpaceHint} disabled={spaces.length >= Cs.SPACE_MAX ? CT.fullSpaces(Cs.SPACE_MAX) : undefined} onAdd={addSpace} />
         </section>
         {spaces.length > 0 && <AfterWorkPart ws={ws} dispatch={dispatch} say={say} />}
-        <TemplatesPart ws={ws} dispatch={dispatch} say={say} win={win} call={call} showSources={showSources} />
+        <TemplatesPart ws={ws} dispatch={dispatch} say={say} onCase={onCase} />
       </div>
       <DialogFoot
         changed={changed}
@@ -499,16 +500,15 @@ const TPL_SAVE = 'esource:casetplsave';
 
 /**
  * V265 (F-116 Schritt 3, FS9/FS10): Case-Vorlagen – eigene (V1, „Als Vorlage“ am Case) und mitgelieferte (V2).
- * Inhalt vor dem Anlegen zeigen; Anlegen auf dem Desk, aus dem der Dialog geöffnet wurde; Meldungen mit Rückgängig am Ort.
+ * Inhalt vor dem Anlegen zeigen, seit A540 mit dem Plan als kleinem Bild. Anlegen ändert keinen Desk, „Aufrufen“ und „Rückgängig“ stehen am Ort.
  */
-function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; win: string; call?: () => CaseCall; showSources?: () => (() => void) | null }) {
+function TemplatesPart({ ws, dispatch, say, onCase }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void; onCase?: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const [note, setNote] = useState<{ text: string; undo?: Workspace; back?: (() => void) | null; act?: { label: string; run: () => void } } | null>(null);
+  const [note, setNote] = useState<{ text: string; undo?: Workspace; act?: { label: string; run: () => void }; /** angelegter Case: „Aufrufen“ muss den Stand nach dem Anlegen kennen, deshalb keine fertige Funktion */ made?: string } | null>(null);
   const box = useRef<HTMLElement>(null);
   const list = CTpl.templatesOf(ws);
-  const deskName = win ? (ws.windows.find((w) => w.id === win)?.name ?? win) : AT.mainDesk;
-  const tell = (text: string, undo?: Workspace, act?: { label: string; run: () => void }, back?: (() => void) | null) => {
-    setNote({ text, undo, act, back });
+  const tell = (text: string, undo?: Workspace, act?: { label: string; run: () => void }, made?: string) => {
+    setNote({ text, undo, act, made });
     say(text);
     window.setTimeout(() => box.current?.querySelector<HTMLElement>(undo || act ? '.cases__tplnote button' : '.cases__tplnote')?.focus(), 0);
   };
@@ -529,8 +529,9 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
       } else {
         const next = CTpl.saveTemplate(ws, t);
         if (!next) return tell(TT.full(CTpl.TEMPLATE_MAX));
-        dispatch({ type: 'replace', ws: next });
-        tell(TT.saved(t.name, t.sets.length), ws);
+        dispatch({ type: 'caseTpl', ws: next });
+        const c = Cs.casesOf(ws).find((x) => x.id === id);
+        tell(TT.saved(t.name, t.sets.length, t.plan?.pads?.length ?? 0) + (c && CTpl.leftOut(ws, c) ? TT.leftOut(CTpl.leftOut(ws, c)) : ''), ws);
       }
       box.current?.scrollIntoView({ block: 'nearest' });
     };
@@ -538,16 +539,14 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
     return () => window.removeEventListener(TPL_SAVE, on);
   }); // eslint-disable-line react-hooks/exhaustive-deps
   const apply = (t: CTpl.CaseTemplate) => {
-    const r = CTpl.applyTemplate(ws, t, win, newId, undefined, call?.());
+    const r = CTpl.applyTemplate(ws, t, newId);
     if (!r) return tell(TT.cannot);
-    dispatch({ type: 'replace', ws: r.ws });
-    const name = Cs.casesOf(r.ws).find((x) => x.id === r.caseId)?.name ?? t.name;
-    // A506: Liegt Neues auf diesem Desk, wechselt er dahinter zum Source Desk; „Rückgängig“ bleibt hier und führt zurück
-    const back = CTpl.landsHere(r) ? showSources?.() : null;
-    tell(TT.applied(name, deskName, r.noGroup, { all: r.sets, fresh: r.newSets, away: r.away }) + (back ? TT.nowSources : ''), ws, undefined, back);
+    dispatch({ type: 'caseTpl', ws: r.ws });
+    const c = Cs.casesOf(r.ws).find((x) => x.id === r.caseId)!;
+    tell(TT.applied(c.name, r), ws, undefined, caseHasContent(r.ws, c) ? r.caseId : undefined);
   };
   const remove = (t: CTpl.CaseTemplate) => {
-    dispatch({ type: 'replace', ws: CTpl.removeTemplate(ws, t.id) });
+    dispatch({ type: 'caseTpl', ws: CTpl.removeTemplate(ws, t.id) });
     tell(TT.removed(t.name), ws);
   };
   return (
@@ -557,13 +556,18 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
       {note && (
         <p className="cases__tplnote layouts__undo" role="status" tabIndex={-1}>
           {note.text}{' '}
+          {note.made && onCase && (
+            <button type="button" className="help__run" onClick={() => onCase(note.made!)}>
+              {ST.call}
+            </button>
+          )}
           {note.act && (
             <button type="button" className="help__run" onClick={note.act.run}>
               {note.act.label}
             </button>
           )}
           {note.undo && (
-            <button type="button" className="help__run" onClick={() => { dispatch({ type: 'replace', ws: note.undo! }); note.back?.(); tell(TT.undone); }}>
+            <button type="button" className="help__run" onClick={() => { dispatch({ type: 'caseTpl', ws: note.undo! }); tell(TT.undone); }}>
               {CT.undo}
             </button>
           )}
@@ -578,13 +582,13 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
               <div className="cases__row">
                 <span className="cases__name">
                   <b>{t.name}</b>
-                  <span className="cases__tplmeta">{`${ws.spheres.length && !CTpl.noSpaceName(pv.space) ? ` · ${TT.spaceLine(pv.space, pv.work)}` : ''}${t.builtin ? ` · ${TT.builtin}` : ''}`}</span>
+                  <span className="cases__tplmeta">{`${ws.spheres.length && !CTpl.noSpaceName(pv.space) ? ` · ${TT.spaceLine([pv.space, ...pv.more].join(', '), pv.work && !pv.more.length)}` : ''}${t.builtin ? ` · ${TT.builtin}` : ''}`}</span>
                 </span>
                 <span className="cases__tools">
                   <button type="button" className="help__run" aria-expanded={shown} aria-controls={`tpl-${t.id}`} onClick={() => setOpen(shown ? null : t.id)}>
                     {shown ? TT.hide : TT.show}
                   </button>
-                  <button type="button" className="help__run" title={TT.applyHint(deskName)} onClick={() => apply(t)}>
+                  <button type="button" className="help__run" title={TT.applyHint} onClick={() => apply(t)}>
                     {TT.apply}
                   </button>
                   {!t.builtin && (
@@ -597,6 +601,7 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
               {shown && (
                 <div id={`tpl-${t.id}`} className="cases__tplshow">
                   {t.about && <p className="help__text">{t.about}</p>}
+                  <div className="cases__tplpic"><PlanPic c={t} sets={t.sets.map((s) => ({ ...s, id: s.name }))} title={(s) => CTpl.sheetLabel(t, s)} /></div>
                   <div className="cases__tpllayout">
                     <span className="cases__tplhead">{TT.setsLine(pv.sets.length)}</span>
                     <ul>
@@ -608,6 +613,17 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
                       ))}
                     </ul>
                   </div>
+                  {pv.pads.length > 0 && (
+                    <div className="cases__tpllayout">
+                      <span className="cases__tplhead">{TT.padsLine(pv.pads.length)}</span>
+                      <ul>
+                        {pv.pads.map((x, i) => (
+                          <li key={i}>{x.names.join(', ')}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {pv.project && <p className="help__text">{TT.projectLine(pv.project)}</p>}
                   {pv.group && <p className="help__text">{TT.groupLine(pv.group)}</p>}
                   <p className="help__text cases__tplnot">{TT.notIncluded}</p>
                 </div>

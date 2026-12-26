@@ -5,43 +5,19 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { caseHasContent, caseIsOpen } from '../workspace/caseOpen';
 import { planSets } from '../workspace/casePlan';
-import { evenTree } from '../workspace/planEdit';
 import { setsOfCase } from '../workspace/caseSets';
 import * as Cs from '../workspace/cases';
 import { sheetTitle } from '../workspace/pads';
 import type { ScreenSetup } from '../workspace/screen';
 import { CASE_SET_TEXT as ST, CASE_TEXT as CT, PROJECT_CASE_TEXT as PJT } from '../workspace/terms';
 import { projectOfCase } from '../workspace/projectCase';
-import * as T from '../workspace/tree';
-import type { Case, PortalSet, Workspace } from '../workspace/types';
+import type { Case, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { newId } from '../workspace/workspace';
 import { CaseSets, ColorSelect, NameRow, RemoveButton } from './Cases';
 import { CaseAlso, SpaceButton, SpacePick } from './CaseSpaces';
 import { Icon } from './Icon';
-
-const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
-const at = (r: { x: number; y: number; w: number; h: number }) => ({ left: pc(r.x), top: pc(r.y), width: pc(r.w), height: pc(r.h) });
-
-/** Kleines Bild: Slots mit der vorderen Collection, Pads mit festem Platz daneben, schwebende gestrichelt darüber. Ohne Plan gleich große Slots, mit Stammplatz dort. Der Text daneben sagt dasselbe */
-export function PlanPic({ ws, c, sets }: { ws: Workspace; c: Case; sets: PortalSet[] }) {
-  const plan = c.plan; const known = (id: string) => sets.find((s) => s.id === id);
-  let slots: { id: string; list: PortalSet[]; r: T.FRect }[] = [];
-  if (plan?.tree) slots = [...T.rects(plan.tree)].filter(([id]) => plan.slots[id]).map(([id, r]) => ({ id, r, list: (plan.slots[id] ?? []).flatMap((s) => known(s) ?? []) }));
-  else if (sets.length) slots = [...T.rects(evenTree(sets))].map(([id, r]) => ({ id, r, list: known(id) ? [known(id)!] : [] }));
-  const pads = (plan?.pads ?? []).filter((p) => p.place && !p.docked);
-  return (
-    <div className={`ccard__pic${plan ? '' : ' is-even'}`} aria-hidden="true">
-      {!slots.length && !pads.length && <span className="ccard__none">{ST.picNone}</span>}
-      {slots.map((s) => { const tint = s.list[0]?.tint?.accent ?? s.list[0]?.tint?.frame; return (
-        <span key={s.id} className={`ccard__slot${plan?.stage === s.id ? ' is-stage' : ''}`} style={{ ...at(s.r), ...(tint ? { '--cc': tint } : {}) } as React.CSSProperties}>
-          <span>{s.list[0]?.name}{s.list.length > 1 && <b> +{s.list.length - 1}</b>}</span>
-        </span>
-      ); })}
-      {pads.map((p, i) => <span key={i} className={`ccard__pad${p.slot ? ' is-fixed' : ''}`} style={at(p.place!)}><span><Icon name="note" size={12} className="icon icon--inline" /> {sheetTitle(ws, p.active ?? p.sheets[0]!)}</span></span>)}
-    </div>
-  );
-}
+import { PlanPic } from './PlanPic';
 
 export function CaseCards(p: { ws: Workspace; dispatch: (a: Action) => void; say: (t: string) => void; onCase: (id: string) => void; desk?: () => ScreenSetup; onManage: () => void }) {
   const { ws } = p; const box = useRef<HTMLElement>(null); const spaces = Cs.spacesOf(ws); const cases = Cs.casesOf(ws);
@@ -70,7 +46,7 @@ export function CaseCards(p: { ws: Workspace; dispatch: (a: Action) => void; say
         <SpaceButton ws={ws} c={c} open={spaceOpen === c.id} onOpen={(o) => setSpaceOpen(o ? c.id : '')} />
       </NameRow>
       <SpacePick ws={ws} c={c} open={spaceOpen === c.id} onOpen={(o) => setSpaceOpen(o ? c.id : '')} dispatch={p.dispatch} say={p.say} root={() => box.current} />
-      <PlanPic ws={ws} c={c} sets={sets} />
+      <PlanPic c={c} sets={sets} title={(s) => sheetTitle(ws, s)} />
       {projectOfCase(ws, c) && <p className="sset__at ccard__project">{PJT.of(projectOfCase(ws, c)!.name)}</p>}
       {rest.length > 0 && <p className="sset__at">{ST.rest(rest.map((x) => x.name))}</p>}
       <CaseSets ws={ws} c={c} dispatch={p.dispatch} say={p.say} desk={p.desk} chips startOpen={made === c.id}>

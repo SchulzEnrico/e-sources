@@ -343,6 +343,8 @@ export type Action =
   | { type: 'casePick'; win: string; caseId: string | null; /** A504 (F-290 S9): seine benannten Portale mit aufrufen */ call?: CaseCall }
   /** A533 (F-290): Case als eigener Desk; `casePlan` ohne `setup` entfernt den Plan */
   | { type: 'caseOpen'; caseId: string; setup: ScreenSetup; max: number }
+  /** A540: Case-Vorlage gespeichert, entfernt oder angelegt. Anders als `replace` mit Zeiten und Löschvermerken für den Abgleich */
+  | { type: 'caseTpl'; ws: Workspace }
   | { type: 'casePlan'; caseId: string; setup?: ScreenSetup }
   /** A536 (P11): `make` legt das Sheet eines neuen Pads gleich mit an, `drop` nimmt ein leeres beim Rückgängig wieder weg */
   | { type: 'casePlanSet'; caseId: string; plan?: CasePlan; sets: string[]; make?: { id: string; kind: NoteViewKind; name: string }; drop?: string }
@@ -1707,6 +1709,8 @@ function step(ws: Workspace, a: Action): Workspace {
       return setCaseMeets(ws, a.caseId, a.on);
     case 'caseOpen':
       return Co.openCase(ws, a.caseId, a.setup, a.max)?.ws ?? ws;
+    case 'caseTpl':
+      return a.ws;
     case 'casePlan':
       return a.setup ? Co.takePlan(ws, a.caseId, a.setup)?.ws ?? ws : Co.dropPlan(ws, a.caseId);
     case 'casePlanSet': {

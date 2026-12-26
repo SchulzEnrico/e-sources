@@ -58,14 +58,15 @@ describe('V265 F-116 Schritt 3 Case-Vorlagen', () => {
     expect(CT.saveTemplate(full, { ...t, name: 'zu viel' })).toBeNull();
   });
 
-  it('anlegen: Space gefunden, Case mit freiem Namen, vorhandene Portale zugeordnet, Case aktiv', () => {
+  it('anlegen: Space gefunden, Case mit freiem Namen, vorhandene Portale zugeordnet, Desk unverändert', () => {
     const { ws, kunde, biz } = setup();
-    const r = CT.applyTemplate(ws, CT.templateFromCase(ws, kunde, 'Kunde', nid)!, '', nid)!;
-    expect(r).toMatchObject({ spaceId: biz, newSpace: false, sets: 2, newSets: 0, noGroup: false });
+    const r = CT.applyTemplate(ws, CT.templateFromCase(ws, kunde, 'Kunde', nid)!, nid)!;
+    expect(r).toMatchObject({ spaceId: biz, newSpace: false, sets: 2, newSets: 0 });
     const c = Cs.casesOf(r.ws).find((x) => x.id === r.caseId)!;
     expect(c).toMatchObject({ name: 'Kunde 2', sets: ['m', 's'] });
-    expect(G.groupById(r.ws, '', c.group)?.name).toBeTruthy();
-    expect(r.ws.activeCase?.['']).toBe(r.caseId);
+    // A540: Die vorhandene Gruppe gilt, der Desk bleibt, wie er ist
+    expect(G.groupById(r.ws, '', c.group)?.name).toBe('Post'); expect(r.ws.deskGroups).toBe(ws.deskGroups);
+    expect(r.ws.activeCase).toBe(ws.activeCase); expect(r.ws.panels).toBe(ws.panels);
     expect(r.ws.deskLayouts).toBe(ws.deskLayouts);
   });
 
@@ -76,8 +77,8 @@ describe('V265 F-116 Schritt 3 Case-Vorlagen', () => {
     expect(pv).toMatchObject({ space: 'Geschäftlich', work: true });
     expect(pv.sets.map((s) => s.name)).toEqual(['Board', 'Kalender', 'Mail', 'Dokumente', 'Videocall']);
     // A534: ohne Spaces entsteht keiner, erst wer Bereiche trennt, bekommt ihn dazu
-    const ohne = CT.applyTemplate(W.defaultWorkspace(), CT.BUILTIN_TEMPLATES[1], '', nid)!; expect(ohne.newSpace).toBe(false); expect(ohne.ws.spheres).toEqual([]); expect(ohne.ws.scenarios[0]).toMatchObject({ space: '' });
-    const r = CT.applyTemplate({ ...W.defaultWorkspace(), spheres: [{ id: 'p', name: 'Privat' }] }, CT.BUILTIN_TEMPLATES[1], '', nid)!;
+    const ohne = CT.applyTemplate(W.defaultWorkspace(), CT.BUILTIN_TEMPLATES[1], nid)!; expect(ohne.newSpace).toBe(false); expect(ohne.ws.spheres).toEqual([]); expect(ohne.ws.scenarios[0]).toMatchObject({ space: '' });
+    const r = CT.applyTemplate({ ...W.defaultWorkspace(), spheres: [{ id: 'p', name: 'Privat' }] }, CT.BUILTIN_TEMPLATES[1], nid)!;
     expect(r.newSpace).toBe(true);
     expect(r.ws.spheres[1]).toMatchObject({ name: 'Geschäftlich', work: true });
     expect(setsOfCase(r.ws, r.ws.scenarios[0])).toHaveLength(5);

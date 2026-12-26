@@ -40,12 +40,13 @@ import { type NoteHit, VIEW_BASE, searchNotes, stateOf, tabShowing } from '../wo
 import * as No from '../workspace/notes';
 import { padShowing } from '../workspace/pads';
 import { CALC_TEXT, DECISION_TEXT, NOTE_TEXT, PAD_TEXT, SEARCH_TEXT } from '../workspace/terms';
-import { type SearchChip, type SearchKind, SEARCH_CHIPS, byChip, chipCounts, chipStep, rankHits } from '../workspace/searchRank';
+import { type SearchChip, type SearchKind, SEARCH_CHIPS, byChip, chipCounts, chipStep, rankHits, titleSays } from '../workspace/searchRank';
 import { isTaskSheet } from '../workspace/taskDesk';
 import { type Calc, calcOf } from '../workspace/calc';
 import { unitsOf } from '../workspace/units';
 import { datesOf } from '../workspace/dates';
 import { timesOf } from '../workspace/times';
+import { percentOf } from '../workspace/percent';
 import { isoDay } from '../workspace/kanbanViews';
 import { uiLang } from '../workspace/lang';
 
@@ -189,13 +190,14 @@ export function Search(props: Props) {
     ];
     // V183 (S12): mit der Marke „@<Name>“ nur die Elemente dieser Person
     const pool = marked ? all.filter((x) => x.kind === 'project') : all;
-    return rankHits(pool.map((x) => ({ ...x, kind: x.sk, item: x as Item })), marked ? marked.rest : query, qFirst).map((x) => ({ item: x.item, sk: x.sk }));
+    return rankHits(pool.map((x) => ({ ...x, kind: x.sk, item: x as Item })), marked ? marked.rest : query, qFirst).map((x) => ({ item: x.item, sk: x.sk, title: x.title }));
   }, [caseHits, panelHits, projectHits, hits, noteHits, docHits, helpHits, qHits, qFirst, query, ws, marked]);
   const counts = useMemo(() => chipCounts(ranked.map((r) => ({ kind: r.sk }))), [ranked]);
   const shownHits = useMemo(() => byChip(ranked.map((r) => ({ ...r, kind: r.sk })), chip), [ranked, chip]);
-  // A525 (F-111): „12,5*4“ rechnet; ohne „=“ gehen eigene Inhalte vor (z. B. eine Notiz „1/2“), Hilfe und Fragen nicht
-  const calc = useMemo(() => datesOf(query, uiLang(), isoDay()) ?? timesOf(query, uiLang(), minuteNow()) ?? calcOf(query, uiLang()) ?? unitsOf(query, uiLang()), [query]);
-  const calcLead = !!calc && (calc.forced || shownHits.every((r) => r.item.kind === 'help' || r.item.kind === 'question'));
+  // A525 (F-111): „12,5*4“ rechnet; ohne „=“ gehen eigene Inhalte vor, die genau so heißen (z. B. eine Notiz „1/2“).
+  // A530: Treffer, die nur ungefähr passen, nicht mehr – „KW 3“ stand sonst unter fünf anderen.
+  const calc = useMemo(() => datesOf(query, uiLang(), isoDay()) ?? timesOf(query, uiLang(), minuteNow()) ?? percentOf(query, uiLang()) ?? calcOf(query, uiLang()) ?? unitsOf(query, uiLang()), [query]);
+  const calcLead = !!calc && (calc.forced || !shownHits.some((r) => r.item.kind !== 'help' && r.item.kind !== 'question' && titleSays(query, r.title)));
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('');
   useEffect(() => setCopied(''), [query]);
   useEffect(() => {

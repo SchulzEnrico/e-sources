@@ -1,5 +1,5 @@
 /** F-235 (V135): aus dem Lastenheft erzeugt von tools/live_project.py – nicht von Hand ändern. */
-export const LIVE_STAND = { chat: "A529", day: "2026-12-26" };
+export const LIVE_STAND = { chat: "A530", day: "2026-12-26" };
 export interface LiveItem { f: string; title: string; state: 'done' | 'part' | 'open'; group: string; chats: number; day: string; base: boolean }
 export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-01", "title": "Portale liegen in einem Kachel-Raster und überlappen sich nie", "state": "done", "group": "Desk und Raster", "chats": 1, "day": "2026-11-20", "base": true},
@@ -221,7 +221,7 @@ export const LIVE_ITEMS: LiveItem[] = [
   {"f": "F-108", "title": "Verknüpfte Portale", "state": "done", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-12-25", "base": false},
   {"f": "F-109", "title": "Wo war ich?", "state": "done", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-110", "title": "Zwischenablage-Verlauf in der Toolbox", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
-  {"f": "F-111", "title": "Werkzeuge als Bausteine", "state": "part", "group": "Toolbox und Integrationen", "chats": 4, "day": "2026-12-25", "base": false},
+  {"f": "F-111", "title": "Werkzeuge als Bausteine", "state": "part", "group": "Toolbox und Integrationen", "chats": 5, "day": "2026-12-25", "base": false},
   {"f": "F-112", "title": "Terminal als Portal-Typ", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-113", "title": "Code-Editor als Portal-Typ", "state": "open", "group": "Toolbox und Integrationen", "chats": 1, "day": "2026-11-20", "base": false},
   {"f": "F-206", "title": "Notizen und Ansichten", "state": "part", "group": "Notizen und Ansichten", "chats": 12, "day": "2026-11-23", "base": false},
@@ -325,5 +325,5 @@ export const LIVE_CHANGES: LiveChange[] = [
   {"no": 63, "day": "2026-12-24", "group": "Notizen und Ansichten", "fs": ["F-228"], "title": "F-228 Überlauf-Menü für Kopf- und Fußleisten", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 16, "done": 1},
   {"no": 64, "day": "2026-12-25", "group": "Schwebender Launcher (bisher Ablage)", "fs": ["F-153", "F-185"], "title": "Schwebender Launcher (bisher Ablage): 2 neue Anforderungen", "why": "Aus der kleinen schwebenden Ablage (heute Launcher) wurde das Herz der Ordnung: Library, Dock, Kategorien, Stacks und Designs bis hin zu Retro-Oberflächen – jede Idee machte den Desk persönlicher.", "hours": 10, "done": 2},
   {"no": 65, "day": "2026-12-25", "group": "Fokus und Timer", "fs": ["F-278", "F-291", "F-271"], "title": "Fokus und Timer: 3 neue Anforderungen", "why": "Aus der Arbeit mit E-Sources kam ein neuer Wunsch dazu.", "hours": 32, "done": 2},
-  {"no": 66, "day": "2026-12-25", "group": "Toolbox und Integrationen", "fs": ["F-117", "F-108", "F-111"], "title": "Toolbox und Integrationen: 3 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 14, "done": 1},
+  {"no": 66, "day": "2026-12-25", "group": "Toolbox und Integrationen", "fs": ["F-117", "F-108", "F-111"], "title": "Toolbox und Integrationen: 3 neue Anforderungen", "why": "Der Desk öffnete sich für Werkzeuge, die Anwender ohnehin nutzen.", "hours": 16, "done": 1},
 ];

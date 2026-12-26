@@ -34,8 +34,11 @@ with sync_playwright() as pw:
     p.locator('.search__input').fill('KW 3 2027'); p.wait_for_timeout(300); z=zeilen(p); ck('A529: Kalenderwoche',z and '18.01.2027 bis 24.01.2027' in z[0],z); bild(p,'kw')
     ck('Abstand vor „kopieren“',p.evaluate("parseFloat(getComputedStyle(document.querySelector('.search__title > .search__cat')).marginLeft)")>2)
     p.locator('.search__input').fill('jetzt + 0 min'); p.wait_for_timeout(300); z=zeilen(p); ck('A529: „jetzt“ nimmt die Uhr des Geräts',z and any(x in z[0] for x in p.evaluate("[0,1].map(i=>{const d=new Date(Date.now()-i*60000);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+' Uhr'})")),z)
-    for t in ['25.12.2026','17:30','040/1234567','2026-12-25','10 Jobs in Berlin']:
-        p.locator('.search__input').fill(t); p.wait_for_timeout(300); ck(f'„{t}“ bleibt Suche',not any('kopieren' in x for x in zeilen(p)),zeilen(p))
+    p.locator('.search__input').fill('238 € inkl. 19 %'); p.wait_for_timeout(300); z=zeilen(p); ck('A530: Steuer herausgerechnet',z and '200,00 € ohne die 19 % (38,00 €)' in z[0],z); bild(p,'steuer'); p.keyboard.press('Enter'); p.wait_for_timeout(300); ck('kopiert nur den Betrag',clip(p)=='200,00',clip(p))
+    p.locator('.search__input').fill('von 200 auf 250'); p.wait_for_timeout(300); z=zeilen(p); ck('A530: Veränderung in Prozent',z and '+25 %, Unterschied +50' in z[0],z); bild(p,'prozent')
+    p.locator('.search__input').fill('KW 3'); p.wait_for_timeout(300); z=zeilen(p); ck('A530: Ergebnis vor ungefähren Treffern',len(z)>2 and '↵ kopieren' in z[0],[x[:60] for x in z])
+    for t in ['3 von 5','25.12.2026','17:30','040/1234567','2026-12-25','10 Jobs in Berlin']:
+        p.locator('.search__input').fill(t); p.wait_for_timeout(300); ck(f'„{t}“ bleibt Suche',not any('↵ kopieren' in x for x in zeilen(p)),zeilen(p))
     p.locator('.search__input').fill('Rechner'); p.wait_for_timeout(400); ck('Hilfe findet „Rechnen im Suchfeld“',any('Rechnen im Suchfeld' in x for x in zeilen(p)),zeilen(p)[:4]); p.context.close()
     p=neu(lang='en-GB'); tippe(p,'1,250*12.5'); ck('englisch: Schreibweise und Text',zeilen(p) and '15,625' in zeilen(p)[0] and '↵ copy' in zeilen(p)[0],zeilen(p)); p.context.close()
     p=neu(900,800); tippe(p,'(123456,78+987654,32)*(1000-0,5)/3+200*19%'); r=p.locator('.search__hit').first.bounding_box(); ck('schmal: Treffer im Bild',r and r['x']>=0 and r['x']+r['width']<=900,r); bild(p,'schmal'); p.context.close()

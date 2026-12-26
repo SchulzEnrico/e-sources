@@ -55,6 +55,16 @@ export function fold(s: string): string {
     .trim();
 }
 
+/** A530 (F-111): Steht die Eingabe genau so im Titel („KW 3 Planung“, nicht „KW 31“)? Nur solche Treffer gehen einem Rechenergebnis vor. */
+export function titleSays(query: string, title: string): boolean {
+  const q = fold(query);
+  const t = fold(title);
+  if (!q) return false;
+  const part = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
+  for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1)) if (!part(t[i - 1]) && !part(t[i + q.length])) return true;
+  return false;
+}
+
 /**
  * Passung eines Treffers: 0–100. Titel zählt mehr als Beiwerk (Adresse, Kategorie, Slot, Text).
  * 100 Titel genau · 85 Titel beginnt so · 70 ein Wort im Titel beginnt so · 55 Titel enthält es ·

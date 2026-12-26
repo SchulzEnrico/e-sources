@@ -78,6 +78,9 @@ export function templateFromCase(ws: Workspace, caseId: string, name: string, ne
   };
 }
 
+/** Steht für „kein Space“; beide Sprachen, die Vorlage kann vom Gerät mit der anderen kommen */
+export const noSpaceName = (s: string): boolean => [T.noSpace, 'Ohne Space', 'No space'].some((x) => fold(x) === fold(s));
+
 /** Lohnt sich die Vorlage? Ohne benanntes Portal wäre sie leer. */
 export const hasContent = (t: CaseTemplate): boolean => t.sets.length > 0;
 
@@ -170,19 +173,20 @@ export function applyTemplate(ws: Workspace, t: CaseTemplate, win: string, newId
   let next = ws;
   let sp = next.spheres.find((s) => fold(s.name) === fold(t.space));
   let newSpace = false;
-  if (!sp) {
+  // A534 (Enrico: Space erst, wenn man ihn braucht): Ohne Spaces entsteht hier keiner, ebenso bei Vorlagen aus einem Case ohne Space
+  if (!sp && next.spheres.length && !noSpaceName(t.space)) {
     const made = addSpace(next, t.space, newId);
     if (!made.id) return null;
     next = made.ws;
     newSpace = true;
     sp = next.spheres.find((s) => s.id === made.id)!;
   }
-  if (newSpace && t.work && !sp.work) next = setSpaceWork(next, sp.id, true);
+  if (sp && newSpace && t.work && !sp.work) next = setSpaceWork(next, sp.id, true);
   const taken = new Set(casesOf(next).map((c) => fold(c.name)));
   const base = (caseName ?? t.name).trim() || t.name;
   let name = base;
   for (let i = 2; taken.has(fold(name)); i++) name = `${base} ${i}`;
-  const c = addCase(next, sp.id, name, newId, t.color && HEX.test(t.color) ? t.color : undefined);
+  const c = addCase(next, sp?.id ?? '', name, newId, t.color && HEX.test(t.color) ? t.color : undefined);
   if (!c.id) return null;
   next = c.ws;
   const named = setsFor(next, t, newId);
@@ -204,7 +208,7 @@ export function applyTemplate(ws: Workspace, t: CaseTemplate, win: string, newId
     const gid = casesOf(next).find((x) => x.id === c.id)?.group;
     if (gid && !groupById(next, win, gid)?.panels.length) next = setGroupOn(next, win, null); // eine leere Gruppe hebt nichts hervor
   }
-  return { ws: next, caseId: c.id, spaceId: sp.id, noGroup, newSpace, sets: named.ids.length, newSets: named.made, away };
+  return { ws: next, caseId: c.id, spaceId: sp?.id ?? '', noGroup, newSpace, sets: named.ids.length, newSets: named.made, away };
 }
 
 // ---------------------------------------------------------------- Lesen aus dem Speicher

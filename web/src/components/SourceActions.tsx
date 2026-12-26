@@ -1,6 +1,6 @@
 /**
  * F-291 (A525, Enrico 25.12. 18:12 und 18:13): Optionen direkt an der angeklickten Zeile der Library, ohne nach oben zu scrollen.
- * Knopfleiste Öffnen · Vorschau (A531) · Kategorie · Bearbeiten · ⋮, im Cockpit und in der Library eines Portals gleich (NF-08).
+ * Knopfleiste Öffnen · Vorschau (A531) · Kategorie · Collection (A534) · Bearbeiten · ⋮, im Cockpit und in der Library eines Portals gleich (NF-08).
  * Sind mehrere gewählt, gilt alles außer „Bearbeiten“ für alle gewählten.
  */
 import { type DragEvent, type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -161,12 +161,51 @@ function CatPage(p: Omit<Props, 'onEdit'> & { close: () => void; back?: () => vo
   );
 }
 
+/** Menüseite „Zu Collection“: Haken an und aus, das Menü bleibt dabei offen. A534: „Neue Collection“ gleich hier */
+function SetPage(p: Pick<Props, 'ws' | 'b' | 'picked' | 'dispatch'> & { back?: () => void }) {
+  const ids = actOn(p.ws, p.b, p.picked).map((x) => x.id); const sets = p.ws.portalSets ?? [];
+  const [making, setMaking] = useState(false); const [name, setName] = useState('');
+  const put = (id: string, next: string[]) => p.dispatch({ type: 'portalSet', edit: { k: 'sources', id, ids: next } });
+  const make = (e: FormEvent) => {
+    e.preventDefault(); const n = name.trim(); if (!n) return;
+    const found = sets.find((s) => s.name.trim().toLowerCase() === n.toLowerCase()); const id = found?.id ?? newId();
+    if (!found) p.dispatch({ type: 'portalSet', edit: { k: 'new', id, name: n } });
+    put(id, [...new Set([...(found?.sources ?? []), ...ids])]); setName(''); setMaking(false);
+    // Das Feld verschwindet: Der Fokus geht auf den neuen Eintrag, sonst schlösse Esc das ganze Cockpit
+    window.setTimeout(() => [...document.querySelectorAll<HTMLElement>('.menu__list--float [role^=menuitem]')].find((x) => x.textContent?.includes(found?.name ?? n))?.focus(), 30);
+  };
+  return (
+    <>
+      {p.back && <Item icon="back" back onClick={p.back}>{T.back}</Item>}
+      <MenuHead>{T.setHead(ids.length)}</MenuHead>
+      {making ? (
+        <li><form className="srcact__new" onSubmit={make}>
+          <input autoFocus value={name} maxLength={60} aria-label={T.newSetName} placeholder={T.newSetHint} onChange={(e) => setName(e.target.value)} />
+          <button type="submit" disabled={!name.trim()}>{BULK_TEXT.createCategory}</button>
+        </form></li>
+      ) : <Item icon="plus" onClick={() => setMaking(true)}>{T.newSet}</Item>}
+      {sets.map((s) => { const all = ids.every((id) => s.sources.includes(id)); return (
+        <Item key={s.id} icon="collection" checked={all} onClick={() => put(s.id, all ? s.sources.filter((x) => !ids.includes(x)) : [...s.sources, ...ids])}>{s.name}</Item>
+      ); })}
+    </>
+  );
+}
+
+/** A534 (Enrico 26.12. 12:21): Knopf „Collection“ neben „Kategorie“, an der Zeile und in der Leiste für mehrere */
+export function CollectionMenu(p: Pick<Props, 'ws' | 'b' | 'picked' | 'dispatch'> & { wide?: boolean }) {
+  const n = actOn(p.ws, p.b, p.picked).length;
+  return (
+    <Menu className={p.wide ? undefined : 'srcact__btn'} icon={p.wide ? <><Icon name="collection" className="icon icon--inline" /> {T.collection}</> : <Icon name="collection" size={14} />} label={n > 1 ? T.setHead(n) : T.setOf(p.b.title)}>
+      {() => <SetPage {...p} />}
+    </Menu>
+  );
+}
+
 /** Der Knopf ⋮ mit allem, was mit einer Source geht */
 export function SourceMenu(p: Props & { onView: () => void }) {
   const items = actOn(p.ws, p.b, p.picked);
   const ids = items.map((x) => x.id);
   const n = items.length;
-  const sets = p.ws.portalSets ?? [];
   const keep = items.every((x) => x.keep);
   const copy = () => {
     const done = (ok: boolean) => flash({ text: ok ? T.copied(n) : T.copyFailed, ms: 2000 });
@@ -189,14 +228,7 @@ export function SourceMenu(p: Props & { onView: () => void }) {
                 ))}
               </>
             ) : page === 'set' ? (
-              <>
-                <Item icon="back" back onClick={() => go('')}>{T.back}</Item>
-                <MenuHead>{T.toSet}</MenuHead>
-                {sets.map((s) => {
-                  const all = ids.every((id) => s.sources.includes(id));
-                  return <Item key={s.id} icon="collection" checked={all} onClick={() => p.dispatch({ type: 'portalSet', edit: { k: 'sources', id: s.id, ids: all ? s.sources.filter((x) => !ids.includes(x)) : [...s.sources, ...ids] } })}>{s.name}</Item>;
-                })}
-              </>
+              <SetPage {...p} back={() => go('')} />
             ) : page === 'del' ? (
               <>
                 <Item icon="back" back onClick={() => go('')}>{T.back}</Item>
@@ -212,7 +244,7 @@ export function SourceMenu(p: Props & { onView: () => void }) {
                 <li className="menu__sep" role="separator" />
                 {n === 1 && <Item icon="edit" onClick={() => (close(), p.onEdit(p.b))}>{T.editMore}</Item>}
                 <Item icon="category" onClick={() => go('cat')}>{T.move}</Item>
-                {sets.length > 0 && <Item icon="collection" onClick={() => go('set')}>{T.toSet}</Item>}
+                <Item icon="collection" onClick={() => go('set')}>{T.toSet}</Item>
                 <Item icon="keep" checked={keep} onClick={() => (close(), keepSourcesWithUndo(p.ws, p.dispatch, ids, !keep))}>{PAUSE_TEXT.sourceKeep}</Item>
                 <Item icon="copy" onClick={() => (close(), copy())}>{T.copy(n)}</Item>
                 <li className="menu__sep" role="separator" />
@@ -248,6 +280,7 @@ export function SourceActions(p: Props) {
         <Icon name="show" size={14} />
       </button>
       <CategoryMenu {...p} />
+      <CollectionMenu {...p} />
       <button type="button" className="srcact__btn srcact__edit" title={T.editTitle} aria-label={T.editOf(p.b.title)} onClick={() => p.onEdit(p.b)}>
         <Icon name="edit" size={14} />
       </button>

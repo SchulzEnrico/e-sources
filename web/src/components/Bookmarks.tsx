@@ -17,7 +17,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import type { Bookmark, Workspace } from '../workspace/types';
 import { SourcePeek } from './SourcePreview';
-import { CategoryMenu, SourceActions, bulkWithUndo, openRow, rowKeys, dropSources, startSourceDrag } from './SourceActions';
+import { CategoryMenu, CollectionMenu, SourceActions, bulkWithUndo, openRow, rowKeys, dropSources, startSourceDrag } from './SourceActions';
 import { SOURCE_ACT_TEXT } from '../workspace/terms';
 import { type BulkChange, NO_CATEGORY, categoryByName, collectionSize, groups, originGroups, originKey, originOf, originText } from '../workspace/bookmarks';
 import { hostOf, newId } from '../workspace/workspace';
@@ -872,6 +872,7 @@ export function PickBar(props: { ws: Workspace; shownIds: string[]; picked: Set<
               <Icon name="open" className="icon icon--inline" /> {SOURCE_ACT_TEXT.open}
             </button>
             {one0 && <CategoryMenu ws={ws} b={one0} picked={picked} setPicked={(s) => (props.setPicked(s), allBox.current?.focus({ preventScroll: true }))} dispatch={props.dispatch} wide />}
+            {one0 && <CollectionMenu ws={ws} b={one0} picked={picked} dispatch={props.dispatch} wide />}
             <button type="button" onClick={() => keep(true)} aria-describedby={hintId}>
               <Icon name="keep" className="icon icon--inline bm-keep-icon" /> {PAUSE_TEXT.keepSelected}
             </button>

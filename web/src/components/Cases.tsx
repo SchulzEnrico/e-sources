@@ -1,6 +1,6 @@
 /**
- * F-116 mit F-53 Stufe 1 (V54): Oberfläche für Spaces und Cases.
- * - CasesDialog: Spaces und Cases anlegen, umbenennen, einfärben, verschieben, löschen (Rückfrage + Rückgängig).
+ * F-116 mit F-53 Stufe 1 (V54): Oberfläche für Cases & Spaces.
+ * - CasesDialog: Cases & Spaces anlegen, umbenennen, einfärben, verschieben, löschen (Rückfrage + Rückgängig).
  * - CaseSets: benannte Portale eines Cases zuordnen, auch im Cockpit „Benannte Portale“. Mit Layouts hat ein Case nichts zu tun (A507).
  * Alles mit nativen Bedienelementen, vollständig per Tastatur (NF-03); Begriffe stehen sichtbar dabei.
  */
@@ -144,7 +144,7 @@ function AddForm(p: { label: string; hint: string; disabled?: string; onAdd: (na
 }
 
 /** Löschen mit Rückfrage an Ort und Stelle (Fokus auf „Löschen“, Esc bricht ab). */
-function RemoveButton({ name, ask, onRemove }: { name: string; ask: string; onRemove: () => void }) {
+export function RemoveButton({ name, ask, onRemove }: { name: string; ask: string; onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const cancel = () => {
@@ -165,7 +165,7 @@ function RemoveButton({ name, ask, onRemove }: { name: string; ask: string; onRe
     );
   }
   return (
-    <button type="button" ref={btn} className="help__run" aria-label={CT.removeOf(name)} title={CT.removeOf(name)} onClick={() => setAsking(true)}>
+    <button type="button" data-del="" ref={btn} className="help__run" aria-label={CT.removeOf(name)} title={CT.removeOf(name)} onClick={() => setAsking(true)}>
       <Icon name="remove" size={13} className="icon icon--inline" />
     </button>
   );
@@ -219,75 +219,11 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
     focusLater('.cases__undo button');
   };
 
-  return (
-    <dialog
-      ref={dlg}
-      className="help layouts cases"
-      aria-labelledby="cases-title"
-      aria-describedby="cases-intro"
-      onClose={onClose}
-      onKeyDown={(e) => e.key === 'Escape' && e.stopPropagation()}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      {...backdropClose(onClose)}
-    >
-      <header className="help__head">
-        <button type="button" className="help__x" onClick={onClose} title={DIALOG_TEXT.closeEsc} aria-label={DIALOG_TEXT.closeOf(CT.title)}>
-          <Icon name="close" size={14} />
-        </button>
-        <h2 id="cases-title">
-          <Icon name="layouts" size={16} className="icon icon--inline" /> {CT.title}
-        </h2>
-      </header>
-      <div className="help__intro" id="cases-intro">
-        {/* V161: Einführung einzeilig mit „mehr“ */}
-        <MoreLine store="casesIntro">{CT.intro}</MoreLine>
-        <p className="help__text">
-          <b>{CT.spaceTerm}</b> <b>{CT.caseTerm}</b>
-        </p>
-      </div>
-      <div className="help__body cases__body">
-        {undo && (
-          <p className="layouts__undo cases__undo" role="status">
-            {CT.removed(undo.name)}{' '}
-            <button
-              type="button"
-              className="help__run"
-              onClick={() => {
-                dispatch({ type: 'casesRestore', snap: undo.snap });
-                say(CT.undone(undo.name));
-                setUndo(null);
-              }}
-            >
-              {CT.undo}
-            </button>
-          </p>
-        )}
-        {spaces.length === 0 && <p className="help__text">{CT.empty}</p>}
-        {spaces.map((s) => {
-          const mine = Cs.casesIn(ws, s.id);
-          return (
-            <section key={s.id} className="cases__space" data-space={s.id} aria-label={CT.spaceLabel(s.name)}>
-              <NameRow id={s.id} name={s.name} color={s.color} heading onRename={(name) => { dispatch({ type: 'spaceEdit', id: s.id, name }); say(CT.renamed(name.trim())); }}>
-                <ColorSelect value={s.color} label={CT.colorOf(s.name)} onPick={(c) => { dispatch({ type: 'spaceEdit', id: s.id, color: c }); say(CT.recolored(s.name, colorName(c ?? undefined))); }} />
-                {/* V264 (F-116 FS2): Arbeits-Space – „Feierabend“ blendet alles daraus aus */}
-                <label className="cases__work" title={AT.workBoxHint}>
-                  <input type="checkbox" checked={!!s.work} aria-label={AT.workOf(s.name)} onChange={(e) => { dispatch({ type: 'spaceWork', id: s.id, work: e.target.checked }); say(AT.workSaid(s.name, e.target.checked)); }} />
-                  <span>{AT.workBox}</span>
-                </label>
-                <RemoveButton name={s.name} ask={CT.askSpace(s.name, mine.length)} onRemove={() => removed(s.name, { type: 'spaceDelete', id: s.id })} />
-              </NameRow>
-              {mine.length === 0 ? (
-                <p className="help__text cases__none">{CT.noCases}</p>
-              ) : (
-                <ul className="cases__list" aria-label={CT.casesIn(s.name)}>
-                  {mine.map((c) => (
+  const caseRow = (c: Case) => (
                     <li key={c.id}>
                       <NameRow id={c.id} name={c.name} color={c.color} onRename={(name) => { dispatch({ type: 'caseEdit', id: c.id, name }); say(CT.renamed(name.trim())); }}>
                         <ColorSelect value={c.color} label={CT.colorOf(c.name)} onPick={(col) => { dispatch({ type: 'caseEdit', id: c.id, color: col }); say(CT.recolored(c.name, colorName(col ?? undefined))); }} />
-                        {spaces.length > 1 && (
+                        {spaces.length > 0 && (
                           <label className="cases__move" title={CT.moveOf(c.name)}>
                             <span className="sr-only">{CT.moveOf(c.name)}</span>
                             <select
@@ -295,11 +231,11 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
                               aria-label={CT.moveOf(c.name)}
                               onChange={(e) => {
                                 const to = spaces.find((x) => x.id === e.target.value);
-                                if (!to) return;
-                                dispatch({ type: 'caseEdit', id: c.id, space: to.id });
-                                say(CT.moved(c.name, to.name));
+                                dispatch({ type: 'caseEdit', id: c.id, space: to?.id ?? '' });
+                                say(to ? CT.moved(c.name, to.name) : CT.freed(c.name));
                               }}
                             >
+                              <option value="">{CT.noSpace}</option>
                               {spaces.map((x) => (
                                 <option key={x.id} value={x.id}>
                                   {x.name}
@@ -338,18 +274,92 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
                       </NameRow>
                       <CaseSets ws={ws} c={c} dispatch={dispatch} say={say} desk={call && (() => call().setup)} />
                     </li>
-                  ))}
+  );
+  const free = cases.filter((c) => !spaces.some((s) => s.id === c.space));
+  const full = cases.length >= Cs.CASE_MAX ? CT.fullCases(Cs.CASE_MAX) : undefined;
+  return (
+    <dialog
+      ref={dlg}
+      className="help layouts cases"
+      aria-labelledby="cases-title"
+      aria-describedby="cases-intro"
+      onClose={onClose}
+      onKeyDown={(e) => e.key === 'Escape' && e.stopPropagation()}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      {...backdropClose(onClose)}
+    >
+      <header className="help__head">
+        <button type="button" className="help__x" onClick={onClose} title={DIALOG_TEXT.closeEsc} aria-label={DIALOG_TEXT.closeOf(CT.title)}>
+          <Icon name="close" size={14} />
+        </button>
+        <h2 id="cases-title">
+          <Icon name="layouts" size={16} className="icon icon--inline" /> {CT.title}
+        </h2>
+      </header>
+      <div className="help__intro" id="cases-intro">
+        {/* V161: Einführung einzeilig mit „mehr“ */}
+        <MoreLine store="casesIntro">{CT.intro}</MoreLine>
+        <p className="help__text">
+          <b>{CT.caseTerm}</b> <b>{CT.spaceTerm}</b>
+        </p>
+      </div>
+      <div className="help__body cases__body">
+        {undo && (
+          <p className="layouts__undo cases__undo" role="status">
+            {CT.removed(undo.name)}{' '}
+            <button
+              type="button"
+              className="help__run"
+              onClick={() => {
+                dispatch({ type: 'casesRestore', snap: undo.snap });
+                say(CT.undone(undo.name));
+                setUndo(null);
+              }}
+            >
+              {CT.undo}
+            </button>
+          </p>
+        )}
+        {/* A534 (Enrico 26.12. 12:16: „erstmal nur Cases anlegen“): Cases ohne Space zuerst, ein Space ist nie nötig */}
+        <section className="cases__space cases__free" aria-label={spaces.length ? CT.noSpaceHead : CT.cases}>
+          <h3 className="cases__subhead">{spaces.length ? CT.noSpaceHead : CT.cases}</h3>
+          <AddForm label={CT.newCase} hint={CT.newCaseHint} disabled={full} onAdd={(name) => addCase('', name)} />
+          {free.length > 0 && <ul className="cases__list">{free.map(caseRow)}</ul>}
+        </section>
+        {spaces.map((s) => {
+          const mine = Cs.casesIn(ws, s.id);
+          return (
+            <section key={s.id} className="cases__space" data-space={s.id} aria-label={CT.spaceLabel(s.name)}>
+              <NameRow id={s.id} name={s.name} color={s.color} heading onRename={(name) => { dispatch({ type: 'spaceEdit', id: s.id, name }); say(CT.renamed(name.trim())); }}>
+                <ColorSelect value={s.color} label={CT.colorOf(s.name)} onPick={(c) => { dispatch({ type: 'spaceEdit', id: s.id, color: c }); say(CT.recolored(s.name, colorName(c ?? undefined))); }} />
+                {/* V264 (F-116 FS2): Arbeits-Space – „Feierabend“ blendet alles daraus aus */}
+                <label className="cases__work" title={AT.workBoxHint}>
+                  <input type="checkbox" checked={!!s.work} aria-label={AT.workOf(s.name)} onChange={(e) => { dispatch({ type: 'spaceWork', id: s.id, work: e.target.checked }); say(AT.workSaid(s.name, e.target.checked)); }} />
+                  <span>{AT.workBox}</span>
+                </label>
+                <RemoveButton name={s.name} ask={CT.askSpace(s.name, mine.length)} onRemove={() => removed(s.name, { type: 'spaceDelete', id: s.id })} />
+              </NameRow>
+              {mine.length === 0 ? (
+                <p className="help__text cases__none">{CT.noCases}</p>
+              ) : (
+                <ul className="cases__list" aria-label={CT.casesIn(s.name)}>
+                  {mine.map(caseRow)}
                 </ul>
               )}
-              <AddForm label={CT.newCaseIn(s.name)} hint={CT.newCaseHint} disabled={cases.length >= Cs.CASE_MAX ? CT.fullCases(Cs.CASE_MAX) : undefined} onAdd={(name) => addCase(s.id, name)} />
+              <AddForm label={CT.newCaseIn(s.name)} hint={CT.newCaseHint} disabled={full} onAdd={(name) => addCase(s.id, name)} />
             </section>
           );
         })}
-        {spaces.length > 0 && <AfterWorkPart ws={ws} dispatch={dispatch} say={say} />}
-        <TemplatesPart ws={ws} dispatch={dispatch} say={say} win={win} call={call} showSources={showSources} />
+        {/* A534 (Enrico 26.12. 12:13 „wo kann ich einen Case anlegen?“): direkt unter den Spaces, vor den Vorlagen */}
         <section className="cases__space cases__space--new" aria-label={CT.newSpace}>
+          <p className="help__text">{CT.whySpace}</p>
           <AddForm label={CT.newSpace} hint={CT.newSpaceHint} disabled={spaces.length >= Cs.SPACE_MAX ? CT.fullSpaces(Cs.SPACE_MAX) : undefined} onAdd={addSpace} />
         </section>
+        {spaces.length > 0 && <AfterWorkPart ws={ws} dispatch={dispatch} say={say} />}
+        <TemplatesPart ws={ws} dispatch={dispatch} say={say} win={win} call={call} showSources={showSources} />
       </div>
       <DialogFoot
         changed={changed}
@@ -365,18 +375,22 @@ export function CasesDialog({ ws, dispatch, say, onClose, win = '', call, showSo
 }
 
 /** A504 (F-290 S9): benannte Portale eines Cases, zuordnen mit Haken – im Dialog und im Cockpit „Benannte Portale“ gleich */
-export function CaseSets({ ws, c, dispatch, say, children, desk }: { ws: Workspace; c: Case; dispatch: (a: Action) => void; say: (text: string) => void; children?: ReactNode; /** A533: gezeigter Desk für „Vom Desk übernehmen“ */ desk?: () => ScreenSetup }) {
+export function CaseSets({ ws, c, dispatch, say, children, desk, chips, startOpen }: { /** A534: Collections als einzelne Schilder mit ✕ (Karte im Cockpit) */ chips?: boolean; /** A534: frisch angelegt, das Zuordnen ist gleich offen */ startOpen?: boolean; ws: Workspace; c: Case; dispatch: (a: Action) => void; say: (text: string) => void; children?: ReactNode; /** A533: gezeigter Desk für „Vom Desk übernehmen“ */ desk?: () => ScreenSetup }) {
   const [took, setTook] = useState<{ text: string; snap?: Cs.CasesSnap } | null>(null); const takeBtn = useRef<HTMLButtonElement>(null); const note = useRef<HTMLParagraphElement>(null);
   const tell = (text: string, snap?: Cs.CasesSnap) => { setTook({ text, snap }); say(text); if (snap) window.setTimeout(() => note.current?.querySelector('button')?.focus(), 0); };
   const take = () => { const r = desk && takePlan(ws, c.id, desk()); if (!r) return tell(ST.tookNone); const snap = Cs.snapCases(ws); dispatch({ type: 'casePlan', caseId: c.id, setup: desk!() }); tell(ST.took(c.name, r.slots, r.pads, r.dock, r.unnamed), snap); };
   const drop = () => { const snap = Cs.snapCases(ws); dispatch({ type: 'casePlan', caseId: c.id }); tell(ST.dropped(c.name), snap); };
   const size = planSize(c.plan);
-  const [open, setOpen] = useState(false); const btn = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(!!startOpen); const btn = useRef<HTMLButtonElement>(null);
   const [clock, setClock] = useState(false); const clockBtn = useRef<HTMLButtonElement>(null);
   const mine = setsOfCase(ws, c); const all = ws.portalSets ?? [];
   return (
     <div className="csets" data-case={c.id}>
-      <span className="csets__names">{ST.portals(mine.map((s) => s.name))}{c.when && <> · {whenText(c.when)}</>}{c.meets && <> · {WT.meetLine}</>} · {ST.plan(size.slots, size.pads)}</span>
+      {chips && mine.length > 0 && <ul className="csets__chips" aria-label={ST.portals(mine.map((s) => s.name))}>{mine.map((s) => (
+        <li key={s.id}><Dot color={s.tint?.accent ?? s.tint?.frame} /> {s.name}
+          <button type="button" className="sset__x" title={ST.takeOut(s.name, c.name)} aria-label={ST.takeOut(s.name, c.name)} onClick={() => { const snap = Cs.snapCases(ws); dispatch({ type: 'caseSet', caseId: c.id, set: s.id, on: false }); tell(ST.assigned(s.name, c.name, false), snap); }}><Icon name="close" size={11} /></button></li>
+      ))}</ul>}
+      <span className="csets__names">{chips && mine.length ? ST.setCount(mine.length) : ST.portals(mine.map((s) => s.name))}{c.when && <> · {whenText(c.when)}</>}{c.meets && <> · {WT.meetLine}</>} · {ST.plan(size.slots, size.pads)}</span>
       <span className="csets__do">
         {children}
         <button type="button" ref={btn} className="help__run csets__assign" aria-expanded={open} aria-label={open ? undefined : ST.assignOf(c.name)} onClick={() => setOpen(!open)}>{open ? ST.done : ST.assign}</button>
@@ -403,7 +417,7 @@ export const caseSaid = (c: Case, r: Called): string => (r.sets.length ? ST.call
 /** A533: Case als eigener Desk */
 export const caseOpened = (c: Case, r: Opened): string => (r.already ? ST.there(c.name) : ST.opened(c.name, r.sets.length, r.pages, r.out));
 
-/** V264 (F-116 FS1/FS5): Space je Desk und Zeitplan für den Feierabend – im Dialog „Spaces und Cases“. */
+/** V264 (F-116 FS1/FS5): Space je Desk und Zeitplan für den Feierabend – im Dialog „Cases & Spaces“. */
 function AfterWorkPart({ ws, dispatch, say }: { ws: Workspace; dispatch: (a: Action) => void; say: (text: string) => void }) {
   const desks = [{ id: '', name: AT.mainDesk }, ...ws.windows];
   const plan = ws.workPlan;
@@ -573,7 +587,7 @@ function TemplatesPart({ ws, dispatch, say, win, call, showSources }: { ws: Work
               <div className="cases__row">
                 <span className="cases__name">
                   <b>{t.name}</b>
-                  <span className="cases__tplmeta">{` · ${TT.spaceLine(pv.space, pv.work)}${t.builtin ? ` · ${TT.builtin}` : ''}`}</span>
+                  <span className="cases__tplmeta">{`${ws.spheres.length && !CTpl.noSpaceName(pv.space) ? ` · ${TT.spaceLine(pv.space, pv.work)}` : ''}${t.builtin ? ` · ${TT.builtin}` : ''}`}</span>
                 </span>
                 <span className="cases__tools">
                   <button type="button" className="help__run" aria-expanded={shown} aria-controls={`tpl-${t.id}`} onClick={() => setOpen(shown ? null : t.id)}>

@@ -172,6 +172,8 @@ import type { LayoutOps } from './components/DeskLayouts';
 import { type DeletedLayout, type LayoutContent, activeLayout, deleteLayout, findLayout, layoutsOf, resetToStandard, standardContent } from './workspace/deskLayouts';
 import { type CaseCall, callCase } from './workspace/caseSets';
 import { caseOfDesk, openCase } from './workspace/caseOpen';
+import { freeDeskOf, loadFreeDesk, noteTurn, turnedHere } from './workspace/caseWheel';
+import { CaseWheel } from './components/CaseWheel';
 import { isCaseDesk } from './workspace/caseDeskId';
 import { CASE_SEEN_KEY, answerOf, readSeen, suggestFit, writeSeen } from './workspace/caseTime';
 import { CaseHint } from './components/CaseTime';
@@ -286,7 +288,6 @@ function ViewIcon({ view }: { view: ViewKind }) {
 }
 
 type Mode = { kind: 'area' } | { kind: 'max'; id: string } | { kind: 'split'; count: 2 | 4 };
-type Corner = 'tl' | 'tr' | 'bl' | 'br';
 interface Drag {
   id: string;
   x: number;
@@ -318,12 +319,6 @@ const ghostLabel = (target: string, zone: T.Zone, name: string) =>
 /** Hervorhebung wie im Fokus-Radar: einsetzen gestreift in der Akzentfarbe, ablegen blau, tauschen schlicht. */
 const zoneClass = (zone: T.Zone) => (zone === 'center' ? 'drop--swap' : 'drop--dock');
 const dropLabel = (target: string, zone: T.Zone) => (target === T.AREA && zone !== 'center' ? AREA_LABEL[zone] : ZONE_LABEL[zone]);
-const CORNERS: { c: Corner; x: 'left' | 'right'; y: 'top' | 'bottom' }[] = [
-  { c: 'tl', x: 'left', y: 'top' },
-  { c: 'tr', x: 'right', y: 'top' },
-  { c: 'bl', x: 'left', y: 'bottom' },
-  { c: 'br', x: 'right', y: 'bottom' },
-];
 
 /** F-160: Ansagen rund um gesammelte Desks. */
 const DESK_KEYS = APP_TEXT.deskKeys;
@@ -804,7 +799,7 @@ function DeskApp(props: DeskProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   /** F-179: Dialog „Profil“ und Begrüßung beim Start (nicht beim allerersten Start – da läuft die Tour –, nicht in Zusatz-Desks). */
   const [profileOpen, setProfileOpen] = useState(false);
-  /** F-116: Dialog „Spaces und Cases“ (aus Hilfe und Suche; im Cockpit öffnet ihn „Benannte Portale“ selbst) */
+  /** F-116: Dialog „Cases & Spaces“ (aus Hilfe und Suche; im Cockpit öffnet ihn „Benannte Portale“ selbst) */
   const [casesOpen, setCasesOpen] = useState(false);
   /** F-169 Stufe 2: Dialog „Abgleich zwischen Geräten“ */
   const [syncOpen, setSyncOpen] = useState(false);
@@ -2490,14 +2485,17 @@ function DeskApp(props: DeskProps) {
     if (can('right') && can('bottom')) out.push('se');
     return out;
   };
-  const startNoteResize = (e: ReactPointerEvent, id: string, edge: PadEdge) => {
+  /** A534: Anfasser an jeder Kreuzung, auch wenn dort kein Pad seine rechte untere Ecke hat */
+  const noteCross = T.junctions(noteViewTree?.tree ?? noteTree);
+  const startNoteResize = (e: ReactPointerEvent, id: string, edge: PadEdge | { x: 'left' | 'right'; y: 'top' | 'bottom' }) => {
     const inView = noteViewTree;
     const base = inView?.tree ?? noteTree;
     if (!base) return;
     e.preventDefault();
     e.stopPropagation();
-    const x = edge === 'e' || edge === 'se' ? 'right' : edge === 'w' || edge === 'nw' ? 'left' : undefined;
-    const y = edge === 's' || edge === 'se' ? 'bottom' : edge === 'n' || edge === 'nw' ? 'top' : undefined;
+    const at0 = typeof edge === 'object' ? edge : null;
+    const x = at0 ? at0.x : edge === 'e' || edge === 'se' ? 'right' : edge === 'w' || edge === 'nw' ? 'left' : undefined;
+    const y = at0 ? at0.y : edge === 's' || edge === 'se' ? 'bottom' : edge === 'n' || edge === 'nw' ? 'top' : undefined;
     const x0 = e.clientX;
     const y0 = e.clientY;
     // V111 (Enrico: „Man kann noch immer nicht alle gleichzeitig in der Größe anpassen“): die ganze durchgehende Linie
@@ -2991,8 +2989,19 @@ function DeskApp(props: DeskProps) {
             // V179 (iPad): U+FE0E – Zeichen als Schrift, nicht als Emoji
             if (gr.includes('s')) at.push(['s', cx, sy, '↕\uFE0E']);
             if (gr.includes('e')) at.push(['e', ex, cy, '↔\uFE0E']);
-            if (gr.includes('se')) at.push(['se', ex, sy, '⤡\uFE0E']);
-            return at.map(([edge, x, y, sign]) => (
+            const cross = noteCross.filter((j) => j.id === id);
+            return [...cross.map((j) => (
+              <div
+                key={`${id}-${j.corner}`}
+                className="notegrip notegrip--se"
+                style={{ left: j.px * iw + GAP / 2, top: j.py * ih + GAP / 2, ...(j.corner === 'bl' || j.corner === 'tr' ? { cursor: 'nesw-resize' } : {}) }}
+                aria-hidden="true"
+                title={PAD_TEXT.border}
+                onPointerDown={(e) => e.button === 0 && startNoteResize(e, id, { x: j.x, y: j.y })}
+              >
+                {j.corner === 'bl' || j.corner === 'tr' ? '⤢\uFE0E' : '⤡\uFE0E'}
+              </div>
+            )), ...at.map(([edge, x, y, sign]) => (
               <div
                 key={`${id}-${edge}`}
                 className={`notegrip notegrip--${edge}`}
@@ -3003,7 +3012,7 @@ function DeskApp(props: DeskProps) {
               >
                 {sign}
               </div>
-            ));
+            ))];
           })}
       </div>
     ) : null;
@@ -4675,10 +4684,10 @@ function DeskApp(props: DeskProps) {
    * schließt sich dieses (geht nur bei selbst geöffneten); bleibt es offen oder gibt es keinen
    * Main Desk, zeigt dieses Fenster den Main Desk.
    */
-  const leaveDesk = (said: string) => {
-    if (!openRef.current.has('')) return props.onSwitch('', said);
+  const leaveDesk = (said: string, to = '') => {
+    if (!openRef.current.has(to)) return props.onSwitch(to, said);
     window.close();
-    window.setTimeout(() => props.onSwitch('', said), 300);
+    window.setTimeout(() => props.onSwitch(to, said), 300);
   };
   // F-190: Gibt es den Desk dieses Fensters nicht mehr, wird es zum Main Desk (bzw. schließt sich,
   // wenn der Main Desk schon in einem anderen Fenster offen ist). Kurz warten, bis sich die offenen
@@ -4747,6 +4756,7 @@ function DeskApp(props: DeskProps) {
     if (!props.said) return;
     const t = window.setTimeout(() => {
       sayLive(props.said);
+      if (turnedHere(win)) return noteTurn(null); // A534: am Rad „Case“ gedreht, der Fokus bleibt dort
       const tab = document.querySelector<HTMLElement>('main .tile:not(.is-back) [role="tab"][aria-selected="true"]');
       focusShown(tab ?? document.querySelector<HTMLElement>('.tb-desk-switch button'), { preventScroll: true });
     }, 250);
@@ -5654,8 +5664,10 @@ function DeskApp(props: DeskProps) {
           <div key={side} className={`grip grip--${side}`} title={APP_TEXT.gripH} onPointerDown={(e) => startResize(e, id, undefined, side, 'ns-resize')} />,
         );
     });
-    for (const k of CORNERS) {
-      if (!can[k.x] || !can[k.y]) continue;
+    // A534: Der Anfasser im Kreuz gehört zur Kreuzung, nicht zu einer bestimmten Ecke
+    for (const j of T.junctions(tree)) {
+      if (j.id !== id) continue;
+      const k = { c: j.corner, x: j.x, y: j.y };
       const cursor = k.c === 'tl' || k.c === 'br' ? 'nwse-resize' : 'nesw-resize';
       out.push(
         <div key={k.c} className={`grip grip--${k.c}`} title={APP_TEXT.gripWH} onPointerDown={(e) => startResize(e, id, k.x, k.y, cursor)} />,
@@ -5859,7 +5871,7 @@ function DeskApp(props: DeskProps) {
         return openGear();
       }
       case 'afterWork': {
-        // V264 (F-116 FS4): über die Suche umschalten; ohne Arbeits-Space zum Dialog „Spaces und Cases“
+        // V264 (F-116 FS4): über die Suche umschalten; ohne Arbeits-Space zum Dialog „Cases & Spaces“
         if (!AW.hasWork(ws)) {
           notify(AFTER_WORK_TEXT.noWorkYet);
           setOverview(false);
@@ -6284,6 +6296,8 @@ function DeskApp(props: DeskProps) {
           </button>
           {/* A522 (G10): Gerät vor dem Desk, bei fremdem Desk farbig */}
           {ws.deskOwner && <DeviceTag ws={ws} dispatch={dispatch} say={sayLive} />}
+          {/* A534 (F-290, P16): vor dem Namen, damit das Rad beim Drehen stehen bleibt, auch wenn der Name kürzer oder länger wird */}
+          {!phone && <CaseWheel ws={ws} win={win} hidden={offF ? (d) => offF.desk(d) : undefined} onGo={switchDesk} />}
           {win ? (
             <WindowName
               name={winLabel}
@@ -6325,7 +6339,7 @@ function DeskApp(props: DeskProps) {
                 const go = (dissolve: boolean) => {
                   dispatch({ type: 'returnAll', win, dissolve });
                   // F-190: keine neuen Fenster – schließen oder hier zum Main Desk werden
-                  leaveDesk(isCaseDesk(win) ? CASE_SET_TEXT.closed(winLabel) : DESK_GONE_TEXT.returned);
+                  isCaseDesk(win) ? leaveDesk(CASE_SET_TEXT.closed(winLabel), freeDeskOf(ws, win, loadFreeDesk())) : leaveDesk(DESK_GONE_TEXT.returned); // A534: zurück auf den freien Desk, von dem du gekommen bist
                 };
                 // F-51: gespeicherte Layouts gingen verloren – erst nachfragen
                 const others = layoutsOf(ws, win).list.length - 1;

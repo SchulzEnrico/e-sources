@@ -366,13 +366,13 @@ const NAMED = ['spheres', 'scenarios', 'caseTemplates', 'boardTemplates', 'layou
 
 /**
  * Nach dem Zusammenführen: gleiche Namen bekommen eine Nummer, und ein Case, der blieb (Ändern schlägt Löschen),
- * behält seinen Space, sonst fiele er beim nächsten Laden weg.
+ * behält seinen Space, sonst stünde er beim nächsten Laden ohne ihn da.
  */
 export function mendRefs(out: Rec, here: Workspace, there: Workspace, gone: NonNullable<SyncStamps['gone']>): void {
   const ws = out as unknown as Workspace;
   const has = new Set(ws.spheres.map((s) => s.id));
   for (const c of ws.scenarios) {
-    if (has.has(c.space)) continue;
+    if (!c.space || has.has(c.space)) continue;
     const s = [...here.spheres, ...there.spheres].find((x) => x.id === c.space);
     if (!s) continue;
     has.add(s.id);

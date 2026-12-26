@@ -113,7 +113,7 @@ export interface Space extends Named {
   work?: true;
 }
 
-/** F-116: Case – Fall in genau einem Space. */
+/** F-116: Case – Fall, auf Wunsch in einem Space (A534: `space` '' = ohne Space). */
 export interface Case extends Named {
   color?: string;
   space: string;
@@ -314,7 +314,7 @@ export interface Workspace {
   nextNumber: number;
   /** F-116: Spaces (Privat, Firma, Schule …); im Code weiter „spheres“. */
   spheres: Space[];
-  /** F-116: Cases, je genau einem Space zugeordnet; im Code weiter „scenarios“. */
+  /** F-116: Cases, auf Wunsch einem Space zugeordnet; im Code weiter „scenarios“. */
   scenarios: Case[];
   /** Bis A506: Layout → Cases (Schlüssel „Desk|Layout“). Seit A507 nur noch aufbewahrt, nicht mehr benutzt. */
   layoutCases?: Record<string, string[]>;

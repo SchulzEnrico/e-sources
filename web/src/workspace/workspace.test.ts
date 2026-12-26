@@ -3467,7 +3467,7 @@ describe('F-200 Stufe 2 Werkbank', () => {
   });
 });
 
-describe('F-116 Spaces und Cases (Stufe 1)', () => {
+describe('F-116 Cases & Spaces (Stufe 1)', () => {
   let n = 0;
   const id = () => `id${++n}`;
   it('anlegen, umbenennen, Farbe; doppelte Namen bekommen eine Nummer; speichern', () => {
@@ -3478,7 +3478,7 @@ describe('F-116 Spaces und Cases (Stufe 1)', () => {
     expect(ws.spheres.map((s) => s.name)).toEqual(['Firma', 'Firma 2']);
     const c = Cs.addCase(ws, a.id!, 'Kunde XY', id);
     ws = c.ws;
-    expect(Cs.addCase(ws, 'gibtsnicht', 'X', id).id).toBeNull();
+    expect(Cs.addCase(ws, 'gibtsnicht', 'X', id).ws.scenarios.at(-1)).toMatchObject({ name: 'X', space: '' }); // A534: ein Space ist nie nötig
     ws = Cs.editCase(ws, c.id!, { name: 'Kunde Z', color: '#66afe1' });
     ws = Cs.editSpace(ws, a.id!, { color: null, name: 'Arbeit' });
     expect(ws.scenarios[0]).toEqual({ id: c.id, name: 'Kunde Z', space: a.id, color: '#66afe1' });
@@ -3503,7 +3503,7 @@ describe('F-116 Spaces und Cases (Stufe 1)', () => {
     expect(back.activeCase).toEqual({ '': ca.id });
     expect(Cs.pickCase(picked, '', null).activeCase).toBeUndefined();
   });
-  it('Löschen räumt auf: Case aus Zuordnung und Auswahl, Space samt Cases', () => {
+  it('Löschen räumt auf: Space weg, sein Case bleibt ohne Space (A534); Case aus Zuordnung und Auswahl', () => {
     let ws = W.defaultWorkspace();
     const sp = Cs.addSpace(ws, 'Schule', id);
     ws = sp.ws;
@@ -3512,11 +3512,14 @@ describe('F-116 Spaces und Cases (Stufe 1)', () => {
     ws = Cs.pickCase(ws, '', ca.id!);
     ws = Cs.deleteSpace(ws, sp.id!);
     expect(ws.spheres).toHaveLength(0);
+    expect(ws.scenarios).toMatchObject([{ id: ca.id, space: '' }]);
+    expect(ws.activeCase).toEqual({ '': ca.id });
+    ws = Cs.deleteCase(ws, ca.id!);
     expect(ws.scenarios).toHaveLength(0);
     expect(ws.layoutCases).toBeUndefined();
     expect(ws.activeCase).toBeUndefined();
-    // Case ohne Space fällt beim Laden weg
-    expect(parseWorkspace({ ...JSON.parse(JSON.stringify(ws)), scenarios: [{ id: 'x', name: 'X', space: 'weg' }] })!.scenarios).toHaveLength(0);
+    // Kennt das Gerät den Space nicht, bleibt der Case trotzdem
+    expect(parseWorkspace({ ...JSON.parse(JSON.stringify(ws)), scenarios: [{ id: 'x', name: 'X', space: 'weg' }] })!.scenarios).toMatchObject([{ id: 'x', space: '' }]);
   });
 });
 
@@ -3599,7 +3602,7 @@ describe('V54: Untersuchen erklären (F-200 e) und Tour „Entwickler-Modus“',
 });
 
 describe('F-116 Oberfläche (V54): Aktionen, Rückgängig, Farben, Suche', () => {
-  it('Aktionen im Reducer: anlegen mit eigener Id, Space löschen nimmt Cases mit, Rückgängig holt alles zurück', () => {
+  it('Aktionen im Reducer: anlegen mit eigener Id, Space löschen lässt Cases stehen, Rückgängig holt alles zurück', () => {
     let ws = W.defaultWorkspace();
     ws = reducer(ws, { type: 'spaceAdd', id: 's1', name: 'Firma', color: '#64a970' });
     ws = reducer(ws, { type: 'caseAdd', id: 'c1', space: 's1', name: 'Kunde XY' });
@@ -3609,9 +3612,12 @@ describe('F-116 Oberfläche (V54): Aktionen, Rückgängig, Farben, Suche', () =>
     expect(ws.activeCase).toEqual({ '': 'c1' });
     const snap = Cs.snapCases(ws);
     ws = reducer(ws, { type: 'spaceDelete', id: 's1' });
+    expect(ws.scenarios).toMatchObject([{ id: 'c1', space: '' }]);
+    ws = reducer(ws, { type: 'caseDelete', id: 'c1' });
     expect(ws.scenarios).toHaveLength(0);
     expect(ws.layoutCases).toBeUndefined();
     ws = reducer(ws, { type: 'casesRestore', snap });
+    expect(ws.scenarios[0]!.space).toBe('s1');
     expect(ws.scenarios.map((c) => c.id)).toEqual(['c1']);
     expect(ws.layoutCases).toEqual({ [`|${layout}`]: ['c1'] });
     expect(ws.activeCase).toEqual({ '': 'c1' });
@@ -3628,7 +3634,7 @@ describe('F-116 Oberfläche (V54): Aktionen, Rückgängig, Farben, Suche', () =>
     expect(Cs.searchCases(ws, 'kunde firma').map((h) => h.c.id)).toEqual(['c2']);
     expect(Cs.searchCases(ws, '')).toHaveLength(0);
   });
-  it('Hilfe-Eintrag „Spaces und Cases“ mit Fragen und Symbol', () => {
+  it('Hilfe-Eintrag „Cases & Spaces“ mit Fragen und Symbol', () => {
     const e = H.helpById('cases');
     expect(e?.run).toBe('cases');
     expect(e?.questions).toContain('Was ist ein Case?');

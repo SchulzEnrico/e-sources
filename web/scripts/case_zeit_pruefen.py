@@ -56,9 +56,9 @@ with sync_playwright() as pw:
         zeig(); go.focus(); p.keyboard.press('Enter'); p.clock.run_for(1500); p.wait_for_timeout(800); w=p.evaluate(WS); names=[x['name'] for x in w['panels']]
         ck(f'{name}: ein Klick ruft beide Portale auf, der Vorschlag ist weg','Jobsuche' in names and 'Unterlagen' in names and hint.count()==0,(names,hint.count()))
         ck(f'{name}: Fokus nicht verloren',p.evaluate("()=>document.activeElement!==document.body"),p.evaluate(FOC)); p.screenshot(path=f'{OUT}zeit_{name}_auf.png')
-        # Einstellen: Cockpit „Spaces und Cases“ über die Suche
-        start(False); p.keyboard.press('Control+k'); p.clock.run_for(400); p.wait_for_timeout(200); p.keyboard.type('Spaces und Cases' if de else 'Spaces and cases'); p.clock.run_for(600); p.wait_for_timeout(300)
-        p.get_by_role('option',name='Spaces und Cases' if de else 'Spaces and cases').first.click(); p.clock.run_for(500); p.wait_for_timeout(400)
+        # Einstellen: Cockpit „Cases & Spaces“ über die Suche
+        start(False); p.keyboard.press('Control+k'); p.clock.run_for(400); p.wait_for_timeout(200); p.keyboard.type('Cases & Spaces' if de else 'Cases & spaces'); p.clock.run_for(600); p.wait_for_timeout(300)
+        p.get_by_role('option',name='Cases & Spaces' if de else 'Cases & spaces').first.click(); p.clock.run_for(500); p.wait_for_timeout(400)
         k=p.locator('dialog .csets__clock').first; k.focus(); p.keyboard.press('Enter'); p.clock.run_for(100); box=p.locator('.csets__when input[type=checkbox]').first; box.focus(); p.keyboard.press('Space'); p.clock.run_for(300); p.wait_for_timeout(200)
         box.scroll_into_view_if_needed(); p.screenshot(path=f'{OUT}zeit_{name}_dialog.png')
         ck(f'{name}: Zeile nennt die Zeit',('Mo–Fr 09:00–12:00' if de else 'Mon–Fri 09:00–12:00') in p.locator('.csets__names').first.inner_text(),p.locator('.csets__names').first.inner_text())

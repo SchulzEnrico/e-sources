@@ -1,7 +1,7 @@
 /**
- * F-116 mit F-53 Stufe 1: Spaces und Cases. Ein Space ist ein Lebensbereich (z. B. Privat, Firma,
- * Schule), ein Case ein Fall darin (Kunde XY, Veranstaltung, Projekt). Ein Case gehört zu genau einem
- * Space. A507 (Enrico 24.12.2026: „Cases und Layouts sollen keinen Zusammenhang haben“): Ein Case ruft nur seine benannten
+ * F-116 mit F-53 Stufe 1: Cases & Spaces. Ein Case ist, was man nutzt (Kunde XY, Veranstaltung, Projekt). Ein Space ist ein
+ * Lebensbereich (z. B. Privat, Firma) und steht über den Cases. A534 (Enrico 26.12.2026): Ein Case braucht keinen Space (`space: ''`),
+ * er wird erst zugeordnet, wenn man unterscheiden will. Ein gelöschter Space nimmt seine Cases nicht mit. A507 (Enrico 24.12.2026: „Cases und Layouts sollen keinen Zusammenhang haben“): Ein Case ruft nur seine benannten
  * Portale auf (`caseSets.ts`) und hebt seine Gruppe hervor, ein Layout wählt oder wechselt er nie.
  *
  * Im Code heißen Spaces weiter `spheres`, Cases `scenarios` (Benennung F-154).
@@ -10,7 +10,7 @@
  */
 import { SYNC_ROOM } from './syncRoom';
 import type { Case, Space, Workspace } from './types';
-import { cleanSpaces, isWorkName } from './afterWork';
+import { cleanSpaces, isWorkName, setDeskSpace } from './afterWork';
 import { parseWhen } from './caseTime';
 import { caseDesk } from './caseDeskId';
 import { parsePlan } from './casePlan';
@@ -41,7 +41,7 @@ export function parseSpaces(v: unknown): Space[] {
   return out.slice(0, SPACE_MAX * SYNC_ROOM);
 }
 
-/** Cases ohne gültigen Space fallen weg. */
+/** A534: Fehlt der Space oder gibt es ihn nicht mehr, bleibt der Case ohne Space (bis A533 fiel er weg). */
 export function parseCases(v: unknown, spaces: Space[]): Case[] {
   if (!Array.isArray(v)) return [];
   const out: Case[] = [];
@@ -51,8 +51,8 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     if (typeof o.id !== 'string' || typeof o.name !== 'string' || !clean(o.name) || out.some((x) => x.id === o.id)) continue;
     const sets = Array.isArray(o.sets) ? [...new Set(o.sets.filter((x): x is string => typeof x === 'string' && !!x))] : [];
     const when = parseWhen(o.when); const plan = parsePlan(o.plan);
-    if (typeof o.space !== 'string' || !spaces.some((s) => s.id === o.space)) continue;
-    out.push({ id: o.id, name: clean(o.name), space: o.space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}), ...(plan ? { plan } : {}) });
+    const space = typeof o.space === 'string' && spaces.some((s) => s.id === o.space) ? o.space : '';
+    out.push({ id: o.id, name: clean(o.name), space, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}), ...(plan ? { plan } : {}) });
   }
   return out.slice(0, CASE_MAX * SYNC_ROOM);
 }
@@ -110,20 +110,21 @@ export function editSpace(ws: Workspace, id: string, change: { name?: string; co
   return { ...ws, spheres: spaces.map((x) => (x.id === id ? { ...rest, name, ...(color ? { color } : {}) } : x)) };
 }
 
-/** Löscht den Space samt seinen Cases (und deren Zuordnungen). */
+/** A534: Löscht nur den Space. Seine Cases bleiben und stehen danach ohne Space da. */
 export function deleteSpace(ws: Workspace, id: string): Workspace {
-  const gone = casesIn(ws, id).map((c) => c.id);
-  let next: Workspace = { ...ws, spheres: spacesOf(ws).filter((s) => s.id !== id) };
-  for (const c of gone) next = deleteCase(next, c);
+  let next = ws;
+  for (const c of casesIn(ws, id)) next = editCase(next, c.id, { space: '' });
+  next = { ...next, spheres: spacesOf(next).filter((s) => s.id !== id) };
   // V264: Desks und Elemente mit diesem Space erben danach wieder (Space am Desk, eigene Werte)
   return cleanSpaces(next);
 }
 
 // ---------------------------------------------------------------- Cases
 
-export function addCase(ws: Workspace, space: string, name: string, newId: () => string, color?: string): { ws: Workspace; id: string | null } {
+export function addCase(ws: Workspace, into: string, name: string, newId: () => string, color?: string): { ws: Workspace; id: string | null } {
   const cases = casesOf(ws);
-  if (!clean(name) || cases.length >= CASE_MAX || !spacesOf(ws).some((s) => s.id === space)) return { ws, id: null };
+  if (!clean(name) || cases.length >= CASE_MAX) return { ws, id: null };
+  const space = spacesOf(ws).some((s) => s.id === into) ? into : '';
   const id = newId();
   const c: Case = { id, name: freeName(casesIn(ws, space).map((x) => x.name), name), space, ...(color && HEX.test(color) ? { color } : {}) };
   return { ws: { ...ws, scenarios: [...cases, c] }, id };
@@ -133,14 +134,16 @@ export function editCase(ws: Workspace, id: string, change: { name?: string; col
   const cases = casesOf(ws);
   const c = cases.find((x) => x.id === id);
   if (!c) return ws;
-  const space = change.space && spacesOf(ws).some((s) => s.id === change.space) ? change.space : c.space;
+  const space = change.space === '' || (change.space && spacesOf(ws).some((s) => s.id === change.space)) ? change.space : c.space;
   const others = cases.filter((x) => x.id !== id && x.space === space).map((x) => x.name);
   const name = freeName(others, change.name !== undefined && clean(change.name) ? change.name : c.name);
   const { color: _c, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
   const color = change.color === null ? undefined : change.color && HEX.test(change.color) ? change.color : c.color;
   // A533: Der Desk des Case heißt wie der Case
   const windows = ws.windows.some((w) => w.id === caseDesk(id) && w.name !== name) ? ws.windows.map((w) => (w.id === caseDesk(id) ? { ...w, name } : w)) : ws.windows;
-  return { ...ws, windows, scenarios: cases.map((x) => (x.id === id ? { ...rest, name, space, ...(color ? { color } : {}) } : x)) };
+  const next = { ...ws, windows, scenarios: cases.map((x) => (x.id === id ? { ...rest, name, space, ...(color ? { color } : {}) } : x)) };
+  // A534: Ist der Case offen, wechselt sein Desk den Space mit, sonst ruhte er im Feierabend falsch
+  return space !== c.space ? setDeskSpace(next, caseDesk(id), space) : next;
 }
 
 export function deleteCase(ws: Workspace, id: string): Workspace {
@@ -178,7 +181,7 @@ export function pickCase(ws: Workspace, win: string, caseId: string | null): Wor
 
 // ---------------------------------------------------------------- Rückgängig, Farben (V54)
 
-/** Stand von Spaces und Cases für „Rückgängig“ nach dem Löschen. */
+/** Stand von Cases & Spaces für „Rückgängig“ nach dem Löschen. */
 export type CasesSnap = Pick<Workspace, 'spheres' | 'scenarios' | 'layoutCases' | 'activeCase'> & { spaceRefs?: SpaceRefs };
 
 /** V264: Space-Verweise (Desks, Portale, Pads, Sheets, Notizen, Dokumente, Projekte) für „Rückgängig“. */
@@ -225,14 +228,11 @@ export function nextColor(used: (string | undefined)[]): string {
 }
 
 /** Suche (V54): Cases, deren Name oder Space alle Wörter enthält; Treffer im Case-Namen vorn. */
-export function searchCases(ws: Workspace, query: string, max = 4): { c: Case; space: Space }[] {
+export function searchCases(ws: Workspace, query: string, max = 4): { c: Case; space?: Space }[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  const all = casesOf(ws).flatMap((c) => {
-    const space = spacesOf(ws).find((s) => s.id === c.space);
-    return space ? [{ c, space }] : [];
-  });
-  const found = all.filter((h) => words.every((w) => `${h.c.name} ${h.space.name}`.toLowerCase().includes(w)));
+  const all = casesOf(ws).map((c) => ({ c, space: spacesOf(ws).find((s) => s.id === c.space) }));
+  const found = all.filter((h) => words.every((w) => `${h.c.name} ${h.space?.name ?? ''}`.toLowerCase().includes(w)));
   const inName = (h: { c: Case }) => words.every((w) => h.c.name.toLowerCase().includes(w));
   return [...found.filter(inName), ...found.filter((h) => !inName(h))].slice(0, max);
 }

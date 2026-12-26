@@ -1205,6 +1205,11 @@ button.is-off:hover,
     right: -24px;
     bottom: -24px;
   }
+  /* A534: Kreuzung an einer anderen Ecke */
+  .grip--bl, .grip--tr, .grip--tl { width: 40px; height: 40px; }
+  .grip--bl { left: -24px; bottom: -24px; }
+  .grip--tr { right: -24px; top: -24px; }
+  .grip--tl { left: -24px; top: -24px; }
   .grip::after {
     width: 28px;
     height: 28px;
@@ -15433,3 +15438,33 @@ html[data-theme='light'] :is(button, [role='menuitem']):is([data-del], :has(> .i
 html:is([data-theme='dark'], :not([data-theme])) :is(.srcpeek__x, .srcview__head .help__x) { --danger-text: #ff5a4d; }
 html[data-theme='light'] :is(.srcpeek__x, .srcview__head .help__x) { --danger-text: #b3140c; }
 .srcpeek__do button:not(:disabled), .srcview__do button:not(:disabled) { color: var(--group-text) !important; font-weight: 600; }
+/* A534 (F-290, P16): Scrollbutton „Case“ links in der Kopfleiste, vor dem Desk-Namen. Die Namen bleiben auch im schmalen Fenster lesbar */
+.toolbar > .brand .tb-casewheelbox { flex: 0 0 auto; -webkit-text-fill-color: currentColor; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+/* Der Silberverlauf von .brand wird auf Text zugeschnitten. Mit den gewölbten Namen im Rad malt der Browser ihn an die falsche Stelle; Text braucht ihn hier keiner mehr */
+.toolbar.toolbar.toolbar > .brand:has(.tb-casewheelbox) { background: none; }
+.tb-casewheel .mwheel__name { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1500px) { .tb-casewheelbox > .tb-padname { display: none; } .tb-casewheel .mwheel__name { max-width: 11ch; } }
+/* A534 (F-290, P9): Spaces mit Cases als Karten im Cockpit „Collections“ */
+.csets__box { gap: 12px; }
+.sset__head { margin-top: 6px; }
+select.ccard__in, .ccard .cases__color select { max-width: 9.5ch; }
+select.ccard__in { min-height: 32px; font: inherit; font-size: 14px; }
+.ccard__space { display: grid; gap: 6px; }
+.ccard__spacename { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15px; }
+.ccard__list { gap: 12px; align-items: start; }
+.csets__list li.ccard { display: flex; gap: 8px; }
+.ccard > .cases__row > .cases__name { flex: 1 0 100%; font-weight: 700; }
+.ccard__pic { position: relative; aspect-ratio: 16 / 8; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, currentColor 7%, transparent); box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35); }
+.ccard__slot, .ccard__pad { position: absolute; display: grid; place-items: center; min-width: 0; padding: 3px; box-sizing: border-box; font-size: 12px; line-height: 1.25; text-align: center; hyphens: none; }
+.ccard__slot::before { content: ''; position: absolute; inset: 3px; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-top: 3px solid var(--cc, color-mix(in srgb, currentColor 40%, transparent)); }
+.ccard__pic.is-even .ccard__slot::before { border-style: dashed; border-top-style: solid; }
+.ccard__slot.is-stage::before { border-width: 2px; border-top-width: 4px; }
+.ccard__slot > span, .ccard__pad > span { position: relative; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ccard__pad { border: 1px dashed currentColor; border-radius: 6px; background: var(--bg, Canvas); background: color-mix(in srgb, var(--panel, Canvas) 88%, transparent); }
+.ccard__none { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--muted); }
+.csets__chips { flex: 1 0 100%; display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.csets__list .csets__chips li { display: flex; align-items: center; gap: 6px; min-height: 28px; } .csets__chips li .sset__x { margin-left: auto; }
+@media (hover: none), (pointer: coarse) { .csets__chips .sset__x { min-width: 44px; min-height: 44px; } }
+/* Rad „Case“ und Projekt-Filter zugleich: Im schmalen Fenster zeigt der Filter nur sein Logo, der Name steht im Tooltip */
+@media (max-width: 1300px) { .toolbar > .brand:has(.tb-casewheelbox) .dpj__chip :is(.dpj__name, .dpj__caret) { display: none; } }
+@media (max-width: 1100px) { .toolbar > .brand:has(.tb-casewheelbox) .tb-win__pj { display: none; } .toolbar > .brand:has(.tb-casewheelbox):has(.dpj.is-bound) { gap: 4px; } :root[data-theme] .toolbar.toolbar.toolbar.toolbar.toolbar > .brand:has(.tb-casewheelbox) button.dpj__x { display: none; } }

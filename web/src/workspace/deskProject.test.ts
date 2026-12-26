@@ -118,7 +118,7 @@ describe('F-255 Projekt-Filter (V234)', () => {
     const { TOURS } = await import('./tour');
     const steps = TOURS.projects;
     expect(steps.find((s) => s.id === 'desk')?.title).toBe('Projekt-Filter');
-    expect(steps.find((s) => s.id === 'desk')?.text).toContain('Alle Projekte');
+    expect(steps.find((s) => s.id === 'desk')?.text).toContain('Nur dieses Projekt zeigen');
     expect(steps.find((s) => s.id === 'pjimport')?.target).toContain('.pj__import');
     expect(steps.map((s) => `${s.title} ${s.text}`).join(' ')).not.toContain('Inside');
   });

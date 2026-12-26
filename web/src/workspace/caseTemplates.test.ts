@@ -75,9 +75,11 @@ describe('V265 F-116 Schritt 3 Case-Vorlagen', () => {
     const pv = CT.previewOf(CT.BUILTIN_TEMPLATES[1]);
     expect(pv).toMatchObject({ space: 'Geschäftlich', work: true });
     expect(pv.sets.map((s) => s.name)).toEqual(['Board', 'Kalender', 'Mail', 'Dokumente', 'Videocall']);
-    const r = CT.applyTemplate(W.defaultWorkspace(), CT.BUILTIN_TEMPLATES[1], '', nid)!;
+    // A534: ohne Spaces entsteht keiner, erst wer Bereiche trennt, bekommt ihn dazu
+    const ohne = CT.applyTemplate(W.defaultWorkspace(), CT.BUILTIN_TEMPLATES[1], '', nid)!; expect(ohne.newSpace).toBe(false); expect(ohne.ws.spheres).toEqual([]); expect(ohne.ws.scenarios[0]).toMatchObject({ space: '' });
+    const r = CT.applyTemplate({ ...W.defaultWorkspace(), spheres: [{ id: 'p', name: 'Privat' }] }, CT.BUILTIN_TEMPLATES[1], '', nid)!;
     expect(r.newSpace).toBe(true);
-    expect(r.ws.spheres[0]).toMatchObject({ name: 'Geschäftlich', work: true });
+    expect(r.ws.spheres[1]).toMatchObject({ name: 'Geschäftlich', work: true });
     expect(setsOfCase(r.ws, r.ws.scenarios[0])).toHaveLength(5);
     expect(CT.templatesOf(r.ws)).toHaveLength(3);
   });

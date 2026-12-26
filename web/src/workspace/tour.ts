@@ -100,7 +100,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
     { id: 'stage', title: 'Main Stage', target: 'main .win__stagebtn', pic: 'Main Stage', picIfMissing: true, text: 'Der helle Knopf „Stage“ mit dem Scheinwerfer im Portal-Kopf macht diesen Slot zur Main Stage – dem Slot, aus dem du arbeitest. Pads und Dock liegen nie darüber. Er erscheint, wenn du über den Portal-Kopf fährst. Eigene kurze Tour: Hilfe (?) › „Tour Main Stage“.' },
     { id: 'view', title: 'View', target: '.tb-center .tb-viewwheel', pic: 'View', text: t('view') },
     { id: 'groups', title: 'Gruppen', target: '.toolbar .tb-groupbox, main section[data-panel-id]', text: 'Portale lassen sich zu Gruppen bündeln (z. B. „Recherche“): im Portal ⋮ › „Zu Gruppe …“. Sobald es Gruppen gibt, steht oben das Rad „Gruppe“ – es hebt eine Gruppe hervor, die übrigen Portale treten zurück (Alt/⌥+Umschalt+G reihum). Wie, stellst du im Zahnrad unter „Zurücktreten“ ein: Blasser, Pausiert oder Aus – bei „Aus“ füllt die Gruppe den Desk, mit „Alle“ kommt dein Aufbau zurück.' },
-    { id: 'afterWork', title: 'Arbeit · Feierabend', target: '.toolbar .tb-awbox, .toolbar .tb-gear', text: 'Arbeit und Privates trennen: Hakst du im Dialog „Spaces und Cases“ (Suche „Spaces“) bei einem Space „Arbeit“ an und gibst den Desks ihren Space, steht oben das Rad „Arbeit · Feierabend“ (Alt/⌥+Umschalt+F). „Feierabend“ lässt alles aus Arbeits-Spaces ruhen – Desks, Portale, Pads, Notizen, Dokumente, Projekte, Suchtreffer und Erinnerungen. Nichts wird gelöscht; „Arbeit“ holt alles zurück. Einzelnes weicht über „Space: …“ im ⋮ ab.' },
+    { id: 'afterWork', title: 'Arbeit · Feierabend', target: '.toolbar .tb-awbox, .toolbar .tb-gear', text: 'Arbeit und Privates trennen: Hakst du im Dialog „Cases & Spaces“ (Suche „Spaces“) bei einem Space „Arbeit“ an und gibst den Desks ihren Space, steht oben das Rad „Arbeit · Feierabend“ (Alt/⌥+Umschalt+F). „Feierabend“ lässt alles aus Arbeits-Spaces ruhen – Desks, Portale, Pads, Notizen, Dokumente, Projekte, Suchtreffer und Erinnerungen. Nichts wird gelöscht; „Arbeit“ holt alles zurück. Einzelnes weicht über „Space: …“ im ⋮ ab.' },
     { id: 'clock', title: 'Uhr, Timer und Kalender', target: '.tb-center .tb-clock', text: t('deskClock') },
     { id: 'focus', title: 'Fokusanzeige', target: '.toolbar .focus-meter', text: `${t('focus')} ${TM.focusStart}` },
     { id: 'design', title: 'Design', target: '.toolbar .tb-gear', text: `${t('design')} ${TM.design}` },
@@ -278,7 +278,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
     // Ansicht „Collections“ (A507: Cases haben mit Layouts nichts zu tun)
     {
       id: 'cases',
-      title: 'Spaces und Cases',
+      title: 'Cases & Spaces',
       target: `${C}.is-named .csets__box`,
       text: `${CASE_TEXT.spaceTerm} ${CASE_TEXT.caseTerm} ${TM.cases(CASE_SET_TEXT.manage, CASE_SET_TEXT.assign, CASE_SET_TEXT.call)}`,
     },
@@ -914,7 +914,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       // V234 (F-255, Enrico 13:57 „Denke daran die Tour dahingehend auch korrekt anzupassen“): Projekt-Filter statt Inside
       title: 'Projekt-Filter',
       target: `${PJ} .pj__owndesk`,
-      text: 'Ein Desk kann nur ein Projekt zeigen: „Eigener Desk“ legt einen Desk nur für dieses Projekt an – oder der Chip „Alle Projekte ▾“ neben dem Desk-Namen oben links wählt eins. Dann steht dort „Nur <Projekt>“, der Desk trägt Name und Farbe des Projekts, oben wechselt ein Umschalter das gezeigte Projekt (ohne den Filter zu ändern), neue Notizen bekommen das Projekt, und Suche, Library-Notizen und Fokus zeigen nur dieses. × am Chip hebt den Filter auf, „Alles zeigen“ im Chip-Menü lockert ihn nur für Suche, Notizen und Fokus.',
+      text: 'Ein Desk kann nur ein Projekt zeigen: „Eigener Desk“ legt einen Desk nur für dieses Projekt an – oder „Nur dieses Projekt zeigen“ daneben nimmt den Desk, auf dem du gerade bist. Dann steht oben links neben dem Desk-Namen „Nur <Projekt>“, der Desk trägt Name und Farbe des Projekts, oben wechselt ein Umschalter das gezeigte Projekt (ohne den Filter zu ändern), neue Notizen bekommen das Projekt, und Suche, Library-Notizen und Fokus zeigen nur dieses. × am Chip hebt den Filter auf, „Alles zeigen“ im Chip-Menü lockert ihn nur für Suche, Notizen und Fokus.',
     },
     {
       id: 'exchange',

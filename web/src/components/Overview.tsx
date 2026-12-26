@@ -143,7 +143,7 @@ export interface OverviewProps {
   onPlaceSet?: (id: string, t: MoveTarget) => void;
   /** A504 (F-290 S9): Case mit seinen benannten Portalen aufrufen. */
   onCase?: (id: string) => void;
-  /** A505/A506: Angaben zum Aufrufen und der Wechsel zum Source Desk, für Case-Vorlagen im Dialog „Spaces und Cases“ */
+  /** A505/A506: Angaben zum Aufrufen und der Wechsel zum Source Desk, für Case-Vorlagen im Dialog „Cases & Spaces“ */
   caseCall?: () => CaseCall;
   showSources?: () => (() => void) | null;
   /** F-170: Slotmaschine öffnen. */

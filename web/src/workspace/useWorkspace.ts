@@ -328,7 +328,7 @@ export type Action =
   | { type: 'layoutSlotClose'; win: string; id: string; setup: ScreenSetup; area: string }
   | { type: 'layoutContent'; win: string; id: string; content: DL.LayoutContent }
   | { type: 'layoutArrange'; win: string; id: string; setup: ScreenSetup; op: DL.ArrangeOp }
-  // F-116: Spaces und Cases (Id kommt vom Aufrufer, damit er gleich darauf zeigen kann)
+  // F-116: Cases & Spaces (Id kommt vom Aufrufer, damit er gleich darauf zeigen kann)
   | { type: 'spaceAdd'; id: string; name: string; color?: string }
   | { type: 'spaceEdit'; id: string; name?: string; color?: string | null }
   | { type: 'spaceDelete'; id: string }

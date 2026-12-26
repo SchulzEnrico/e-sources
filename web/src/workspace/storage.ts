@@ -359,7 +359,7 @@ function parseWorkspaceRaw(data: unknown): Workspace | null {
   // F-51: Desks früh prüfen, damit Sammlungen von Portalen in gespeicherten Layouts erhalten bleiben
   const winIdsEarly = new Set(namedList(data.windows).map((w) => w.id));
   const deskLayouts = parseDeskLayouts(data.deskLayouts, winIdsEarly);
-  // F-116: Spaces (früher Spheres/areas) und Cases; Cases ohne gültigen Space fallen weg
+  // F-116: Spaces (früher Spheres/areas) und Cases; A534: ohne gültigen Space bleibt der Case ohne Space
   const spheres = parseSpaces(data.spheres ?? data.areas);
   const scenarios = parseCases(data.scenarios, spheres);
   const layoutCases = parseLayoutCases(data.layoutCases, scenarios);

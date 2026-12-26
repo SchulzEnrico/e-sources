@@ -85,15 +85,15 @@ describe('A487: eigene Inhalte der älteren Seite bleiben', () => {
     }
     for (const ws of beide(a, tut(a0, { tagColors: { A: 'red', B: 'green' } }, 200))) expect(ws.tagColors).toEqual({ A: 'red', B: 'green' });
   });
-  it('Space dort gelöscht, Case hier geändert: beide bleiben', () => {
+  it('Space dort gelöscht, Case hier geändert: Der Case bleibt, ohne Space (A534)', () => {
     const s = addSpace(start, 'Firma', id);
     const c = addCase(s.ws, s.id!, 'Messe', id);
     const a0 = tut(start, c.ws, 50);
     const weg = ganz(a0, deleteSpace(a0, s.id!), 100);
     for (const ws of beide(weg, tut(a0, editCase(a0, c.id!, { name: 'Messe Nord' }), 200))) {
       expect(ws.scenarios.map((x) => x.name)).toEqual(['Messe Nord']);
-      expect(ws.spheres.map((x) => x.id)).toEqual([s.id]);
-      expect(ws.sync?.gone?.spheres).toBeUndefined();
+      expect(ws.scenarios[0]!.space).toBe('');
+      expect(ws.spheres).toEqual([]);
     }
     for (const ws of beide(weg, tut(a0, { pause: 5 }, 900))) expect(ws.spheres).toEqual([]);
   });

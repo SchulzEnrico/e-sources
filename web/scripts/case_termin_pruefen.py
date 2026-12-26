@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         zeig(); go.focus(); p.keyboard.press('Enter'); p.clock.run_for(1500); p.wait_for_timeout(700)
         ck(f'{name}: ein Klick ruft das Portal auf, der Vorschlag ist weg','Unterlagen' in [x['name'] for x in p.evaluate(WS)['panels']] and hint.count()==0)
         for pro in (False,True): # einstellen, zuerst ohne Projekt
-            start(on=False,pro=pro); p.keyboard.press('Control+k'); p.clock.run_for(400); p.wait_for_timeout(200); t='Spaces und Cases' if de else 'Spaces and cases'; p.keyboard.type(t); p.clock.run_for(600); p.wait_for_timeout(300)
+            start(on=False,pro=pro); p.keyboard.press('Control+k'); p.clock.run_for(400); p.wait_for_timeout(200); t='Cases & Spaces' if de else 'Cases & spaces'; p.keyboard.type(t); p.clock.run_for(600); p.wait_for_timeout(300)
             p.get_by_role('option',name=t).first.click(); p.clock.run_for(500); p.wait_for_timeout(400)
             k=p.locator('dialog .csets__clock').first; k.focus(); p.keyboard.press('Enter'); p.clock.run_for(100); box=p.locator('.csets__when input[type=checkbox]').last; box.focus(); p.keyboard.press('Space'); p.clock.run_for(300); p.wait_for_timeout(200)
             txt=p.locator('.csets__when').inner_text(); ck(f'{name}: sagt, woher die Termine kommen ({"mit" if pro else "ohne"} Projekt)',('Jobsuche Nord' if pro else 'Scope (Case)') in txt,txt)

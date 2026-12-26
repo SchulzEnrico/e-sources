@@ -39,10 +39,11 @@ export const EXPLAIN: ExplainEntry[] = [
   { id: 'demoBar', sel: '.demobar' },
   // Kopfleiste
   { id: 'deskName', sel: '.toolbar .tb-win', help: 'desk' },
+  { id: 'caseWheel', sel: '.toolbar .tb-casewheelbox', affects: ['main'], help: 'cases' }, // A534 (F-290, P16)
   { id: 'projectFilter', sel: '.dpj__chip', affects: ['.toolbar .search-tab', '.toolbar .focus-meter'], help: 'projectDesk', tour: 'projects' },
   { id: 'projectFilterClear', sel: '.dpj__x', help: 'projectDesk' },
   { id: 'distribute', sel: '.toolbar .tb-distribute', affects: ['main'], help: 'undoLayout' },
-  { id: 'viewWheel', sel: '.toolbar .tb-viewwheel:not(.tb-newwheel):not(.tb-awwheel)', affects: ['main'], help: 'view' },
+  { id: 'viewWheel', sel: '.toolbar .tb-viewwheel:not(.tb-newwheel):not(.tb-awwheel):not(.tb-casewheel)', affects: ['main'], help: 'view' },
   // V266 (F-116): Arbeit · Feierabend und Case-Vorlagen
   { id: 'afterWorkWheel', sel: '.toolbar .tb-awbox', affects: ['main', '.toolbar .tb-desk-switch'], help: 'afterWork', tour: 'start' },
   { id: 'afterWorkPortal', sel: '.win__hidden', help: 'afterWork' },

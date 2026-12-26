@@ -102,7 +102,8 @@ export function DeskProjectMenu(p: { ws: Workspace; win: string; deskName: strin
   // steht jetzt in der Projektliste neben „+ Projekt“; der Begriff „Inside“ fällt weg.
   return (
     <span className={`dpj${bound ? ' is-bound' : ''}`} style={bound?.accent ? ({ '--dpj': bound.accent } as CSSProperties) : undefined}>
-      <Menu
+      {/* A534 (F-290, P16): Ohne Filter steht hier kein Chip mehr, den Platz hat der Scrollbutton „Case“. Gesetzt wird der Filter im Project Desk */}
+      {bound && <Menu
         className="dpj__chip"
         icon={
           <>
@@ -153,7 +154,7 @@ export function DeskProjectMenu(p: { ws: Workspace; win: string; deskName: strin
             )}
           </>
         )}
-      </Menu>
+      </Menu>}
       {bound && (
         <button type="button" className="dpj__x" aria-label={T.unbind(bound.name)} title={`${T.unbind(bound.name)} – ${T.unbindHint}`} onClick={unbind}>
           <Icon name="close" size={11} />

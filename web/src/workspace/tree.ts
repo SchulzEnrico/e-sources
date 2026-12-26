@@ -488,6 +488,25 @@ export function resizeCross(n: Node, id: string, edges: { x: 'left' | 'right'; d
   return t;
 }
 
+export type Corner = 'br' | 'bl' | 'tr' | 'tl';
+export interface Junction { id: string; corner: Corner; x: 'left' | 'right'; y: 'top' | 'bottom'; /** Lage als Anteil der Fläche */ px: number; py: number }
+/**
+ * A534 (Enrico 26.12. 12:28: „Der Anfasser … ist schon wieder weg. Das muss immer sichergestellt sein.“): alle Stellen, an denen eine
+ * senkrechte und eine waagerechte Trennlinie zusammentreffen, je Stelle genau eine. Bis A533 hing der Anfasser an der rechten unteren Ecke
+ * eines Portals. Liegt links bzw. oben ein durchgehendes Portal, gibt es dort keine solche Ecke, dann nimmt eine andere Ecke den Platz ein.
+ */
+export function junctions(n: Node | null): Junction[] {
+  if (!n) return [];
+  const all = [...rects(n)]; const out: Junction[] = []; const NEAR = 0.02;
+  const kinds: [Corner, 'left' | 'right', 'top' | 'bottom'][] = [['br', 'right', 'bottom'], ['bl', 'left', 'bottom'], ['tr', 'right', 'top'], ['tl', 'left', 'top']];
+  for (const [corner, x, y] of kinds) for (const [id, r] of all) {
+    if (!findEdge(n, id, x) || !findEdge(n, id, y)) continue;
+    const px = x === 'left' ? r.x : r.x + r.w; const py = y === 'top' ? r.y : r.y + r.h;
+    if (!out.some((j) => Math.abs(j.px - px) < NEAR && Math.abs(j.py - py) < NEAR)) out.push({ id, corner, x, y, px, py });
+  }
+  return out;
+}
+
 /**
  * F-12: Blatt auf eine Wunschgröße bringen (Anteil von Breite/Höhe der Fläche), so weit
  * die Nachbarn es zulassen. Erst die rechte bzw. untere Kante, dann die linke bzw. obere.

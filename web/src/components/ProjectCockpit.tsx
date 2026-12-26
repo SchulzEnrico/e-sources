@@ -52,6 +52,7 @@ import * as Ps from '../workspace/persons';
 import * as Dp from '../workspace/deskProject';
 import { DESK_PROJECT_TEXT as DPT } from '../workspace/terms';
 import { MsgLine, useMsg } from './DeskProject';
+import { isCaseDesk } from '../workspace/caseDeskId';
 import { sampleText, PAPER_TEXT } from '../workspace/terms';
 import { ProjectSheet } from './ProjectSheet';
 import { LIVE_PROJECT, hasLiveProject, liveBlockedAt, liveCopyId, liveCounts, liveLocked } from '../workspace/liveProject';
@@ -1042,7 +1043,7 @@ export function ProjectCockpit({ ws, dispatch, say, desk }: { ws: Workspace; dis
           <>
           {/* V251: mit einer Seite steht die Meldung „Neues Projekt aus …“ direkt über dem Steckbrief */}
           {!second && copyNote?.pane === 1 && <p className="pj__fromMsg">{copyNoteView(1)}</p>}
-          <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} onMade={(pid, text, undo) => (setSel(pid), focusRow(pid), showCopy({ pane: 1, text, undo, back: shown.id }))} />
+          <ProjectBrief key={shown.id} ws={ws} p={shown} row={rowsAll.find((r) => r.project.id === shown.id)!} dispatch={dispatch} say={say} boxRef={infoRef} onRename={() => startRename(shown)} onRemove={() => askRemove(shown)} onOwnDesk={desk ? () => desk.onOwn(shown.id) : undefined} win={desk?.win} onImported={(pid, name, sheet, m) => (setSel(pid), desk?.onOwn(pid, name, sheet, m))} onMade={(pid, text, undo) => (setSel(pid), focusRow(pid), showCopy({ pane: 1, text, undo, back: shown.id }))} />
           </>
           )}
           </div>
@@ -1107,7 +1108,7 @@ function UndoLine({ undo, dispatch, say, onBack }: { undo: { text: string; u: Pj
 type Patch = Partial<Omit<Project, 'id' | 'created' | 'changed'>>;
 
 /** Steckbrief der gewählten Zeile (MS Project: „Projektinfo“, ICB4: Projektsteckbrief). */
-function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, onOwnDesk, onImported, onMade }: { ws: Workspace; p: Project; row: Pj.ProjectRow; dispatch: (a: Action) => void; say: (t: string) => void; boxRef: React.RefObject<HTMLElement>; onRename: () => void; onRemove: () => void; onOwnDesk?: () => void; onImported?: (pid: string, name: string, sheet?: string, msg?: ImportMsg) => void; onMade?: (pid: string, text: string, undo: CopyUndo) => void }) {
+function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, onOwnDesk, win, onImported, onMade }: { /** A534: gezeigter Desk, für „Nur dieses Projekt zeigen“ */ win?: string; ws: Workspace; p: Project; row: Pj.ProjectRow; dispatch: (a: Action) => void; say: (t: string) => void; boxRef: React.RefObject<HTMLElement>; onRename: () => void; onRemove: () => void; onOwnDesk?: () => void; onImported?: (pid: string, name: string, sheet?: string, msg?: ImportMsg) => void; onMade?: (pid: string, text: string, undo: CopyUndo) => void }) {
   // V118 (F-230, F10): Export/Import am Ort, Meldung unter den Knöpfen mit Rückgängig
   const [xMsg, setXMsg] = useState<{ text: string; undo?: () => void } | null>(null);
   const xTimer = useNoticeTimer();
@@ -1181,6 +1182,18 @@ function ProjectBrief({ ws, p, row, dispatch, say, boxRef, onRename, onRemove, o
             <Icon name="desk" size={13} className="icon icon--inline" /> {DPT.own}
           </button>
         )}
+        {/* A534 (F-290, P16): Projekt-Filter für diesen Desk, vorher am Chip „Alle Projekte“ in der Kopfleiste */}
+        {win !== undefined && !isCaseDesk(win) && (() => {
+          const was = ws.deskProjects?.[win]?.project; const on = was === p.id;
+          return (
+            <button type="button" className="help__run pj__only" title={on ? DPT.unbindHint : DPT.hereHint(p.name)} onClick={() => {
+              dispatch({ type: 'deskBind', win, project: on ? undefined : p.id });
+              xTell(on ? DPT.unbound(p.name) : DPT.bound(p.name), () => dispatch({ type: 'deskBind', win, project: was }));
+            }}>
+              <Icon name="filter" size={13} className="icon icon--inline" /> {on ? DPT.hereOff : DPT.here}
+            </button>
+          );
+        })()}
         {Dp.desksOf(ws, p.id).length > 0 && <span className="lc__muted pj__desks">{DPT.ownList(Dp.desksOf(ws, p.id).length)}</span>}
         {/* V250 (F-260 Schritt 3): Steckbrief in das Projekt der anderen Seite – leere Felder füllen, lange Texte anhängen */}
         {copyBridge && (

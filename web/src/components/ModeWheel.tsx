@@ -180,8 +180,9 @@ export function ModeWheel(props: {
         commit.current = 0;
         own.current = false;
         setTurning(false);
-        const id = opt(k)?.id;
-        if (id && id !== value) {
+        // A534: Auch eine Raste mit leerer Kennung zählt (z. B. Rad „Gruppe“ auf „Alle“), nur der Zwischenwert nicht
+        const id = optIndex(k) < 0 ? undefined : opt(k)?.id;
+        if (id !== undefined && id !== value) {
           const was = value;
           onChange(id);
           // V257 (allgemeine Regel): Das Rad zeigt nie eine Wahl, die nicht gilt. Übernimmt die Anwendung
@@ -374,7 +375,7 @@ export function ModeWheel(props: {
         <div ref={box} className="mwheel__win" tabIndex={-1} onScroll={onScroll}>
           <div className="mwheel__spacer" />
           {list.map((o, i) => (
-            <span key={i} className={`mwheel__item${i === at ? ' is-on' : ''}${o.id ? '' : ' is-mid'}`}>
+            <span key={i} className={`mwheel__item${i === at ? ' is-on' : ''}${mixed && optIndex(i) < 0 ? ' is-mid' : ''}`}>
               {o.glyph ?? (o.icon && <Icon name={o.icon} size={14} />)}
               <span className="tb-label mwheel__name">{o.name}</span>
             </span>

@@ -6,15 +6,15 @@ import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { groups } from '../workspace/bookmarks';
 import { opensOutside } from '../workspace/sourceOpen';
 import * as SS from '../workspace/portalSets';
-import { type CaseCall, casesOfSet, setsOfCase } from '../workspace/caseSets';
-import { caseHasContent, caseIsOpen } from '../workspace/caseOpen';
+import { type CaseCall, casesOfSet } from '../workspace/caseSets';
 import { CASE_SET_TEXT as ST, CATEGORY_TEXT, NAMED_TEXT as T } from '../workspace/terms';
 import type { MoveTarget } from '../workspace/move';
 import type { PortalSet, Workspace } from '../workspace/types';
 import type { Action } from '../workspace/useWorkspace';
 import { hostOf, newId } from '../workspace/workspace';
 import { CatPick, togglePicked } from './Bookmarks';
-import { CaseSets, CasesDialog, ColorSelect, Dot, NameRow } from './Cases';
+import { CaseCards } from './CaseCards';
+import { CasesDialog, ColorSelect, NameRow } from './Cases';
 import { FoldButton, useFold } from './Fold';
 import { Icon } from './Icon';
 import { MovePicker } from './Overview';
@@ -30,6 +30,8 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
   const add = (e: FormEvent) => { e.preventDefault(); if (!name.trim() || taken) return; const id = newId(); edit({ k: 'new', id, name }); setName(''); setPick(id); setGone(null); p.say(T.added(name.trim())); focus(`[data-set="${id}"] .sset__find`); };
   return (
     <div className="srcc sset" ref={top}>
+      <CaseCards ws={ws} dispatch={p.dispatch} say={p.say} onCase={p.onCase} desk={p.call && (() => p.call!().setup)} onManage={() => setDialog(true)} />
+      <h3 className="cases__subhead sset__head">{T.mode}</h3>
       <p className="srcc__intro">{T.intro}</p>
       <form className="sset__new" onSubmit={add}>
         <label className="srcc__filter-label"><span>{T.newLabel}</span><input className="radar__filter srcc__filter" value={name} maxLength={60} placeholder={T.newHint} onChange={(e) => setName(e.target.value)} /></label>
@@ -41,16 +43,6 @@ export function NamedPortals(p: { ws: Workspace; dispatch: (a: Action) => void; 
           <button type="button" onClick={() => { edit({ k: 'back', set: gone.set, at: gone.at }); setGone(null); focus(`[data-set="${gone.set.id}"] .sset__go`); }}><Icon name="undo" className="icon icon--inline" /> {T.undo}</button>
         </p>
       )}
-      <section className="cases__space csets__box" aria-label={ST.head}>
-        <div className="csets__head"><h3 className="cases__subhead">{ST.head}</h3><p className="help__text">{ST.term}</p>
-          <button type="button" onClick={() => setDialog(true)}><Icon name="layouts" className="icon icon--inline" /> {ST.manage}</button></div>
-        {ws.scenarios.length > 0 && <ul className="csets__list">{ws.scenarios.map((c) => { const n = setsOfCase(ws, c).length; return (
-          <li key={c.id}>
-            <h4 className="cases__name"><Dot color={c.color} /> {c.name} <span className="sset__tag">{ws.spheres.find((s) => s.id === c.space)?.name}</span></h4>
-            <CaseSets ws={ws} c={c} dispatch={p.dispatch} say={p.say} desk={p.call && (() => p.call!().setup)}>{caseHasContent(ws, c) && <button type="button" className="csets__call" aria-label={ST.callOf(c.name, n)} onClick={() => p.onCase(c.id)}><Icon name="collection" className="icon icon--inline" /> {caseIsOpen(ws, c.id) ? ST.show : ST.call}</button>}</CaseSets>
-          </li>
-        ); })}</ul>}
-      </section>
       {dialog && <CasesDialog ws={ws} dispatch={p.dispatch} say={p.say} win={p.win} call={p.call} showSources={p.showSources} onClose={() => setDialog(false)} />}
       {!sets.length && <p className="overview__empty">{T.empty}</p>}
       <div className="sset__list">

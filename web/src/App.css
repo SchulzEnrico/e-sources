@@ -15521,6 +15521,15 @@ select.ccard__in { min-height: 32px; font: inherit; font-size: 14px; }
 .planed__newpad { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .planed__newpad select { min-height: 32px; max-width: 22ch; font: inherit; font-size: 14px; }
 .planed__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .planed__foot .help__text { flex: 1 1 24ch; margin: 0; }
 .planed__undo[aria-disabled='true'] { opacity: 0.55; }
+/* A537 (F-290, P4): Stammplatz einer Collection */
+.sset__card:has(.homeplace) { grid-column: 1 / -1; }
+.homeplace { margin: 8px 0; } .homeplace__big { width: min(100%, 64vh); }
+.homeplace .planed__slot { cursor: pointer; } .homeplace .planed__bar button[aria-disabled='true'] { opacity: 0.55; }
+.homeplace__at { display: flex; align-items: center; gap: 8px; }
+.homeplace__pic { position: relative; flex: none; width: 40px; height: 22px; }
+.homeplace__pic > i { position: absolute; box-sizing: border-box; border: 1px solid transparent; background: color-mix(in srgb, currentColor 30%, transparent); background-clip: padding-box; border-radius: 3px; }
+.homeplace__pic > i.is-home { background: currentColor; background-clip: padding-box; }
+@media (forced-colors: active) { .homeplace__pic > i { border-color: CanvasText; } .homeplace__pic > i.is-home { background: Highlight; forced-color-adjust: none; } }
 @media (hover: none), (pointer: coarse) {
   .planed .kbar button, .planed .planed__undo, .planed button.planed__chip, .planed__field select, .planed__newpad select { min-height: 44px; } .planed button.planed__tpl { width: 64px; height: 44px; } .planed__sets :is(.sset__x, .help__run) { min-width: 44px; min-height: 44px; }
   .planed__line { width: 28px; margin-left: -14px; } .planed__line.is-flat { width: auto; height: 28px; margin: -14px 0 0; }

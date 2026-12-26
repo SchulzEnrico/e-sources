@@ -8,11 +8,12 @@
  * Die Id entsteht aus dem Portal: Zwei Geräte, die dasselbe Portal übernehmen, legen es nicht doppelt an.
  */
 import { sameUrlKey } from './bookmarks';
+import { addAtHome, parseHome } from './homePlace';
 import { isSetLink, unnameLinks } from './linkTo';
 import type { ScreenSetup } from './screen';
 import { opensOutside } from './sourceOpen';
 import { parseTint } from './tint';
-import type { PanelMeta, PortalSet, Tint, Workspace } from './types';
+import type { PanelMeta, PortalSet, SetHome, Tint, Workspace } from './types';
 import { STACK_MAX, TAB_MAX, addArea, addPanel, addTab, areaOf, canAddArea, fromDock, hostOf, navigatePanel, newPanel, selectTab, setArrangement, viewOf } from './workspace';
 
 /** „Portal 3“ vergibt E-Sources selbst, ein Untersuchen-Reiter ist kein Thema: beides steht nicht in der Übersicht (S6) */
@@ -157,7 +158,7 @@ function openDocked(ws: Workspace, setup: ScreenSetup, own?: string, near?: stri
   return near ? fromDock(docked, setup, p.id, near) : docked;
 }
 /**
- * Portal mit allen Seiten öffnen (S3). A523: zuerst dort, wo es auf diesem Desk zuletzt lag (M7, gilt auch für Cases, M8). `max` = empfohlene Zahl Slots; ist sie erreicht, liegt es im
+ * Portal mit allen Seiten öffnen (S3). A537: zuerst am Stammplatz (P4). A523: ohne ihn dort, wo es auf diesem Desk zuletzt lag (M7, gilt auch für Cases, M8). `max` = empfohlene Zahl Slots; ist sie erreicht, liegt es im
  * Dock (F-292), mit `near` tauscht es den Platz mit dem vorderen Portal dieses Slots.
  * Mehr als sieben Seiten: Der Rest kommt in ein zweites Portal im selben Stapel.
  */
@@ -169,8 +170,8 @@ export function openSet(ws: Workspace, setup: ScreenSetup, id: string, max: numb
   for (const p of plan.live) { if (!rest.length) break; const r = fill(next, p.id, rest); next = r.ws; rest = r.rest; }
   while (count === 0 || (rest.length && count < STACK_MAX)) {
     const had = new Set(next.panels.map((p) => p.id)); const v = viewOf(next, at); const own = last ? areaOf(v, last) ?? undefined : undefined;
-    const mem = last ? undefined : lastSlot(next, at, id);
-    const made = mem ? addPanel(next, at, mem) : !last && canAddArea(next, at) && v.slots.length < max ? addArea(next, at, 'right') : openDocked(next, at, own, last ? undefined : near);
+    const home = last ? null : addAtHome(next, at, id, max); const mem = last || home ? undefined : lastSlot(next, at, id);
+    const made = home ?? (mem ? addPanel(next, at, mem) : !last && canAddArea(next, at) && v.slots.length < max ? addArea(next, at, 'right') : openDocked(next, at, own, last ? undefined : near));
     const fresh = made.panels.find((p) => !had.has(p.id)); if (!fresh) break;
     count++; last = fresh.id; const name = count > 1 ? `${s.name} ${count}` : s.name;
     const r = fill({ ...made, panels: made.panels.map((p) => (p.id === fresh.id ? { ...p, name, set: s.id, ...(s.tint ? { tint: s.tint } : {}), ...(s.linkTo ? { linkTo: s.linkTo } : {}) } : p)) }, fresh.id, rest); next = r.ws; rest = r.rest;
@@ -184,6 +185,7 @@ export type SetEdit =
   | { k: 'name'; id: string; name: string }
   | { k: 'color'; id: string; color: string | null }
   | { k: 'sources'; id: string; ids: string[] }
+  | { k: 'home'; id: string; home?: SetHome }
   | { k: 'drop'; id: string; url: string }
   | { k: 'delete'; id: string }
   | { k: 'back'; set: PortalSet; at: number };
@@ -201,6 +203,7 @@ export function editSet(ws: Workspace, e: SetEdit): Workspace {
   switch (e.k) {
     case 'name': { const name = e.name.trim(); return !name || name === s.name || sets.some((x) => x.id !== s.id && low(x.name) === low(name)) ? ws : put({ ...s, name }); }
     case 'color': { const { tint: _t, ...rest } = s; return put(e.color ? { ...rest, tint: { frame: e.color, accent: e.color } } : rest); }
+    case 'home': { const { home: _h, ...rest } = s; const home = parseHome(e.home); return !home && !s.home ? ws : put(home ? { ...rest, home } : rest); }
     case 'sources': {
       const ids = [...new Set(e.ids)].filter((i) => ws.bookmarks.some((b) => b.id === i));
       const keys = new Set(ws.bookmarks.filter((b) => ids.includes(b.id)).map((b) => sameUrlKey(b.url)));
@@ -223,7 +226,7 @@ export function parsePortalSets(x: unknown): PortalSet[] {
   return (Array.isArray(x) ? x : []).flatMap((v): PortalSet[] => {
     const s = v as Record<string, unknown> | null;
     if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !s.id || typeof s.name !== 'string' || !s.name.trim() || seen.has(s.id)) return [];
-    seen.add(s.id); const tint = parseTint(s.tint); const n = strs(s.seen).filter(isPage).slice(-SEEN_MAX), o = strs(s.off).filter(isPage).slice(-SEEN_MAX);
-    return [{ id: s.id, name: s.name, ...(tint ? { tint } : {}), sources: strs(s.sources), ...(n.length ? { seen: n } : {}), ...(o.length ? { off: o } : {}), ...(s.tidy === true ? { tidy: true as const } : {}), ...(isSetLink(s.linkTo) ? { linkTo: s.linkTo } : {}) }];
+    seen.add(s.id); const tint = parseTint(s.tint); const home = parseHome(s.home); const n = strs(s.seen).filter(isPage).slice(-SEEN_MAX), o = strs(s.off).filter(isPage).slice(-SEEN_MAX);
+    return [{ id: s.id, name: s.name, ...(tint ? { tint } : {}), sources: strs(s.sources), ...(n.length ? { seen: n } : {}), ...(o.length ? { off: o } : {}), ...(s.tidy === true ? { tidy: true as const } : {}), ...(isSetLink(s.linkTo) ? { linkTo: s.linkTo } : {}), ...(home ? { home } : {}) }];
   });
 }

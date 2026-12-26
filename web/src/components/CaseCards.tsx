@@ -21,12 +21,12 @@ import { Icon } from './Icon';
 const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 const at = (r: { x: number; y: number; w: number; h: number }) => ({ left: pc(r.x), top: pc(r.y), width: pc(r.w), height: pc(r.h) });
 
-/** Kleines Bild: Slots mit der vorderen Collection, Pads mit festem Platz daneben, schwebende gestrichelt darüber. Ohne Plan gleich große Slots. Der Text daneben sagt dasselbe */
+/** Kleines Bild: Slots mit der vorderen Collection, Pads mit festem Platz daneben, schwebende gestrichelt darüber. Ohne Plan gleich große Slots, mit Stammplatz dort. Der Text daneben sagt dasselbe */
 function PlanPic({ ws, c, sets }: { ws: Workspace; c: Case; sets: PortalSet[] }) {
   const plan = c.plan; const known = (id: string) => sets.find((s) => s.id === id);
   let slots: { id: string; list: PortalSet[]; r: T.FRect }[] = [];
   if (plan?.tree) slots = [...T.rects(plan.tree)].filter(([id]) => plan.slots[id]).map(([id, r]) => ({ id, r, list: (plan.slots[id] ?? []).flatMap((s) => known(s) ?? []) }));
-  else if (sets.length) slots = [...T.rects(evenTree(sets.map((s) => s.id)))].map(([id, r]) => ({ id, r, list: known(id) ? [known(id)!] : [] }));
+  else if (sets.length) slots = [...T.rects(evenTree(sets))].map(([id, r]) => ({ id, r, list: known(id) ? [known(id)!] : [] }));
   const pads = (plan?.pads ?? []).filter((p) => p.place && !p.docked);
   return (
     <div className={`ccard__pic${plan ? '' : ' is-even'}`} aria-hidden="true">

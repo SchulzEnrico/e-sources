@@ -83,8 +83,8 @@ function joinTwo(keep: PortalSet, other: PortalSet): PortalSet {
   const off = uniq([...(keep.off ?? []), ...(other.off ?? [])]); const gone = new Set(off.map(sameUrlKey));
   const seen = uniq([...(keep.seen ?? []), ...(other.seen ?? [])]).filter((u) => !gone.has(sameUrlKey(u))).slice(-SEEN_MAX);
   const { seen: _s, off: _o, tidy: _t, ...rest } = keep;
-  const tint = keep.tint ?? other.tint; const linkTo = keep.linkTo ?? other.linkTo;
-  return { ...rest, sources: [...new Set([...keep.sources, ...other.sources])], ...(tint ? { tint } : {}), ...(linkTo ? { linkTo } : {}), ...(seen.length ? { seen } : {}), ...(off.length ? { off } : {}), ...(keep.tidy && other.tidy ? { tidy: true as const } : {}) };
+  const tint = keep.tint ?? other.tint; const linkTo = keep.linkTo ?? other.linkTo; const home = keep.home ?? other.home;
+  return { ...rest, sources: [...new Set([...keep.sources, ...other.sources])], ...(tint ? { tint } : {}), ...(linkTo ? { linkTo } : {}), ...(home ? { home } : {}), ...(seen.length ? { seen } : {}), ...(off.length ? { off } : {}), ...(keep.tidy && other.tidy ? { tidy: true as const } : {}) };
 }
 /** Collections mit gleichem Namen zu einer zusammenlegen; ohne Doppelte kommt derselbe Stand zurück */
 export function joinTwins(ws: Workspace): Workspace {

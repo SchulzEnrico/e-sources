@@ -9,6 +9,7 @@ import { caseDesk, caseIdOf, isCaseDesk } from './caseDeskId';
 import { planFromDesk, planSets } from './casePlan';
 import { type Called, setsOfCase } from './caseSets';
 import { casesOf, pickCase } from './cases';
+import { homeRect, treeWithHomes } from './homePlace';
 import { fill, pagesOf } from './portalSets';
 import { type ScreenSetup, layoutKey, specOf } from './screen';
 import { opensOutside } from './sourceOpen';
@@ -52,8 +53,10 @@ function arrange(ws: Workspace, setup: ScreenSetup, c: Case, max?: number): { ar
   // Nur Pads haben hier Platz oder stehen im Plan: Daneben bleibt immer ein Slot
   if (tree && !Object.keys(areas).length) tree = T.addToLargest(tree, put([mine[0]!.id]), spec.aspect);
   if (!tree) {
-    const groups = ordered(ws, c).map((s) => of(s.id).slice(0, STACK_MAX)).filter((l) => l.length); const list = groups.length ? groups : [[mine[0]!.id]];
-    tree = T.standard(list.slice(0, Math.max(1, Math.min(cap, max ?? cap))).map(put), spec.lines, spec.perLine, spec.orientation);
+    const groups = ordered(ws, c).map((s) => ({ ids: of(s.id).slice(0, STACK_MAX), home: homeRect(s.home) })).filter((g) => g.ids.length); const list = groups.length ? groups : [{ ids: [mine[0]!.id], home: undefined }];
+    // A537 (P5): Ohne Plan gilt der Stammplatz, die übrigen Collections teilen sich den Rest
+    const homes = new Map<string, T.FRect>(); const slots = list.slice(0, Math.max(1, Math.min(cap, max ?? cap))).map((g) => { const id = put(g.ids); if (g.home) homes.set(id, g.home); return id; });
+    tree = treeWithHomes(slots, homes, (l) => T.standard(l, spec.lines, spec.perLine, spec.orientation));
   }
   if (!tree) return null;
   const dock = mine.filter((p) => !seen.has(p.id)).map((p) => p.id);

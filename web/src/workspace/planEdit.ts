@@ -5,8 +5,9 @@
  * der Plan auch für Geräte mit A533 und A534 lesbar. Von selbst entsteht nie ein Stack: Auf einem belegten Slot wird getauscht.
  */
 import { parsePlan } from './casePlan';
+import { cover, homeOf, homeRect, treeWithHomes } from './homePlace';
 import * as T from './tree';
-import type { CasePad, CasePlan } from './types';
+import type { CasePad, CasePlan, PortalSet, SetHome } from './types';
 import { PAD_SHEETS_MAX } from './noteObjects';
 import { STACK_MAX } from './workspace';
 
@@ -25,8 +26,9 @@ export const PLAN_MIN: T.Min = { w: 0.1, h: 0.12 };
 export const PLAN_AR = 2;
 export type PlanZone = 'center' | 'stack' | T.Side;
 
-/** Gleich große Slots für einen Case ohne Plan, wie beim Aufrufen */
-export const evenTree = (ids: string[]): T.Node | null => { const l = ids.slice(0, 6); return T.standard(l, 2, Math.max(2, Math.ceil(l.length / 2)), 'landscape'); };
+const even = (l: string[]): T.Node | null => T.standard(l, 2, Math.max(2, Math.ceil(l.length / 2)), 'landscape');
+/** Case ohne Plan, wie beim Aufrufen: gleich große Slots, Collections mit Stammplatz liegen dort (A537, P5) */
+export const evenTree = (sets: readonly Pick<PortalSet, 'id' | 'home'>[]): T.Node | null => { const l = sets.slice(0, 6); return treeWithHomes(l.map((s) => s.id), new Map(l.flatMap((s) => { const r = homeRect(s.home); return r ? [[s.id, r] as const] : []; })), even); };
 const listOf = (d: Draft, slot: string): string[] => d.slots[slot] ?? [];
 export const slotOf = (d: Draft, set: string): string | undefined => T.leaves(d.tree).find((id) => listOf(d, id).includes(set));
 /** Slots in Lesereihenfolge, daraus auch ihre Nummern */
@@ -36,15 +38,15 @@ export const placed = (d: Draft): string[] => slotIds(d).flatMap((id) => listOf(
 const fresh = (d: Draft): string => { const all = new Set(T.leaves(d.tree)); let n = 1; while (all.has(`s${n}`)) n++; return `s${n}`; };
 const withSlots = (d: Draft, change: Record<string, string[]>): Draft => ({ ...d, slots: Object.fromEntries(Object.entries({ ...d.slots, ...change }).filter(([, l]) => l.length)) });
 
-export function draftOf(plan: CasePlan | undefined, sets: readonly string[]): Draft {
+export function draftOf(plan: CasePlan | undefined, sets: readonly string[], all: readonly Pick<PortalSet, 'id' | 'home'>[] = []): Draft {
   const pads = Object.fromEntries((plan?.pads ?? []).map((p, i) => [`@${i + 1}`, p] as const)); const withPads = plan?.pads?.length ? { pads } : {};
   if (plan?.tree) {
     const slots = Object.fromEntries(Object.entries(plan.slots).map(([k, l]) => [k, l.filter((s) => sets.includes(s))] as const).filter(([, l]) => l.length));
     for (const [k, p] of Object.entries(pads)) if (p.slot) slots[p.slot] = [k];
     return { ...withPads, tree: plan.tree, slots, ...(plan.stage ? { stage: plan.stage } : {}), ...(plan.stage && plan.fixed ? { fixed: true as const } : {}) };
   }
-  const ids = sets.slice(0, 6).map((_, i) => `s${i + 1}`);
-  return { ...withPads, tree: evenTree(ids) ?? { id: 's1' }, slots: Object.fromEntries(ids.map((id, i) => [id, [sets[i]!]])) };
+  const ids = sets.slice(0, 6).map((_, i) => `s${i + 1}`); const homeOfSet = (id: string) => all.find((s) => s.id === id)?.home;
+  return { ...withPads, tree: evenTree(ids.map((id, i) => ({ id, home: homeOfSet(sets[i]!) }))) ?? { id: 's1' }, slots: Object.fromEntries(ids.map((id, i) => [id, [sets[i]!]])) };
 }
 /** Was davon gespeichert wird */
 export function planOf(d: Draft): CasePlan | undefined {
@@ -169,7 +171,11 @@ export function lines(tree: T.Node): Line[] {
   };
   walk(tree, T.FULL); return out;
 }
-export const moveLine = (d: Draft, l: Pick<Line, 'leaf' | 'edge'>, delta: number): Draft => { const tree = T.resizeEdge(d.tree, l.leaf, l.edge, delta, PLAN_MIN); return tree === d.tree ? d : { ...d, tree }; };
+export const moveEdge = (tree: T.Node, l: Pick<Line, 'leaf' | 'edge'>, delta: number): T.Node => T.resizeEdge(tree, l.leaf, l.edge, delta, PLAN_MIN);
+export const moveLine = (d: Draft, l: Pick<Line, 'leaf' | 'edge'>, delta: number): Draft => { const tree = moveEdge(d.tree, l, delta); return tree === d.tree ? d : { ...d, tree }; };
+
+/** A537: Andere Aufteilung für den Stammplatz: Er wandert auf den Platz, der den bisherigen am besten trifft */
+export function nearestHome(tree: T.Node, was: T.FRect): SetHome | undefined { const all = [...T.rects(tree)].map(([id, r]) => ({ id, hit: cover(r, was) })).sort((a, b) => b.hit - a.hit); return homeOf(tree, all[0]!.id); }
 
 /** Zeiger über einem Slot: am Rand die Seite, sonst die Mitte */
 export function zoneAt(fx: number, fy: number, rim = 0.24): PlanZone {

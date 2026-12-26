@@ -193,7 +193,11 @@ export interface PortalSet extends Named {
   off?: string[];
   /** A508 (F-108): Links aus diesem Portal öffnen sich in jenem benannten Portal (`set:<Id>`) */
   linkTo?: string;
+  /** A537 (F-290, P4): Stammplatz, fehlt er, gilt der letzte Slot */
+  home?: SetHome;
 }
+/** A537: Platz `slot` in der Aufteilung `tree`, siehe `homePlace.ts` */
+export interface SetHome { tree: Node; slot: string }
 
 /** F-125: Lineal für alle Panels, mit Beschriftung und Strichfarbe (Index in RULER_COLORS). */
 export interface RulerSettings {

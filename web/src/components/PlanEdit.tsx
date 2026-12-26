@@ -2,7 +2,7 @@
  * A535 (F-290, Doc A531, P2): Der Plan eines Case im kleinen Bild des Desks. Aufteilung wählen, dann Collections in die Slots ziehen oder
  * per Tastatur zuordnen. Jede Änderung gilt sofort, „Rückgängig“ geht Schritt für Schritt zurück. Gerechnet wird in `planEdit.ts`.
  */
-import { type CSSProperties, type KeyboardEvent, type PointerEvent as RPointer, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent as RPointer, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { caseIsOpen } from '../workspace/caseOpen';
 import { setsOfCase } from '../workspace/caseSets';
@@ -17,6 +17,7 @@ import type { Case, NoteViewKind, PortalSet, Workspace } from '../workspace/type
 import type { Action } from '../workspace/useWorkspace';
 import { STACK_MAX, newId } from '../workspace/workspace';
 import { Icon } from './Icon';
+import { PlanLines } from './PlanLines';
 
 const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 const at = (r: Tr.FRect): CSSProperties => ({ left: pc(r.x), top: pc(r.y), width: pc(r.w), height: pc(r.h) });
@@ -31,14 +32,14 @@ const NEW: readonly NoteViewKind[] = ['block', 'todo', 'kanban'];
 export function PlanEdit({ ws, c, dispatch, say, onClose }: { ws: Workspace; c: Case; dispatch: (a: Action) => void; say: (t: string) => void; onClose: () => void }) {
   const all = ws.portalSets ?? []; const setName = (id: string) => all.find((s) => s.id === id)?.name ?? ''; const sheetName = (id: string) => sheetTitle(ws, id) ?? ''; const mine = setsOfCase(ws, c); const ids = mine.map((s) => s.id);
   const root = useRef<HTMLDivElement>(null); const pic = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState<E.Draft>(() => E.draftOf(alive(ws, c.plan), ids)); const padOf = (d: E.Draft, k: string) => d.pads?.[k];
+  const [draft, setDraft] = useState<E.Draft>(() => E.draftOf(alive(ws, c.plan), ids, mine)); const padOf = (d: E.Draft, k: string) => d.pads?.[k];
   /** Collection oder Pad: Name für Bild und Ansagen */
   const name = (id: string, d: E.Draft = draft) => { const p = padOf(d, id); return p ? sheetName(p.active ?? p.sheets[0]!) : setName(id); };
   const [past, setPast] = useState<Step[]>([]);
   const [sel, setSel] = useState(''); const [drag, setDrag] = useState<Drag | null>(null); const dragged = useRef(false);
   // Hat jemand anders den Case geändert (Haken, „Vom Desk übernehmen“, ein anderes Gerät), beginnt der Entwurf neu
   const key = JSON.stringify([c.plan ?? null, c.sets ?? []]); const wrote = useRef(key);
-  useEffect(() => { if (key === wrote.current) return; wrote.current = key; setDraft(E.draftOf(alive(ws, c.plan), ids)); setPast([]); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (key === wrote.current) return; wrote.current = key; setDraft(E.draftOf(alive(ws, c.plan), ids, mine)); setPast([]); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const order = E.slotIds(draft); const at0 = order.includes(sel) ? sel : order[0]!; const rects = Tr.rects(draft.tree); const num = (id: string) => order.indexOf(id) + 1;
   const focus = (sel: string) => window.setTimeout(() => root.current?.querySelector<HTMLElement>(sel)?.focus(), 0);
   type Make = { id: string; kind: NoteViewKind; name: string };
@@ -84,16 +85,6 @@ export function PlanEdit({ ws, c, dispatch, say, onClose }: { ws: Workspace; c: 
   };
   const click = (run: () => void) => () => { if (!dragged.current) run(); };
 
-  // ---- Trennlinien: ziehen oder Pfeiltasten
-  const pull = (l: E.Line) => (e: RPointer<HTMLElement>) => {
-    if (e.button !== 0) return; e.preventDefault(); e.currentTarget.focus(); const b = pic.current!.getBoundingClientRect(); const s = l.edge === 'right' ? e.clientX : e.clientY; const from = draft; let now = draft; const id = e.pointerId;
-    const move = (m: PointerEvent) => { if (m.pointerId !== id) return; now = E.moveLine(from, l, l.edge === 'right' ? (m.clientX - s) / b.width : (m.clientY - s) / b.height); setDraft(now); };
-    const off = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); };
-    const up = (u: PointerEvent) => { if (u.pointerId !== id) return; off(); if (now !== from) commit(now, T.resized, undefined, from); }; const cancel = () => { off(); setDraft(from); };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
-  };
-  const lineKey = (l: E.Line) => (e: KeyboardEvent) => { const d: Record<string, number> = l.edge === 'right' ? { ArrowLeft: -0.05, ArrowRight: 0.05 } : { ArrowUp: -0.05, ArrowDown: 0.05 }; const v = d[e.key]; if (!v) return; e.preventDefault(); e.stopPropagation(); commit(E.moveLine(draft, l, v), T.resized); };
-
   const list = (draft.slots[at0] ?? []).filter((s) => name(s)); const padKey = E.isPad(list[0]) ? list[0]! : ''; const pad = padKey ? padOf(draft, padKey) : undefined; const loose = pads.filter(([k]) => !E.slotOf(draft, k)); const n0 = num(at0); const inPlan = E.placed(draft); const rest = mine.filter((s) => !inPlan.includes(s.id)); const more = all.filter((s) => !ids.includes(s.id));
   const empty = E.emptySlots(draft).length; const tpl = E.templateOf(draft); const stage = draft.stage === at0; const others = order.filter((x) => x !== at0);
   const chip = (s: PortalSet) => <button key={s.id} type="button" className="planed__chip" data-set={s.id} title={T.chipHint} aria-label={T.chip(s.name)} onPointerDown={grab(s.id)} onClick={click(() => { addSet(s.id); focus('.planed__slot[aria-pressed=true]'); })}><i className="cases__dot" style={tintOf(s) ? { background: tintOf(s) } : undefined} aria-hidden="true" /> {s.name}</button>;
@@ -121,10 +112,7 @@ export function PlanEdit({ ws, c, dispatch, say, onClose }: { ws: Workspace; c: 
             </button>
           ); })}
           {loose.filter(([, p]) => p.place && !p.docked).map(([k, p]) => <span key={k} className="ccard__pad planed__pad" style={at(p.place!)} aria-hidden="true"><span>{name(k)}</span></span>)}
-          {E.lines(draft.tree).map((l) => { const r = rects.get(l.leaf)!; const v = l.edge === 'right'; return (
-            <span key={`${l.leaf}-${l.edge}`} role="separator" tabIndex={0} className={`planed__line${v ? '' : ' is-flat'}`} aria-orientation={v ? 'vertical' : 'horizontal'} aria-label={T.line(num(l.leaf), v)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((v ? r.x + r.w : r.y + r.h) * 100)}
-              style={v ? { left: pc(l.x), top: pc(l.y), height: pc(l.len) } : { left: pc(l.x), top: pc(l.y), width: pc(l.len) }} onPointerDown={pull(l)} onKeyDown={lineKey(l)} />
-          ); })}
+          <PlanLines tree={draft.tree} num={num} pic={pic} onDraw={(tree) => setDraft((d) => ({ ...d, tree }))} onDone={(tree, from) => { const before = { ...draft, tree: from }; commit(tree === from ? before : { ...draft, tree }, T.resized, undefined, before); }} />
           {drag?.slot && drag.zone && <span className="planed__drop" style={at(E.zoneRect(rects.get(drag.slot)!, drag.zone))} aria-hidden="true"><b>{drag.zone !== 'center' ? T.dropNew : E.slotOf(draft, drag.set) === drag.slot ? T.front : draft.slots[drag.slot]?.length ? T.dropSwap(name(draft.slots[drag.slot]![0]!)) : T.dropIn}</b></span>}
         </div>
         <section className="planed__edit" aria-label={T.head(n0, !!pad)}>

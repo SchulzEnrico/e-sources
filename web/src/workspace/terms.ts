@@ -7709,7 +7709,7 @@ export const FOLD_TEXT = {
 export const NAMED_TEXT = {
   mode: 'Collections',
   modeOn: 'Collections: deine Themen mit den Seiten, die zusammen in einem Portal aufgehen.',
-  intro: 'Eine Collection ist ein Portal mit eigenem Namen und seinen Seiten. In der Library liegen alle deine Sources, eine Collection öffnet die zu einem Thema auf einmal. „Aufrufen“ öffnet alle als Tabs dort, wo sie zuletzt lagen, „In Slot …“ dort, wo du willst. Was beim Schließen des Portals zuletzt offen war, geht wieder mit auf.',
+  intro: 'Eine Collection ist ein Portal mit eigenem Namen und seinen Seiten. In der Library liegen alle deine Sources, eine Collection öffnet die zu einem Thema auf einmal. „Aufrufen“ öffnet alle als Tabs am Stammplatz oder, ohne einen, dort, wo sie zuletzt lagen, „In Slot …“ einmal dort, wo du willst. Was beim Schließen des Portals zuletzt offen war, geht wieder mit auf.',
   newLabel: 'Neue Collection',
   newHint: 'z. B. Jobsuche',
   add: 'Anlegen',
@@ -7744,6 +7744,25 @@ export const NAMED_TEXT = {
   deleted: (n: string) => `„${n}“ gelöscht. Offene Portale bleiben.`,
   undo: 'Rückgängig',
   opened: (n: string, k: number, live: boolean, out: number) => `„${n}“: ${k ? `${k} ${k === 1 ? 'Seite' : 'Seiten'} geöffnet` : live ? 'alles schon offen' : 'geöffnet, noch ohne Seiten'}${out ? `, ${out} nur außerhalb` : ''}`,
+};
+
+/** A537 (F-290, P4): Stammplatz einer Collection */
+export const HOME_TEXT = {
+  button: 'Stammplatz\u00a0…',
+  hint: 'Den Platz auf dem Desk festlegen, an dem diese Collection immer aufgeht',
+  label: (n: string) => `Stammplatz von „${n}“`,
+  intro: 'Hier geht die Collection künftig auf. Aufteilung wählen, dann den Platz anklicken. Liegt dort schon ein Slot, kommt sie darin nach vorn, sonst entsteht an dieser Stelle ein neuer. In einem Case mit Plan gilt der Plan.',
+  here: 'Hierher',
+  slot: (n: number, where: string) => `Platz ${n}, ${where}`,
+  place: (x: string, y: string) => { const a = ({ left: 'links', center: 'Mitte', right: 'rechts' } as Record<string, string>)[x]; const b = ({ top: 'oben', middle: a ? 'mittig' : 'Mitte', bottom: 'unten' } as Record<string, string>)[y]; return x === 'center' && b ? `${b}, Mitte` : [a, b].filter(Boolean).join(' ') || 'ganzer Desk'; },
+  at: (where: string) => `Stammplatz: ${where}`,
+  none: 'Noch kein Stammplatz. Die Collection geht dort auf, wo sie zuletzt lag.',
+  said: (n: string, where: string) => `Stammplatz von „${n}“: ${where}.`,
+  now: 'Jetzigen Platz nehmen',
+  nowHint: 'Der Slot, in dem die Collection auf diesem Desk gerade liegt',
+  nowNone: 'Das geht, sobald die Collection auf diesem Desk in einem von mehreren Slots liegt.',
+  off: 'Kein Stammplatz',
+  gone: (n: string) => `„${n}“ hat keinen Stammplatz mehr und geht dort auf, wo sie zuletzt lag.`,
 };
 
 /** A523 (F-290 M3–M6): Auswahl am + eines Slots */

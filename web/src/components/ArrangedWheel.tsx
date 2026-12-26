@@ -20,12 +20,12 @@ import { useNoticeTimer } from './useNoticeTimer';
 type Props = Parameters<typeof ModeWheel>[0] & {
   /** Name des Rads im Arbeitsstand, z. B. „cockpit“, „projectView“, „library“ */
   wheel: string;
-  /** A528: Eintrag, der immer direkt hinter einem anderen steht (Cockpit: Library nach Portale) */
-  follow?: Wo.Follow;
+  /** A531: false = ab Werk feste Reihenfolge statt nach Nutzung (Cockpit) */
+  byUse?: boolean;
 };
 
 export function ArrangedWheel(props: Props) {
-  const { wheel, options, value, onChange, follow, ...rest } = props;
+  const { wheel, options, value, onChange, byUse = true, ...rest } = props;
   const [prefs, setPrefs] = useWheelPrefs(wheel);
   // R1: Nutzung beim Öffnen lesen – solange das Rad offen ist, ordnet sie nichts um
   const [counts] = useState(() => {
@@ -35,7 +35,7 @@ export function ArrangedWheel(props: Props) {
   });
   const ids = options.map((o) => o.id);
   const key = ids.join('|');
-  const shownIds = useMemo(() => Wo.arrange(ids, prefs, counts, value, follow), [key, prefs, value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownIds = useMemo(() => Wo.arrange(ids, prefs, counts, value, byUse), [key, prefs, value]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = new Map(options.map((o) => [o.id, o]));
   const shown: WheelOption[] = shownIds.map((id) => {
     const o = byId.get(id)!;
@@ -54,7 +54,7 @@ export function ArrangedWheel(props: Props) {
   };
   // R6: erster Hinweis, wenn die Nutzung die Reihenfolge geändert hat
   useEffect(() => {
-    if (Wo.reordered(ids, shownIds, prefs) && hintOnce(wheel)) {
+    if (Wo.reordered(ids, shownIds, prefs, byUse) && hintOnce(wheel)) {
       say(T.firstSort);
       setLive(T.order(shownIds.map(nameOf)));
     }
@@ -64,17 +64,17 @@ export function ArrangedWheel(props: Props) {
     const before = prefs;
     setPrefs(next);
     say(text, { p: before });
-    const after = Wo.arrange(ids, next, counts, value, follow);
+    const after = Wo.arrange(ids, next, counts, value, byUse);
     if (after.join('|') !== shownIds.join('|')) setLive(T.order(after.map(nameOf)));
   };
   const undo = () => {
     if (!msg?.undo) return;
     setPrefs(msg.undo.p);
     say(T.undone);
-    setLive(T.order(Wo.arrange(ids, msg.undo.p, counts, value, follow).map(nameOf)));
+    setLive(T.order(Wo.arrange(ids, msg.undo.p, counts, value, byUse).map(nameOf)));
   };
   const step = (dir: -1 | 1) => {
-    const next = Wo.move(prefs, shownIds, cur, dir, follow);
+    const next = Wo.move(prefs, shownIds, cur, dir);
     if (!next) return say(T.edge(nameOf(cur), dir < 0));
     change(next, T.moved(nameOf(cur), next.pinned!.indexOf(cur) + 1));
   };
@@ -83,6 +83,7 @@ export function ArrangedWheel(props: Props) {
     onChange(id);
   };
   const pinned = Wo.isPinned(prefs, cur);
+  const auto = Wo.autoOn(prefs, byUse);
   const hidden = new Set(prefs?.hidden ?? []);
 
   return (
@@ -177,7 +178,7 @@ export function ArrangedWheel(props: Props) {
                 <Item icon="sliders" hint={T.assignHint} onClick={() => go('assign')}>
                   {T.assign}
                 </Item>
-                <Item checked={Wo.autoOn(prefs)} hint={T.autoHint} onClick={() => change(Wo.setAuto(prefs, !Wo.autoOn(prefs)), Wo.autoOn(prefs) ? T.autoOff : T.autoOn)}>
+                <Item checked={auto} hint={T.autoHint} onClick={() => change(Wo.setAuto(prefs, !auto, byUse), auto ? T.autoOff : T.autoOn)}>
                   {T.auto}
                 </Item>
                 <Item icon="reload" hint={T.factoryHint} disabled={!prefs} onClick={() => (close(), change(undefined, T.factoryDone))}>

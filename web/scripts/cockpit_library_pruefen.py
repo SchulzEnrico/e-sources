@@ -1,4 +1,4 @@
-"""A528 (F-220): Von „Portale“ einmal nach unten scrollen = Library, auch wenn andere Ansichten viel öfter gewählt wurden.
+"""A531 (F-220, F-215): feste Reihenfolge der Räder in Cockpit und Kopfleiste, auch wenn andere Ansichten viel öfter gewählt wurden.
 Aufruf in web/: npx vite build && CHROME=1 python3 scripts/cockpit_library_pruefen.py [Ordner für Bilder]"""
 import http.server,threading,os,sys,time,json
 from playwright.sync_api import sync_playwright
@@ -12,23 +12,23 @@ B=f'http://127.0.0.1:{srv.server_port}/e-sources/'
 def ck(n,ok,m=''):
     global bad; bad+=not ok; print(('ok      ' if ok else 'FEHLER  ')+n,'' if ok else m)
 tag=int(time.time()//86400); uses=json.dumps({'cockpit':{'notes':[tag]*9,'tasks':[tag]*8,'layouts':[tag]*7,'named':[tag]*6,'portals':[tag]*3}})
-view=lambda p:next((c for c in p.locator('#overview').get_attribute('class').split() if c.startswith('is-') and 'ovf' not in c),'')
+WANT=['sources','portals','named','notes','tasks','decisions','persons','layouts','feedback']; HEAD=['desk','notes','tasks','projects']
+at=lambda p,sel:p.locator(sel).first.get_attribute('data-at')
 with sync_playwright() as pw:
     br=pw.chromium.launch(**({'channel':'chrome'} if os.environ.get('CHROME') else {})); err=[]
-    for how in ('Mausrad','Pfeil runter'):
-        c=br.new_context(locale='de-DE',viewport={'width':1600,'height':900}); c.on('weberror',lambda e:err.append(str(e.error)))
-        c.route('https://**/*',lambda r:r.fulfill(body='<h1>Seite</h1>',content_type='text/html')); p=c.new_page()
-        p.add_init_script("localStorage.setItem('esource.tours.auto','off');localStorage.setItem('esource.wheelUse.v1',%s)"%json.dumps(uses)); p.goto(B); p.wait_for_timeout(2000); p.keyboard.press('Escape'); p.wait_for_timeout(300)
-        p.locator('.focus-meter').first.click(); p.wait_for_timeout(800)
-        if 'is-portals' not in p.locator('#overview').get_attribute('class'): p.keyboard.press('Escape'); p.wait_for_timeout(800)
-        ck(f'{how}: steht auf „Portale“','is-portals' in p.locator('#overview').get_attribute('class'),p.locator('#overview').get_attribute('class'))
-        rad=p.locator('.overview__mode [role=slider], .overview__mode[role=slider], .overview__mode').first; b=rad.bounding_box()
-        if how=='Mausrad': p.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2); p.wait_for_timeout(400); p.mouse.wheel(0,100)
-        else: p.locator('.overview [role=slider]').first.focus(); p.keyboard.press('ArrowDown')
-        p.wait_for_timeout(900); k=p.locator('#overview').get_attribute('class'); ck(f'{how}: ein Schritt, dann Library','is-sources' in k,k); OUT and p.screenshot(path=f'{OUT}/cockpit_library.png')
-        if how=='Mausrad':
-            p.mouse.wheel(0,-100); p.wait_for_timeout(900); k=p.locator('#overview').get_attribute('class'); ck('Mausrad: ein Ruck zurück, wieder „Portale“','is-portals' in k,k)
-            p.mouse.wheel(0,100); p.wait_for_timeout(60); p.mouse.wheel(0,100); p.wait_for_timeout(1100); k=p.locator('#overview').get_attribute('class'); ck('Mausrad: zwei schnelle Rucke, zwei Schritte','is-persons' in k,k)
-        c.close()
+    c=br.new_context(locale='de-DE',viewport={'width':1600,'height':900}); c.on('weberror',lambda e:err.append(str(e.error)))
+    c.route('https://**/*',lambda r:r.fulfill(body='<h1>Seite</h1>',content_type='text/html')); p=c.new_page()
+    p.add_init_script("localStorage.setItem('esource.tours.auto','off');localStorage.setItem('esource.wheelUse.v1',%s)"%json.dumps(uses)); p.goto(B); p.wait_for_timeout(2000); p.keyboard.press('Escape'); p.wait_for_timeout(300)
+    T='header .tb-mode[role=slider], header .tb-mode [role=slider]'; C='.overview__mode[role=slider], .overview__mode [role=slider]'
+    p.locator(T).first.focus(); p.keyboard.press('Home'); p.wait_for_timeout(900); got=[at(p,T)]
+    for _ in HEAD[1:]: p.keyboard.press('ArrowDown'); p.wait_for_timeout(900); got.append(at(p,T))
+    ck('Kopfleiste: Sources, Notes & Docs, Tasks, Projects',got==HEAD,got); OUT and p.screenshot(path=f'{OUT}/rad_kopf.png')
+    p.locator('.focus-meter').first.click(); p.wait_for_timeout(900)
+    ck('Cockpit öffnet mit „Portale“',at(p,C)=='portals',at(p,C))
+    b=p.locator(C).first.bounding_box(); p.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2); p.wait_for_timeout(400)
+    p.mouse.wheel(0,-100); p.wait_for_timeout(1000); ck('Mausrad: ein Ruck hoch, Library',at(p,C)=='sources',at(p,C)); got=[at(p,C)]; OUT and p.screenshot(path=f'{OUT}/rad_cockpit.png')
+    for _ in WANT[1:]:
+        p.mouse.wheel(0,100); p.wait_for_timeout(1000); got.append(at(p,C))
+    ck('Cockpit: feste Reihenfolge trotz Nutzung',got==WANT,got)
     ck('keine Fehler in der Seite',not err,err)
 print('FEHLER' if bad else 'alles in Ordnung',bad); sys.exit(bad>0)

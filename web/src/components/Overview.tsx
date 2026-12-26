@@ -296,8 +296,9 @@ export function MovePicker(props: { title: string; /** A523: Hinweis unter dem T
   );
 }
 
-/** A528 (Enrico 25.12. 20:14): Library steht im Cockpit-Rad immer direkt nach „Portale“ */
-const LIB_AFTER = { id: 'sources', after: 'portals' };
+/** A531 (Enrico 26.12. 08:06): feste Reihenfolge im Cockpit-Rad – Library · Portale · Collections · Notizen · Aufgaben · Entscheidungen · Personen · Layouts · Feedback */
+const COCKPIT_ORDER = ['sources', 'portals', 'named', 'notes', 'tasks', 'decisions', 'persons', 'layouts', 'feedback'] as const;
+type Mode = (typeof COCKPIT_ORDER)[number];
 
 /**
  * F-28 Fokus-Radar, F-152 als Lagekarte: links je Fenster eine Miniatur seines Bildschirms mit den
@@ -337,9 +338,9 @@ export function Overview(p: OverviewProps) {
   const [tasks, setTasks] = useState(!!p.startTasks && !!p.tasks);
   /** A503 (F-290): Ansicht „Benannte Portale“ – Portale mit eigenem Namen mit ihren Seiten. */
   const [namedOn, setNamedOn] = useState(false);
-  type Mode = 'named' | 'portals' | 'notes' | 'tasks' | 'persons' | 'layouts' | 'sources' | 'feedback' | 'decisions';
   const mode: Mode = namedOn ? 'named' : decisions ? 'decisions' : feedback ? 'feedback' : layouts ? 'layouts' : sources ? 'sources' : persons ? 'persons' : tasks ? 'tasks' : notes ? 'notes' : 'portals';
-  const modes: Mode[] = ['portals', 'sources', ...(canNotes ? (['notes'] as Mode[]) : []), ...(p.tasks ? (['tasks'] as Mode[]) : []), ...(canNotes ? (['persons'] as Mode[]) : []), ...(p.layoutOps ? (['layouts'] as Mode[]) : []), ...(p.dispatch && p.onNamedPortal ? (['named'] as Mode[]) : []), ...(p.dispatch ? (['feedback', 'decisions'] as Mode[]) : [])];
+  const has: Partial<Record<Mode, boolean>> = { sources: true, portals: true, named: !!(p.dispatch && p.onNamedPortal), notes: !!canNotes, tasks: !!p.tasks, decisions: !!p.dispatch, persons: !!canNotes, layouts: !!p.layoutOps, feedback: !!p.dispatch };
+  const modes = COCKPIT_ORDER.filter((m) => has[m]);
   const setMode = (m: Mode) => {
     setLayouts(m === 'layouts');
     setSources(m === 'sources');
@@ -1080,7 +1081,7 @@ export function Overview(p: OverviewProps) {
           // Fokus wandert woanders hin (z. B. Tab ans Ende) → einklappen; nicht beim Knopf selbst (der schaltet um).
           const to = e.relatedTarget as Node | null;
           // V51: Knopf im Hinweis unten (z. B. „Rückgängig“) schließt das Cockpit nicht; V117: Menü am Rad (⋮, liegt im Portal) auch nicht; V197: Timer-Fenster (Alt/⌥+O, Alt/⌥+R) auch nicht
-          if (!p.keepOpen && to && !box.current?.contains(to) && to !== p.toggleRef.current && !(to as Element).closest?.('.toast, .menu__list, .tb-ft__pop, .srcedit')) p.onDismiss();
+          if (!p.keepOpen && to && !box.current?.contains(to) && to !== p.toggleRef.current && !(to as Element).closest?.('.toast, .menu__list, .tb-ft__pop, .srcedit, .srcpeek, .srcview')) p.onDismiss();
         }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
@@ -1100,10 +1101,10 @@ export function Overview(p: OverviewProps) {
           {/* F-187/F-202: Umschalter Portale | Layouts | Sources (Pfeiltasten wechseln) */}
           {p.dispatch && (
             /* V83 (F-216, U6): Umschalter als Umschalt-Rad – Portale · Layouts · Library („Notizen“ kommt mit Schritt 5) */
-            /* F-220 (V116): ordnet sich nach Nutzung, ⋮ bzw. Rechtsklick: anheften, belegen */
+            /* F-220 (V116): ⋮ bzw. Rechtsklick: anheften, belegen, nach Nutzung ordnen (A531: ab Werk aus, feste Reihenfolge) */
             <ArrangedWheel
               wheel="cockpit"
-              follow={LIB_AFTER}
+              byUse={false}
               className="overview__mode"
               label={DESK_LAYOUT_TEXT.modeGroup}
               value={mode}

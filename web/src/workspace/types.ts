@@ -456,8 +456,8 @@ export interface WheelPrefs {
   pinned?: string[];
   /** ausgeblendete Einträge („Rad belegen …“) */
   hidden?: string[];
-  /** false = nicht nach Nutzung ordnen (Schalter „Automatisch ordnen“, ab Werk an) */
-  auto?: false;
+  /** Schalter „Automatisch ordnen“, nur wenn er vom Werk abweicht (Cockpit ab Werk aus, A531; sonst an) */
+  auto?: boolean;
   /** letzte gezeigte Reihenfolge (R1: neu geordnet nur beim Öffnen) */
   order?: string[];
 }

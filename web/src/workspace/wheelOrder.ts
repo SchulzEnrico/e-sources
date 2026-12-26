@@ -57,37 +57,31 @@ export function parseUses(v: unknown): WheelUses {
 }
 
 export const prefsOf = (ws: Workspace, wheel: string): WheelPrefs | undefined => ws.wheels?.[wheel];
-export const autoOn = (p?: WheelPrefs) => p?.auto !== false;
+/** A531: `byUse` = ordnet sich das Rad ab Werk nach Nutzung? Im Cockpit nicht, dort gilt Enricos feste Reihenfolge. */
+export const autoOn = (p?: WheelPrefs, byUse = true) => p?.auto ?? byUse;
 
 /**
  * Reihenfolge, die das Rad zeigt: erst die angehefteten (eigene Reihenfolge), dann die übrigen – nach Nutzung
  * (häufigste zuerst, bei Gleichstand Werk-Reihenfolge) oder, wenn „Automatisch ordnen“ aus ist, in Werk-Reihenfolge.
  * Ausgeblendete fehlen; `keep` (der gewählte Eintrag) bleibt immer sichtbar, ebenso mindestens ein Eintrag.
- * A528 (Enrico 25.12. 20:14: „Die Library sollte direkt nach den Portalen im Cockpit angeordnet sein“): `follow` hält einen
- * Eintrag immer direkt hinter einem anderen, gleich wie oft er gewählt wird. Selbst angeheftet geht vor.
+ * A531 (Enrico 26.12.): `byUse` = false hält die Werk-Reihenfolge, bis jemand „Automatisch ordnen“ einschaltet (ersetzt `follow` aus A528).
  */
-export type Follow = { id: string; after: string };
-export function arrange(ids: string[], prefs: WheelPrefs | undefined, count: (id: string) => number, keep?: string, follow?: Follow): string[] {
+export function arrange(ids: string[], prefs: WheelPrefs | undefined, count: (id: string) => number, keep?: string, byUse = true): string[] {
   const hidden = new Set((prefs?.hidden ?? []).filter((x) => x !== keep));
   const shown = ids.filter((x) => !hidden.has(x));
   const list = shown.length ? shown : ids.slice(0, 1);
   const pinned = (prefs?.pinned ?? []).filter((x) => list.includes(x));
   const rest = list.filter((x) => !pinned.includes(x));
-  if (autoOn(prefs)) {
+  if (autoOn(prefs, byUse)) {
     const n = new Map(rest.map((x) => [x, count(x)]));
     rest.sort((a, b) => n.get(b)! - n.get(a)! || ids.indexOf(a) - ids.indexOf(b));
   }
-  const out = [...pinned, ...rest];
-  if (follow && out.includes(follow.id) && out.includes(follow.after) && !pinned.includes(follow.id)) {
-    out.splice(out.indexOf(follow.id), 1);
-    out.splice(out.indexOf(follow.after) + 1, 0, follow.id);
-  }
-  return out;
+  return [...pinned, ...rest];
 }
 
 /** Weicht die gezeigte Reihenfolge allein durch die Nutzung von der Werk-Reihenfolge ab? (R6: Hinweis einmal) */
-export function reordered(ids: string[], shown: string[], prefs?: WheelPrefs): boolean {
-  if (!autoOn(prefs)) return false;
+export function reordered(ids: string[], shown: string[], prefs?: WheelPrefs, byUse = true): boolean {
+  if (!autoOn(prefs, byUse)) return false;
   const pinned = new Set(prefs?.pinned ?? []);
   const a = shown.filter((x) => !pinned.has(x));
   const b = ids.filter((x) => a.includes(x));
@@ -100,7 +94,7 @@ function clean(p: WheelPrefs): WheelPrefs | undefined {
   if (p.pinned?.length) out.pinned = p.pinned;
   if (p.hidden?.length) out.hidden = p.hidden;
   if (p.order?.length) out.order = p.order;
-  if (p.auto === false) out.auto = false;
+  if (p.auto !== undefined) out.auto = p.auto;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -132,7 +126,7 @@ export const isPinned = (prefs: WheelPrefs | undefined, id: string) => !!prefs?.
  * wird alles bis zu seinem neuen Platz angeheftet (bzw. bis zum letzten bisher angehefteten). `null` = geht nicht
  * (schon ganz vorn bzw. hinten).
  */
-export function move(prefs: WheelPrefs | undefined, shown: string[], id: string, dir: -1 | 1, follow?: Follow): WheelPrefs | null {
+export function move(prefs: WheelPrefs | undefined, shown: string[], id: string, dir: -1 | 1): WheelPrefs | null {
   const i = shown.indexOf(id);
   const j = i + dir;
   if (i < 0 || j < 0 || j >= shown.length) return null;
@@ -140,8 +134,7 @@ export function move(prefs: WheelPrefs | undefined, shown: string[], id: string,
   [order[i], order[j]] = [order[j], order[i]];
   const was = prefs?.pinned ?? [];
   const lastPinned = Math.max(-1, ...order.map((x, k) => (was.includes(x) ? k : -1)));
-  // A528: schiebt sich etwas zwischen die beiden, wird der folgende Eintrag mit angeheftet, sonst spränge er zurück
-  const upto = Math.max(j, lastPinned, follow && [id, shown[j]].includes(follow.id) ? order.indexOf(follow.id) : -1);
+  const upto = Math.max(j, lastPinned);
   return { ...(prefs ?? {}), pinned: order.slice(0, upto + 1) };
 }
 
@@ -156,7 +149,7 @@ export function toggleHidden(prefs: WheelPrefs | undefined, ids: string[], id: s
   return { ...(prefs ?? {}), hidden: ids.filter((x) => hidden.has(x)), pinned: (prefs?.pinned ?? []).filter((x) => !hidden.has(x)) };
 }
 
-export function setAuto(prefs: WheelPrefs | undefined, on: boolean): WheelPrefs {
+export function setAuto(prefs: WheelPrefs | undefined, on: boolean, byUse = true): WheelPrefs {
   const { auto: _a, ...rest } = prefs ?? {}; // eslint-disable-line @typescript-eslint/no-unused-vars
-  return on ? rest : { ...rest, auto: false };
+  return on === byUse ? rest : { ...rest, auto: on };
 }

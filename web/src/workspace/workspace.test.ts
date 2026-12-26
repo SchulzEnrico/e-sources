@@ -4998,7 +4998,7 @@ describe('V75 Steuerknopf über der Tastatur (F-215 A2)', () => {
 describe('V75 Umschalter Desk | Notes', () => {
   it('Telefon startet im Notes & Docs Desk, ausdrückliche Wahl gewinnt', () => {
     expect(DM.modeOf({}, 'a', false)).toBe('notes'); // erster Start ohne gemerkten Modus: Notizen (V158/V159)
-    expect(DM.DESK_MODE_ORDER).toEqual(['notes', 'tasks', 'projects', 'desk']);
+    expect(DM.DESK_MODE_ORDER).toEqual(['desk', 'notes', 'tasks', 'projects']);
     expect(DM.modeOf({}, 'a', true)).toBe('notes');
     expect(DM.modeOf({ a: 'desk' }, 'a', true)).toBe('desk');
     expect(DM.modeOf(DM.withMode({}, 'a', 'notes'), 'a', false)).toBe('notes');
@@ -6673,7 +6673,7 @@ describe('F-221 Feedback (V102, FB1–FB12)', () => {
       { id: 'z', kind: 'wish', title: 'doppelt', at: now.toISOString() },
     ]);
     expect(bad).toEqual([{ id: 'z', kind: 'wish', title: 'ok', at: now.toISOString(), state: 'new', refs: ['F-01'], marks: [{ at: now.toISOString(), kind: 'note', text: 'gut' }] }]);
-    expect(Fb.parseWheels({ a: { pinned: 'x' }, '': { pinned: ['y'] }, b: { auto: true } })).toBeUndefined();
+    expect(Fb.parseWheels({ a: { pinned: 'x' }, '': { pinned: ['y'] }, b: { auto: 'ja' } })).toBeUndefined();
     const plain = parseWorkspace(JSON.parse(JSON.stringify(W.defaultWorkspace())))!;
     expect(plain.feedback).toBeUndefined();
     expect(plain.wheels).toBeUndefined();

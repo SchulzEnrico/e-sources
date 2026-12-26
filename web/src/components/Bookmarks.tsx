@@ -16,6 +16,7 @@ import { WbLibraryGroup } from './WbFolder';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import type { Bookmark, Workspace } from '../workspace/types';
+import { SourcePeek } from './SourcePreview';
 import { CategoryMenu, SourceActions, bulkWithUndo, openRow, rowKeys, dropSources, startSourceDrag } from './SourceActions';
 import { SOURCE_ACT_TEXT } from '../workspace/terms';
 import { type BulkChange, NO_CATEGORY, categoryByName, collectionSize, groups, originGroups, originKey, originOf, originText } from '../workspace/bookmarks';
@@ -704,6 +705,7 @@ export function CollectionDrawer(props: {
       })}
       {/* V348 (F-281 Schritt 3): Kategorie „Weiterbildung KAM“ – nur lesen, nicht bei „Notizen von …“ */}
       {props.onShowFolder && !fromIds && <WbLibraryGroup query={query} onShow={props.onShowFolder} />}
+      <SourcePeek ws={ws} picked={picked} off={!!drag} onOpen={props.onOpen} />
       </>
       )}
     </Drawer>

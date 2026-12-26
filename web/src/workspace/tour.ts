@@ -123,7 +123,7 @@ const TOURS_RAW: Record<TourId, TourStep[]> = {
       id: 'modes',
       title: 'Was das Cockpit zeigt',
       target: `${C} .overview__mode`,
-      text: 'Das Rad schaltet um, was das Cockpit zeigt. Es dreht mit Scrollen, Klick oder Pfeiltasten und ordnet sich nach Nutzung, die Library bleibt dabei direkt nach „Portale“ (⋮ bzw. Rechtsklick: anheften). Esc führt aus jeder Ansicht zurück zu „Portale“. Jede Ansicht ist gleich aufgebaut: links das Bild, rechts die Liste mit den Werkzeugen. Die Tour zeigt, was gerade offen ist – für eine andere Ansicht dort einfach „Tour“ noch einmal wählen.',
+      text: 'Das Rad schaltet um, was das Cockpit zeigt. Es dreht mit Scrollen, Klick oder Pfeiltasten. Die Reihenfolge ist fest, über ⋮ bzw. Rechtsklick änderst du sie. Esc führt aus jeder Ansicht zurück zu „Portale“. Jede Ansicht ist gleich aufgebaut: links das Bild, rechts die Liste mit den Werkzeugen. Die Tour zeigt, was gerade offen ist – für eine andere Ansicht dort einfach „Tour“ noch einmal wählen.',
       list: [
         'Portale – Radar aller Desks mit ihren Slots und Portalen',
         'Library – deine gespeicherten Sources mit Gesamtübersicht und alle Notizen',

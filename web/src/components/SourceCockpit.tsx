@@ -12,9 +12,11 @@ import { groups } from '../workspace/bookmarks';
 import { type Action, reducer } from '../workspace/useWorkspace';
 import { NO_CATEGORY, categoryByName } from '../workspace/bookmarks';
 import { newId } from '../workspace/workspace';
+import { SourcePeek } from './SourcePreview';
 import { EditBeside, SourceActions, bulkWithUndo, deleteCategoryWithUndo, dropSources, rowKeys, startSourceDrag } from './SourceActions';
-import { BULK_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_ACT_TEXT, SOURCE_MAP_TEXT } from '../workspace/terms';
-import type { Bookmark, Workspace } from '../workspace/types';
+import { BULK_TEXT, CATEGORY_TEXT, DESK_LAYOUT_TEXT, DIALOG_TEXT, LIB_TEXT, PAUSE_TEXT, SOURCE_ACT_TEXT, SOURCE_MAP_TEXT } from '../workspace/terms';
+import { flash } from '../workspace/flash';
+import type { Bookmark, Category, Workspace } from '../workspace/types';
 import { useNoticeTimer } from './useNoticeTimer';
 import { FoldButton, isLong, useFold } from './Fold';
 
@@ -179,9 +181,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
           const name = g.category?.name ?? CATEGORY_TEXT.none; const key = g.category?.id ?? 'none';
           return (
             <section key={key} data-cat={key} className={['srcc__group', wide(g) && 'is-wide', over === key && 'is-over'].filter(Boolean).join(' ')} {...target(key, (e) => dropInto(key === 'none' ? NO_CATEGORY : key, (e.target as Element).closest?.('.srcc__row')?.querySelector<HTMLElement>('.bm-pick') ?? e.currentTarget.querySelector<HTMLElement>('.srcc__cat')))} aria-label={`${name}, ${g.items.length}`}>
-              <h4 className="srcc__cat" tabIndex={-1}>
-                {g.category && <Icon name={categoryIcon(g.category)} size={13} className="icon icon--inline" />} {name} <span className="bm-cat__count">{g.items.length}</span>
-              </h4>
+              <CatHead ws={p.ws} dispatch={p.dispatch} category={g.category} name={name} n={g.items.length} />
               <CatPick name={name} ids={g.items.map((b) => b.id)} picked={picked} setPicked={setPicked} />
               {g.items.length === 0 && (
                 <div className="srcc__none">
@@ -249,6 +249,7 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
           );
         })}
       </div>
+      <SourcePeek ws={p.ws} picked={picked} off={!!edit || !!drag} />
       {edit && (
         <EditBeside
           ws={p.ws}
@@ -265,5 +266,61 @@ function SourceList(p: { ws: Workspace; dispatch: (a: Action) => void; onShow?: 
         />
       )}
     </div>
+  );
+}
+
+/** Überschrift einer Kategorie. A531 (Enrico 26.12. 09:12): Name hier ändern – Stift, Doppelklick oder F2 */
+function CatHead(p: { ws: Workspace; dispatch: (a: Action) => void; category?: Category | null; name: string; n: number }) {
+  const c = p.category && p.category.id !== NO_CATEGORY ? p.category : undefined;
+  const [draft, setDraft] = useState<string | null>(null);
+  const head = useRef<HTMLHeadingElement>(null);
+  const taken = !!c && draft !== null && !!draft.trim() && (categoryByName(p.ws, draft.trim())?.id ?? c.id) !== c.id;
+  const end = (back: boolean) => (setDraft(null), back && window.setTimeout(() => head.current?.focus({ preventScroll: true }), 0));
+  const save = (back: boolean) => {
+    const name = (draft ?? '').trim();
+    if (!c || draft === null) return;
+    if (taken) return back ? undefined : end(false);
+    end(back);
+    if (!name || name === c.name) return;
+    const old = c.name;
+    p.dispatch({ type: 'renameCategory', id: c.id, name });
+    window.setTimeout(() => flash({ text: SOURCE_ACT_TEXT.catRenamed(name), action: { label: PAUSE_TEXT.undo, run: () => (p.dispatch({ type: 'renameCategory', id: c.id, name: old }), flash({ text: PAUSE_TEXT.undone })) } }), 0);
+  };
+  const start = () => c && setDraft(c.name);
+  const icon = c && <Icon name={categoryIcon(c)} size={13} className="icon icon--inline" />;
+  if (c && draft !== null)
+    return (
+      <div className="srcc__cat srcc__catedit">
+        {icon}
+        <input
+          autoFocus
+          value={draft}
+          maxLength={60}
+          aria-label={SOURCE_ACT_TEXT.catRenameOf(p.name)}
+          aria-invalid={taken || undefined}
+          title={DIALOG_TEXT.renameHint}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => save(false)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== 'Escape') return;
+            e.preventDefault();
+            e.stopPropagation(); // Esc beendet nur das Umbenennen, nicht das Cockpit
+            if (e.key === 'Enter') save(true);
+            else end(true);
+          }}
+        />
+        {taken && <span className="srcc__said" role="status">{SOURCE_ACT_TEXT.exists((draft ?? '').trim())}</span>}
+      </div>
+    );
+  return (
+    <h4 ref={head} className="srcc__cat" tabIndex={-1} onDoubleClick={start} onKeyDown={(e) => { if (e.key === 'F2' && c) (e.preventDefault(), start()); }}>
+      {icon} {p.name} <span className="bm-cat__count">{p.n}</span>
+      {c && (
+        <button type="button" className="srcc__catname" title={SOURCE_ACT_TEXT.catRename} aria-label={SOURCE_ACT_TEXT.catRenameOf(p.name)} onClick={start}>
+          <Icon name="edit" size={12} />
+        </button>
+      )}
+    </h4>
   );
 }

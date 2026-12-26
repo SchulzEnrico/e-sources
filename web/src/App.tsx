@@ -148,7 +148,7 @@ import { NOTE_OPEN_EVENT } from './workspace/noteRefs';
 import type { Note, NoteView, NoteViewKind, Pad as PadT, PadPlace } from './workspace/types';
 import { activeTab, loadColor, FOCUS_WARN, NEW_AREA, STACK_MAX, TAB_MAX, newId, panelsIn, addPanel as addTo, areaIn, canAddArea, areaLabel, areaOf, slotNameId, describe, hostOf, panelUrl, setupFor, splitSelection, stackFull, tabLabel, tryPlace, viewOf, setPanelSize, resetPanel, addArea as addAreaTo, distribute as distributeIn } from './workspace/workspace';
 import { DESK_MODE_TEXT, DOCK_TEXT, NOTES_LAYOUT_TEXT, TASK_LAYOUT_TEXT, TASK_STAGE_TEXT, NOTES_TREE_TEXT, NT_TEXT, PLAN_TEXT, sampleText, SAMPLE_REFRESH_TEXT, STAGE_TEXT, VIEW_TEXT, PHONE_PAD_TEXT, SOLO_PICK_TEXT } from './workspace/terms';
-import { type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
+import { DESK_MODE_ORDER, type DeskMode, PHONE_MQ, isDeskMode, modeOf, saveModes, startModes, withMode } from './workspace/deskMode';
 import { GUEST_TEXT, INBOX_TEXT, INK_TEXT, CATEGORY_ICON_LABEL, CATEGORY_TEXT, DESK_GONE_TEXT, DESK_LAYOUT_TEXT, DESK_LOOK_TEXT, DEV_TEXT, DIALOG_TEXT, DISPLAY_TEXT, DROP_FILE_TEXT, FILE_KIND_TEXT, FULL_BACKUP_TEXT, GREET_TEXT, JACKPOT_TEXT, NOTE_TEXT, PAD_FILE_TEXT, PAD_TEXT, PAUSE_TEXT, GROUP_TEXT, INSPECT_TEXT, PAD_STAGE_TEXT, PICKER_TEXT, RULE_SET_TEXT, SEND_TEXT, SLOT_FILE_TEXT, TERMS, SYNC_TEXT, TINT_TEXT, TRANSFER_TEXT, TRANSFER_PICK_TEXT, WEB_TEXT, ZOOM_TEXT } from './workspace/terms';
 import { ENGINES, engineOf, openBeside, searchUrl } from './workspace/websearch';
 import { BOOKMARK_FILE, BOOKMARK_NAME, bookmarkFile, bookmarklet, sendBase } from './workspace/send';
@@ -2232,7 +2232,7 @@ function DeskApp(props: DeskProps) {
     if (m === 'notes' || m === 'tasks') setPadsHidden(false);
     if (quiet) return;
     const text = m === 'notes' ? DESK_MODE_TEXT.nowNotes : m === 'tasks' ? DESK_MODE_TEXT.nowTasks : m === 'projects' ? DESK_MODE_TEXT.nowProjects : DESK_MODE_TEXT.nowDesk;
-    // am Rad „Notes · Tasks · Projects · Sources“ (Kopfleiste bzw. Menü), sonst am bedienten Element
+    // am Rad „Sources · Notes & Docs · Tasks · Projects“ (Kopfleiste bzw. Menü), sonst am bedienten Element
     const wheel = [...document.querySelectorAll<HTMLElement>('.tb-mode')].find((el) => el.offsetParent !== null);
     notify(text, undefined, false, undefined, wheel ?? (document.activeElement !== document.body ? document.activeElement : null));
     sayLive(text);
@@ -8132,14 +8132,9 @@ function DeskApp(props: DeskProps) {
 const HINT_SHORT = 2000;
 
 
-/** V99 (F-206 Schritt 10): Rad „Arbeitsweise dieses Desks“ – seit V158 Notes · Projects · Sources, seit V189 mit Tasks (Kopfzeile und Menü gleich, NF-08) */
-// V158 (Enrico): Notes · Projects · Sources – meistgenutzt zuerst, Desk zuletzt
-const DESK_MODE_OPTIONS = [
-  { id: 'notes', name: DESK_MODE_TEXT.notes, icon: 'note' as const, hint: DESK_MODE_TEXT.notesHint },
-  { id: 'tasks', name: DESK_MODE_TEXT.tasks, icon: 'todo' as const, hint: DESK_MODE_TEXT.tasksHint },
-  { id: 'projects', name: DESK_MODE_TEXT.projects, icon: 'project' as const, hint: DESK_MODE_TEXT.projectsHint },
-  { id: 'desk', name: DESK_MODE_TEXT.desk, icon: 'desk' as const, hint: DESK_MODE_TEXT.deskHint },
-];
+/** Rad „Arbeitsweise dieses Desks“ (Kopfzeile und Menü gleich, NF-08) – Reihenfolge in `DESK_MODE_ORDER` */
+const DESK_MODE_ICONS = { desk: 'desk', notes: 'note', tasks: 'todo', projects: 'project' } as const;
+const DESK_MODE_OPTIONS = DESK_MODE_ORDER.map((m) => ({ id: m, name: DESK_MODE_TEXT[m], icon: DESK_MODE_ICONS[m], hint: DESK_MODE_TEXT[`${m}Hint`] }));
 
 /**
  * V311 (Prüfpunkt 4, Enrico 13:29 „es passiert weiterhin nichts“): Nur ein **sichtbares** modales Fenster sperrt

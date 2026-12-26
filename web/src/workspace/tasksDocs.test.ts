@@ -36,8 +36,8 @@ function sample(): Workspace {
 }
 
 describe('V189: Task Desk (W15–W18)', () => {
-  it('Rad „Arbeitsweise dieses Desks“: Notes · Tasks · Projects · Sources, gemerkte Wahl „tasks“ bleibt', () => {
-    expect(DESK_MODE_ORDER).toEqual(['notes', 'tasks', 'projects', 'desk']);
+  it('Rad „Arbeitsweise dieses Desks“: Sources · Notes & Docs · Tasks · Projects, gemerkte Wahl „tasks“ bleibt', () => {
+    expect(DESK_MODE_ORDER).toEqual(['desk', 'notes', 'tasks', 'projects']);
     expect(isDeskMode('tasks')).toBe(true);
     expect(isDeskMode('board')).toBe(false);
     const m = parseModes(JSON.stringify({ '': 'tasks', w2: 'quatsch', w3: 'projects' }));

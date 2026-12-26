@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { datesOf } from './dates';
 import { withCalendar } from './calendar';
-import * as Wo from './wheelOrder';
 import { notchOf } from './modeWheel';
 
 const T = '2026-12-25'; // ein Freitag
@@ -53,27 +52,6 @@ describe('A528 (F-111): mit Datum rechnen im Suchfeld', () => {
   });
   it('gewöhnliche Suchen bleiben Suchen', () => {
     for (const q of ['25.12.2026', '2026-12-25', 'heute', '31.02.2027 + 1 Tag', '32.01.2027 bis 01.02.2027', 'in 5 Minuten', 'in 3 Schritten', '10-12', '5 - 3', '040-1234567', 'Angebot - 3 Tage', 'bis morgen früh', 'E-Sources', '1.5 - 2.5', 'heute + 99999 Jahre', '']) expect(de(q), q).toBeNull();
-  });
-});
-
-describe('A528 (F-220): Library im Cockpit-Rad direkt nach „Portale“', () => {
-  const ids = ['portals', 'sources', 'notes', 'tasks', 'layouts'];
-  const f = { id: 'sources', after: 'portals' };
-  const uses: Record<string, number> = { notes: 9, tasks: 7, portals: 5, layouts: 3 };
-  const show = (p?: Parameters<typeof Wo.arrange>[1]) => Wo.arrange(ids, p, (x) => uses[x] ?? 0, 'portals', f);
-  it('gleich wie oft sie gewählt wird, auch mit angehefteten', () => {
-    expect(show()).toEqual(['notes', 'tasks', 'portals', 'sources', 'layouts']);
-    expect(show({ pinned: ['portals', 'notes'] })).toEqual(['portals', 'sources', 'notes', 'tasks', 'layouts']);
-    expect(show({ hidden: ['sources'] })).toEqual(['notes', 'tasks', 'portals', 'layouts']);
-  });
-  it('selbst umgeordnet geht vor', () => {
-    expect(show({ pinned: ['sources'] })[0]).toBe('sources');
-    // „Notizen“ zwischen die beiden schieben: bleibt dort
-    const start = { pinned: ['portals'], auto: false as const };
-    const a = Wo.move(start, show(start), 'notes', -1, f)!;
-    expect(show(a).slice(0, 3)).toEqual(['portals', 'notes', 'sources']);
-    const b = Wo.move(start, show(start), 'sources', 1, f)!;
-    expect(show(b).slice(0, 3)).toEqual(['portals', 'notes', 'sources']);
   });
 });
 

@@ -19,8 +19,8 @@ export function modeOf(modes: DeskModes, desk: string, _phone?: boolean): DeskMo
   return modes[desk] ?? 'notes';
 }
 
-/** V158: Reihenfolge im Rad „Arbeitsweise dieses Desks“ – meistgenutzt zuerst; V189 (W15): Notes · Tasks · Projects · Sources. */
-export const DESK_MODE_ORDER: readonly DeskMode[] = ['notes', 'tasks', 'projects', 'desk'];
+/** Reihenfolge im Rad „Arbeitsweise dieses Desks“; A531 (Enrico 26.12. 08:06): Sources · Notes & Docs · Tasks · Projects. */
+export const DESK_MODE_ORDER: readonly DeskMode[] = ['desk', 'notes', 'tasks', 'projects'];
 
 export const isDeskMode = (m: unknown): m is DeskMode => m === 'desk' || m === 'notes' || m === 'tasks' || m === 'projects';
 

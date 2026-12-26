@@ -1,6 +1,6 @@
 /**
  * F-291 (A525, Enrico 25.12. 18:12 und 18:13): Optionen direkt an der angeklickten Zeile der Library, ohne nach oben zu scrollen.
- * Knopfleiste Öffnen · Kategorie · Bearbeiten · ⋮, im Cockpit und in der Library eines Portals gleich (NF-08).
+ * Knopfleiste Öffnen · Vorschau (A531) · Kategorie · Bearbeiten · ⋮, im Cockpit und in der Library eines Portals gleich (NF-08).
  * Sind mehrere gewählt, gilt alles außer „Bearbeiten“ für alle gewählten.
  */
 import { type DragEvent, type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import { BookmarkEditor, keepSourcesWithUndo } from './Bookmarks';
 import { Icon } from './Icon';
 import { setDragUrl } from './SourceChips';
 import { Item, Menu, MenuHead, MenuPages } from './PanelFrame';
+import { SourceView } from './SourcePreview';
 
 /** Gemeinsam ändern, mit „Rückgängig“. false = es war schon so. */
 export function bulkWithUndo(ws: Workspace, dispatch: (a: Action) => void, ids: readonly string[], change: BulkChange, what: string, base: Workspace = ws): boolean {
@@ -161,7 +162,7 @@ function CatPage(p: Omit<Props, 'onEdit'> & { close: () => void; back?: () => vo
 }
 
 /** Der Knopf ⋮ mit allem, was mit einer Source geht */
-export function SourceMenu(p: Props) {
+export function SourceMenu(p: Props & { onView: () => void }) {
   const items = actOn(p.ws, p.b, p.picked);
   const ids = items.map((x) => x.id);
   const n = items.length;
@@ -205,6 +206,7 @@ export function SourceMenu(p: Props) {
               <>
                 <MenuHead>{n > 1 ? PAUSE_TEXT.selected(n) : p.b.title}</MenuHead>
                 <Item icon="source" onClick={() => (close(), openRow(p))}>{T.open}</Item>
+                {n === 1 && <Item icon="show" onClick={() => (close(), p.onView())}>{T.view}</Item>}
                 <Item icon="portal" onClick={() => go('in')}>{T.openIn}</Item>
                 {n === 1 && <Item icon="external" onClick={() => (close(), libOps.current?.outside(p.b))}>{T.outside}</Item>}
                 <li className="menu__sep" role="separator" />
@@ -236,25 +238,31 @@ export function CategoryMenu(p: Omit<Props, 'onEdit'> & { wide?: boolean }) {
 
 /** Knopfleiste an der gewählten Zeile */
 export function SourceActions(p: Props) {
+  const [view, setView] = useState(false);
   return (
     <span className="srcact" role="group" aria-label={T.group(p.b.title)}>
       <button type="button" className="srcact__btn" title={T.openTitle} aria-label={T.openOf(p.b.title)} onClick={(e) => openRow(p, e.ctrlKey || e.metaKey)}>
         <Icon name="open" size={14} />
       </button>
+      <button type="button" className="srcact__btn srcact__view" title={T.viewTitle} aria-label={T.viewOf(p.b.title)} aria-haspopup="dialog" onClick={() => setView(true)}>
+        <Icon name="show" size={14} />
+      </button>
       <CategoryMenu {...p} />
       <button type="button" className="srcact__btn srcact__edit" title={T.editTitle} aria-label={T.editOf(p.b.title)} onClick={() => p.onEdit(p.b)}>
         <Icon name="edit" size={14} />
       </button>
-      <SourceMenu {...p} />
+      <SourceMenu {...p} onView={() => setView(true)} />
+      {view && <SourceView ws={p.ws} b={p.b} onOpen={p.onOpen} onClose={() => setView(false)} />}
     </span>
   );
 }
 
-/** Tasten am Haken: Enter öffnet, F2 bearbeitet (Leertaste wählt wie bisher) */
+/** Tasten am Haken: Enter öffnet, F2 bearbeitet, V zeigt die große Vorschau, sobald gewählt (Leertaste wählt wie bisher) */
 export function rowKeys(e: KeyboardEvent, p: Pick<Props, 'ws' | 'b' | 'picked' | 'onOpen' | 'onEdit'>): void {
   if (!(e.target as HTMLElement).classList.contains('bm-pick')) return;
   if (e.key === 'Enter') openRow(p, e.ctrlKey || e.metaKey);
   else if (e.key === 'F2') p.onEdit(p.b);
+  else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) (e.target as HTMLElement).closest('[data-src]')?.querySelector<HTMLElement>('.srcact__view')?.click();
   else return;
   e.preventDefault();
   e.stopPropagation();

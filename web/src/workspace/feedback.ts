@@ -944,7 +944,7 @@ export function parseWheels(v: unknown): Workspace['wheels'] {
     if (pinned.length) e.pinned = pinned;
     if (hidden.length) e.hidden = hidden;
     if (order.length) e.order = order;
-    if (w.auto === false) e.auto = false;
+    if (typeof w.auto === 'boolean') e.auto = w.auto;
     if (Object.keys(e).length) out[k] = e;
   }
   return Object.keys(out).length ? out : undefined;

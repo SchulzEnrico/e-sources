@@ -242,7 +242,7 @@ export const DESK_LAYOUT_TEXT = {
   sourcesFilterLabel: 'Sources durchsuchen',
   sourcesEmpty: 'Die Library ist noch leer. Mit dem Stern in der Adresszeile eines Portals speicherst du eine Source.',
   sourcesNone: 'Keine Source passt.',
-  sourcesIntro: 'Alle Sources der Library. Klick auf eine Zeile zeigt rechts daneben Öffnen, Kategorie, Bearbeiten und weitere Optionen. Wählst du mehrere, gelten sie für alle. Zum Verschieben eine Zeile auf eine andere Kategorie ziehen.',
+  sourcesIntro: 'Alle Sources der Library. Klick auf eine Zeile zeigt rechts daneben Öffnen, Vorschau, Kategorie, Bearbeiten und weitere Optionen, dazu eine kleine Vorschau der Seite. Wählst du mehrere, gelten sie für alle. Zum Verschieben eine Zeile auf eine andere Kategorie ziehen.',
   modeOn: 'Layout-Einstellungen: Layouts dieses Desks ansehen, Slots ordnen, Standard festlegen. Esc oder „Portale“ führt zurück.',
   device: 'Dieses Gerät',
   recommended: (n: number) => `empfohlen ${n} Slots`,
@@ -2731,7 +2731,7 @@ export const DOCK_TEXT = {
 /** V75 (F-215): Umschalter Source Desk / Notes & Docs Desk je Desk */
 export const DESK_MODE_TEXT = {
   // V188 (Doc V188, W15/W19/W20): vier Ansichten eines Desks – Notes & Docs Desk, Task Desk (V189), Project Desk, Source Desk;
-  // auf dem Rad kurz (Notes · Tasks · Projects · Sources), ausführlich im Tooltip
+  // auf dem Rad kurz (Sources · Notes & Docs · Tasks · Projects), ausführlich im Tooltip
   group: 'Arbeitsweise dieses Desks',
   desk: 'Sources',
   notes: 'Notes & Docs',
@@ -2790,7 +2790,7 @@ export const WHEEL_ORDER_TEXT = {
   pin: (n: string) => `„${n}“ anheften`,
   pinHint: 'Hält den Eintrag vorn fest – die Nutzung ordnet ihn nicht mehr um',
   unpin: (n: string) => `„${n}“ lösen`,
-  unpinHint: 'Der Eintrag ordnet sich wieder nach deiner Nutzung',
+  unpinHint: 'Der Eintrag steht wieder an seinem gewohnten Platz',
   front: 'Nach vorn (Alt+↑)',
   back: 'Nach hinten (Alt+↓)',
   moveHint: 'Verschiebt den gewählten Eintrag und heftet die Reihenfolge bis dorthin an',
@@ -2802,7 +2802,7 @@ export const WHEEL_ORDER_TEXT = {
   auto: 'Automatisch ordnen',
   autoHint: 'Häufig genutzte Einträge der letzten 30 Tage rücken nach vorn – neu geordnet beim nächsten Öffnen',
   factory: 'Auf Werk zurück',
-  factoryHint: 'Ursprüngliche Reihenfolge, alle Einträge, automatisch ordnen an',
+  factoryHint: 'Ursprüngliche Reihenfolge und alle Einträge',
   pinned: (n: string) => `„${n}“ angeheftet.`,
   unpinned: (n: string) => `„${n}“ gelöst.`,
   moved: (n: string, pos: number) => `„${n}“ steht jetzt an Platz ${pos} und ist angeheftet.`,
@@ -3253,6 +3253,9 @@ export const SOURCE_ACT_TEXT = {
   open: 'Öffnen',
   openTitle: 'Öffnen. Mit gedrückter Strg- bzw. ⌘-Taste bleibt das Cockpit offen. Ohne Maus: mit Tab auf das Häkchen der Zeile, dann Enter',
   openOf: (t: string) => `„${t}“ öffnen`,
+  view: 'Vorschau',
+  viewTitle: 'Vorschau: die echte Seite ansehen, ohne sie zu öffnen. Ohne Maus: mit Tab auf das Häkchen der gewählten Zeile, dann V',
+  viewOf: (t: string) => `Vorschau von „${t}“`,
   openIn: 'Öffnen in …',
   outside: 'Außerhalb von E-Sources öffnen',
   full: 'Hier sind alle Tabs belegt',
@@ -3272,6 +3275,10 @@ export const SOURCE_ACT_TEXT = {
   catDelete: 'Löschen',
   catDeleteOf: (name: string) => `Leere Kategorie „${name}“ löschen`,
   catDeleted: (name: string) => `Kategorie „${name}“ gelöscht.`,
+  /** A531: Kategorie im Cockpit umbenennen */
+  catRename: 'Kategorie umbenennen (Doppelklick oder F2)',
+  catRenameOf: (name: string) => `Kategorie „${name}“ umbenennen`,
+  catRenamed: (name: string) => `Kategorie heißt jetzt „${name}“.`,
   /** A527: mehrere Lesezeichen am Zeiger */
   dragging: (n: number) => `${n} Lesezeichen`,
   toSet: 'Zu Collection …',
@@ -3281,6 +3288,25 @@ export const SOURCE_ACT_TEXT = {
   more: (t: string) => `Weitere Optionen für „${t}“`,
   back: 'Zurück',
   opened: (n: number, name: string, left: number) => `${n === 1 ? '1 Seite' : `${n} Seiten`} in „${name}“ geöffnet${left ? `, ${left} nicht: alle Tabs belegt oder nur außerhalb möglich` : ''}.`,
+};
+
+/** A531 (F-291): Vorschau in der Library */
+export const SOURCE_PREVIEW_TEXT = {
+  of: (t: string) => `Vorschau: ${t}`,
+  smallOf: (t: string) => `Kleine Vorschau: ${t}`,
+  group: 'Aus der Vorschau öffnen',
+  close: 'Vorschau schließen (Esc)',
+  open: 'Öffnen',
+  openTitle: 'In E-Sources öffnen, im aktiven Portal',
+  outside: 'Außerhalb öffnen',
+  outsideTitle: 'Im Browser bzw. in einem eigenen Fenster öffnen',
+  big: 'Groß ansehen',
+  bigTitle: 'Die echte Seite in einem Fenster ansehen, ohne das Lesezeichen zu öffnen',
+  loading: 'Lädt …',
+  slow: 'Die Seite antwortet nicht. Vielleicht lässt sie sich hier nicht zeigen.',
+  blocked: 'Diese Seite erlaubt im Browser keine Vorschau. In der Desktop-App wird sie angezeigt.',
+  self: 'Das ist E-Sources selbst.',
+  odd: 'Für diese Adresse gibt es keine Vorschau.',
 };
 
 /** A525 (F-111): Rechnen im Suchfeld. */
@@ -8396,7 +8422,7 @@ export const EXPLAIN_TEXT = {
     distribute: { name: 'Gleich verteilen', what: 'Der Knopf mit den vier Pfeilen.', does: 'Macht alle Portale (im Notes & Docs Desk alle Pads) gleich groß – die Anordnung bleibt. Strg/⌘+Z holt die vorige Größe zurück.', keys: 'Alt/⌥+G', affects: ['Alle Slots bzw. Pads auf diesem Desk bekommen dieselbe Größe.'] },
     viewWheel: { name: 'View', what: 'Das Umschalt-Rad für die Anordnung der Portale.', does: 'Schaltet weiter: Dashboard → 2 × 2 → 2 → Solo. Scrollen über dem Rad oder Klick dreht es. Esc führt zurück zum Dashboard.', affects: ['Die Slots auf dem Desk ordnen sich neu an – Inhalte bleiben.'] },
     switchDesk: { name: 'Desk wechseln', what: 'Der Knopf mit den zwei Pfeilen.', does: 'Zeigt einen anderen Desk in diesem Browserfenster; ist er schon in einem eigenen Fenster offen, springt E-Sources dorthin. Mit Umschalt geht es zum vorigen Desk.', keys: 'Alt/⌥+K' },
-    deskMode: { name: 'Arbeitsweise dieses Desks', what: 'Das Rad „Notes · Tasks · Projects · Sources“.', does: 'Wählt, womit der ganze Desk gefüllt ist: Notes = alle Pads, Tasks = alle Aufgaben-Sheets mit „Alle Aufgaben“, Projects = Projektliste und Steckbrief, Sources = Portale in Slots. Was nicht gewählt ist, ruht unsichtbar dahinter.', affects: ['Die ganze Fläche des Desks wechselt die Ansicht.'] },
+    deskMode: { name: 'Arbeitsweise dieses Desks', what: 'Das Rad „Sources · Notes & Docs · Tasks · Projects“.', does: 'Wählt, womit der ganze Desk gefüllt ist: Notes = alle Pads, Tasks = alle Aufgaben-Sheets mit „Alle Aufgaben“, Projects = Projektliste und Steckbrief, Sources = Portale in Slots. Was nicht gewählt ist, ruht unsichtbar dahinter.', affects: ['Die ganze Fläche des Desks wechselt die Ansicht.'] },
     clock: { name: 'Uhr', what: 'Uhrzeit als Klapptafeln, davor Wochentag und Datum (ab 1600 px).', does: 'Ein Klick öffnet darunter das Blatt mit Timer, Stechuhr und Kalender. Läuft ein Timer, zeigt ein Balken unter der Uhr seinen Fortschritt.', keys: 'Alt/⌥+D' },
     focusMeter: { name: 'Fokusanzeige', what: 'Die Balken mit der Zahl rechts neben der Uhr.', does: 'Zeigt, wie viel gerade offen ist: jedes Portal zählt einen Punkt, weitere Tabs nach Einstellung. Grün heißt ruhig, Rot heißt zu viel auf einmal. Klick öffnet das Cockpit.', affects: ['Gezählt werden die Portale und Tabs auf den Desks.'] },
     newUi: { name: 'New – Bedienelement', what: 'Das erste Rad hinter „New“: Desk · Slot · Pad · Portal.', does: 'Drehen wählt, Klick, Enter oder Leertaste legt das Gewählte an – einen neuen Desk, Slot, ein Pad oder Portal.' },

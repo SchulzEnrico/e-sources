@@ -32,8 +32,8 @@ export const PIC_ORDER: PicKind[] = ['chain', 'modes', 'float', 'cockpit', 'libr
 /** Teile je Bild in Legenden-Reihenfolge (Nummer = Platz + 1) */
 export const PIC_PARTS: Record<PicKind, PicPart[]> = {
   chain: ['desk', 'slot', 'stack', 'portal', 'tab', 'source'],
-  // V195: Task Desk ergänzt, Reihenfolge wie im Rad (Notes · Tasks · Projects · Sources)
-  modes: ['notesMode', 'taskMode', 'projectMode', 'deskMode'],
+  // V195: Task Desk ergänzt, Reihenfolge wie im Rad (Sources · Notes & Docs · Tasks · Projects)
+  modes: ['deskMode', 'notesMode', 'taskMode', 'projectMode'],
   float: ['desk', 'pad', 'sheet', 'dock'],
   cockpit: ['cockpit', 'radar'],
   library: ['star', 'library'],

@@ -15559,3 +15559,15 @@ html[data-theme='light'] :is(.srcpeek__x, .srcview__head .help__x) { --danger-te
 @media (hover: none), (pointer: coarse) { .cases__tools .help__run, .cases__tplnote .help__run, .cases__tools select, .cspace__pick label, .cspace__pick > button, .cspace__also button, .cspace__also .csets__do button.csets__call { min-height: 44px; } }
 .pjcase__form .csets__pick { padding: 0; border: 0; }
 @media (hover: none), (pointer: coarse) { .pjcase button, .pjcase .csets__do button.csets__call, .pjcase .csets__do button.help__run, .pjcase select, .pjcase input:not([type='checkbox']), .pjcase__form .csets__pick label { min-height: 44px; } }
+
+/* ---------- A541 (F-290, Doc A531, P17): Desk scrollt nach rechts. Die Main Stage liegt über allem, was dahinter durchläuft */
+.tile.is-still { z-index: 23; }
+.area.is-gliding > .tile, .area.is-gliding .padlayer > .pad { transition: left 0.24s ease-out, margin-left 0.24s ease-out, clip-path 0.24s ease-out; }
+@media (prefers-reduced-motion: reduce) { .area.is-gliding > .tile, .area.is-gliding .padlayer > .pad { transition: none; } }
+.portdock__steps { flex: none; flex-direction: column; }
+.portdock__steps > button { width: 30px; height: 28px; padding: 0; display: grid; place-items: center; }
+.portdock__steps > button[aria-disabled='true'] { opacity: 0.4; }
+.portdock__go[aria-current] { box-shadow: var(--pressed); color: var(--accent-ink); }
+.planed__over { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.planed__over > .help__text { flex: 1 1 260px; margin: 0; }
+.portdock__steps .is-flip { transform: scaleX(-1); }

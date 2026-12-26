@@ -131,6 +131,8 @@ export interface Case extends Named {
   plan?: CasePlan;
   /** A538 (F-290, P12): Projekt, zu dem der Case gehört (Id aus projects); gibt es das nicht mehr, bleibt der Case ohne */
   project?: string;
+  /** A541 (F-290, P17): Portale ohne Slot an diesem Case; fehlt = wie für alles eingestellt */
+  over?: 'dock' | 'scroll';
 }
 
 /** A533 (F-290, P11): Pad im Plan eines Case */

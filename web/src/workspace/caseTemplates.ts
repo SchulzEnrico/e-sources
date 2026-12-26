@@ -19,6 +19,7 @@ import { addCase, addSpace, casesOf } from './cases';
 import { groupsOf, setCaseGroup } from './groups';
 import { sameUrlKey } from './bookmarks';
 import { parsePlan } from './casePlan';
+import { type Over, isOver } from './deskScroll';
 import { setsOfCase } from './caseSets';
 import { spacesOfCase, withSpaces } from './caseSpaces';
 import { isColColor } from './columnLook';
@@ -70,6 +71,8 @@ export interface CaseTemplate {
   sheets?: TemplateSheet[];
   /** A540: Name des Projekts, zu dem der Case gehört */
   project?: string;
+  /** A541: Portale ohne Slot, wenn der Case davon abweicht */
+  over?: Over;
   /** Mitgeliefert (nicht gespeichert, nicht löschbar). */
   builtin?: true;
   /** Kurzbeschreibung für die Vorschau. */
@@ -131,6 +134,7 @@ export function templateFromCase(ws: Workspace, caseId: string, name: string, ne
     sets,
     ...planFromCase(ws, c, new Map(mine.map((s) => [s.id, s.name]))),
     ...(project ? { project } : {}),
+    ...(c.over ? { over: c.over } : {}),
     ...(g ? { group: { name: g.name, ...(g.color ? { color: g.color } : {}), panels: [] } } : {}),
   };
 }
@@ -264,7 +268,7 @@ export function applyTemplate(ws: Workspace, t: CaseTemplate, newId: () => strin
   const setId = new Map(t.sets.map((s, i) => [fold(s.name), named.ids[i]!]));
   const plan = t.plan && parsePlan({ ...t.plan, slots: Object.fromEntries(Object.entries(t.plan.slots).map(([k, l]) => [k, l.flatMap((n) => setId.get(fold(n)) ?? [])])), pads: remapPads(t.plan.pads, sheets.key) });
   const project = t.project ? next.projects?.find((p) => fold(p.name) === fold(t.project!)) : undefined;
-  next = { ...next, scenarios: casesOf(next).map((c) => (c.id === id ? { ...withSpaces(c, spaces), ...(named.ids.length ? { sets: named.ids } : {}), ...(plan ? { plan } : {}), ...(project ? { project: project.id } : {}) } : c)) };
+  next = { ...next, scenarios: casesOf(next).map((c) => (c.id === id ? { ...withSpaces(c, spaces), ...(named.ids.length ? { sets: named.ids } : {}), ...(plan ? { plan } : {}), ...(project ? { project: project.id } : {}), ...(t.over ? { over: t.over } : {}) } : c)) };
   const group = t.group && Object.keys(next.deskGroups ?? {}).flatMap((d) => groupsOf(next, d)).find((g) => fold(g.name) === fold(t.group!.name));
   if (group) next = setCaseGroup(next, id, group.id);
   return { ws: next, caseId: id, spaceId: spaces[0] ?? '', newSpace, sets: named.ids.length, newSets: named.made, pads: plan?.pads?.length ?? 0, ...(project ? { project: project.name } : {}) };
@@ -352,6 +356,7 @@ export function parseCaseTemplates(v: unknown): CaseTemplate[] {
       sets,
       ...planned,
       ...(str(t.project) ? { project: str(t.project) } : {}),
+      ...(isOver(t.over) ? { over: t.over } : {}),
       ...(g ? { group: g } : {}),
     });
   }

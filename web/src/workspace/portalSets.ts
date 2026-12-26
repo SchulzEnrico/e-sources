@@ -8,6 +8,7 @@
  * Die Id entsteht aus dem Portal: Zwei Geräte, die dasselbe Portal übernehmen, legen es nicht doppelt an.
  */
 import { sameUrlKey } from './bookmarks';
+import { deskOver } from './deskScroll';
 import { addAtHome, parseHome } from './homePlace';
 import { isSetLink, unnameLinks } from './linkTo';
 import type { ScreenSetup } from './screen';
@@ -155,7 +156,7 @@ function openDocked(ws: Workspace, setup: ScreenSetup, own?: string, near?: stri
   const p = { ...newPanel(`Portal ${ws.nextNumber}`), ...(setup.win ? { win: setup.win } : {}) }; const v = viewOf(ws, setup); const next = { ...ws, panels: [...ws.panels, p], nextNumber: ws.nextNumber + 1 };
   if (!v.arrangement) return next;
   const docked = setArrangement(next, setup, { ...v.arrangement, dock: [...(v.arrangement.dock ?? []), p.id] });
-  return near ? fromDock(docked, setup, p.id, near) : docked;
+  return near && deskOver(ws, setup.win) === 'dock' ? fromDock(docked, setup, p.id, near) : docked;
 }
 /**
  * Portal mit allen Seiten öffnen (S3). A537: zuerst am Stammplatz (P4). A523: ohne ihn dort, wo es auf diesem Desk zuletzt lag (M7, gilt auch für Cases, M8). `max` = empfohlene Zahl Slots; ist sie erreicht, liegt es im

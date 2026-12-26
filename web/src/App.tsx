@@ -31,6 +31,7 @@ import { TemplatePick } from './components/BoardTemplates';
 import { OpacitySlider, Pad as PadView, type Edge as PadEdge, type PadSide } from './components/Pad';
 import * as NT from './workspace/noteTree';
 import * as St from './workspace/stage';
+import { clampX, clipAt, deskOver, roomFor, scrolled, seenAt, stepX } from './workspace/deskScroll';
 import * as Grp from './workspace/groups';
 import { GroupMode } from './components/PortalGroups';
 import * as SF from './workspace/stageFetch';
@@ -265,6 +266,8 @@ const GearIcon = <Icon name="settings" size={18} />;
 /** F-254 (V226): Kategorien des Zahnrads in dieser Reihenfolge, je mit Symbol */
 const SETTINGS_PAGES: readonly SettingsPage[] = ['look', 'layout', 'portals', 'tools', 'web', 'data', 'profile', 'tours'];
 /** V227: Seiten des Rads „New“ je mit Symbol */
+/** A541 (F-290, P17): Wie weit jeder Desk nach rechts gescrollt ist, bis E-Sources neu lädt */
+const DESK_X = new Map<string, number>();
 const NEW_ICON: Record<NewPage, IconName> = { desk: 'newDesk', slot: 'newSlot', pad: 'newPad', portal: 'portal', note: 'note', doc: 'doc', task: 'todo', project: 'project', source: 'external' };
 const SETTINGS_ICON: Record<SettingsPage, IconName> = { look: 'design', layout: 'layouts', portals: 'pause', tools: 'ruler', web: 'search', data: 'transfer', profile: 'profile', tours: 'tour' };
 
@@ -1105,7 +1108,7 @@ function DeskApp(props: DeskProps) {
   useEffect(() => dispatch({ type: 'ensureAreas', setup }), [view]); // eslint-disable-line react-hooks/exhaustive-deps
   // F-207 (V97, M5): Breite des offenen Docks – die Main Stage behält dann ihre Breite in px, nur die anderen Slots rücken
   const [dockKeep, setDockKeep] = useState(0);
-  const shownView = useMemo(() => {
+  const baseView = useMemo(() => {
     const base = draft ? draft : view.tree;
     const st = dockKeep > 0 ? St.ownStage(ws, win, !!binding) : undefined;
     const iwNow = Math.max(1, area.width - GAP);
@@ -1113,6 +1116,24 @@ function DeskApp(props: DeskProps) {
     if (kept === view.tree || !view.arrangement || !kept) return view;
     return describe(ws, view.key, view.spec, { ...view.arrangement, tree: kept });
   }, [draft, ws, view, dockKeep, area.width, win]);
+  // A541 (F-290, P17): Portale ohne Slot liegen rechts neben dem Desk, die Main Stage bleibt beim Scrollen stehen
+  const over = deskOver(ws, win);
+  const [deskX, setDeskX] = useState(() => DESK_X.get(win) ?? 0);
+  const [gliding, setGliding] = useState(false);
+  const room = useMemo(() => (over === 'scroll' && mode.kind === 'area' && baseView.dock.length ? roomFor(baseView, baseView.dock.length, St.ownStage(ws, win, !!binding)?.area, Math.round(1 / slotSize(baseView.spec).w)) : null), [over, mode.kind, baseView, ws.deskNotes, win]); // eslint-disable-line react-hooks/exhaustive-deps
+  const atX = clampX(deskX, room);
+  const shownView = useMemo(() => scrolled(baseView, atX, room?.still), [baseView, atX, room]);
+  const scrollTo = (x: number, glide = true) => {
+    const next = clampX(x, room);
+    DESK_X.set(win, next);
+    setDeskX(next);
+    if (glide) setGliding(true);
+  };
+  useEffect(() => {
+    if (!gliding) return;
+    const t = window.setTimeout(() => setGliding(false), 320);
+    return () => window.clearTimeout(t);
+  }, [gliding, atX]);
   const tree = shownView.tree;
   /** NF-07: Panels, deren Größe sich beim Ziehen gerade ändert. */
   const resizing = useMemo(() => (draft ? T.resizedLeaves(view.tree, draft) : new Set<string>()), [draft, view.tree]);
@@ -1653,9 +1674,9 @@ function DeskApp(props: DeskProps) {
     if (id === fixedStage()) return notify(STAGE_TEXT.lockedMove);
     const x0 = e.clientX;
     const y0 = e.clientY;
-    const slots = view.slots;
+    const slots = shownView.slots;
     // A536 (P11): Plätze von Pads sind gleichwertige Ziele, Mitte = tauschen, Rand = daneben
-    const goals = [...slots, ...view.pads];
+    const goals = [...slots, ...shownView.pads];
     const at = e.currentTarget as Element;
     const fixed = fixedStage();
     const what = farOk ? farWhat(slots.find((s) => s.id === id)) : null;
@@ -2041,7 +2062,7 @@ function DeskApp(props: DeskProps) {
 
   // ---------------------------------------------------------------- F-210 (V89): Lageplan
   const [planPrev, setPlanPrev] = useState<PlanPreview | null>(null);
-  const planSlots: PlanTile[] = shownView.slots.map((sl) => ({ id: sl.id, name: areaLabel(ws, sl) || sl.front.name, rect: sl.rect }));
+  const planSlots: PlanTile[] = baseView.slots.map((sl) => ({ id: sl.id, name: areaLabel(ws, sl) || sl.front.name, rect: sl.rect }));
   const planStart: PlanPick = { tile: shownView.slots.find((sl) => sl.panels.some((m) => m.id === currentPanel()))?.id ?? planSlots[0]?.id ?? null, zone: 'right' };
   const deskAr = iw / ih;
   /** L2: Das Pad nimmt die gewählte Zone genau ein – mindestens 260 × 200 px. */
@@ -2961,6 +2982,10 @@ function DeskApp(props: DeskProps) {
           const z = tileMode ? i : deskPads.indexOf(p);
           const place = fullOn ? FULL : tileMode ? (noteViewRects?.get(p.id) ?? noteRects.get(p.id) ?? FULL) : (fixedPads.get(p.id)?.rect ?? placeOf(ws, win, p.id) ?? padHome(p));
           const own = fullOn ? undefined : fixedPads.get(p.id);
+          // A541 (P17): Beim Scrollen laufen auch schwebende Pads mit, feste stehen in `shownView` schon an ihrer Stelle
+          const slide = tileMode || fullOn || own || mode.kind !== 'area' || !scrollOn ? 0 : atX;
+          const at = { ...place, x: place.x - slide };
+          if (atX > 0 && scrollOn && !tileMode && !fullOn && seenAt(at, stillRect) === 'out') return null;
           const tiled = tileMode && !fullOn;
           return (
             <PadView
@@ -2972,6 +2997,7 @@ function DeskApp(props: DeskProps) {
               pad={p}
               desk={win}
               place={place}
+              slide={atX > 0 && scrollOn && !tileMode && !fullOn ? { dx: slide * iw, clip: clipAt(at, stillRect, iw) } : undefined}
               box={{ w: iw, h: ih, gap: GAP }}
               top={fullOn ? true : tileMode ? p.id === tilePads.at(-1)?.id : z === deskPads.length - 1}
               full={{ on: fullOn === p.id, toggle: () => toggleFull(p.id, padName(p)) }}
@@ -4676,6 +4702,12 @@ function DeskApp(props: DeskProps) {
   }, [setCall]); // eslint-disable-line react-hooks/exhaustive-deps
   /** A532 (F-292): Portal aus dem Dock – freier Slot, sonst Tausch mit dem vorderen Portal des aktiven Slots */
   const openDocked = (id: string) => {
+    if (scrollOn) {
+      setActive(id);
+      reveal(id);
+      window.setTimeout(() => focusShown(document.querySelector<HTMLElement>(`[data-panel-id="${id}"] [role="tab"][aria-selected="true"]`), { preventScroll: true }), 60);
+      return;
+    }
     const cur = shownView.slots.find((s) => s.panels.some((m) => m.id === currentPanel()));
     dispatch({ type: 'stackFront', setup, id, ...(cur && cur.id !== fixedStage() && shownView.slots.length >= rec ? { near: cur.id } : {}) });
     setActive(id);
@@ -4690,12 +4722,24 @@ function DeskApp(props: DeskProps) {
     notify(APP_TEXT.tabMore(from, TAB_MAX));
     sayLive(APP_TEXT.tabMore(from, TAB_MAX));
   };
+  /** A541 (P17): Portal von rechts auf den Desk holen – freier Slot, sonst Tausch mit dem Slot ganz rechts, nie mit einer festen Main Stage */
+  const undockPortal = (id: string) => {
+    const name = ws.panels.find((x) => x.id === id)?.name ?? '';
+    dispatch({ type: 'portalUndock', setup, id });
+    setActive(id);
+    scrollTo(0);
+    notify(PORTAL_DOCK_TEXT.fetched(name));
+    sayLive(PORTAL_DOCK_TEXT.fetched(name));
+  };
   const dockPortal = (id: string) => {
     if (stageLockOf(id)?.single) return notify(STAGE_TEXT.lockedClose);
+    // A541: Das weggelegte Portal ist nicht mehr das aktive, sonst liefe der Desk ihm nach
+    if (over === 'scroll' && active === id) setActive(shownView.slots.flatMap((s) => (s.front.id !== id ? [s.front.id] : s.panels.filter((m) => m.id !== id).map((m) => m.id)))[0] ?? id);
     dispatch({ type: 'portalDock', setup, id });
     const name = ws.panels.find((x) => x.id === id)?.name ?? '';
-    notify(PORTAL_DOCK_TEXT.docked(name));
-    sayLive(PORTAL_DOCK_TEXT.docked(name));
+    const said = over === 'scroll' ? PORTAL_DOCK_TEXT.right(name) : PORTAL_DOCK_TEXT.docked(name);
+    notify(said);
+    sayLive(said);
   };
   const showPanel = (id: string, tabId?: string) => {
     // F-27: Liegt das Panel in einem anderen Fenster, holt jenes es nach vorn.
@@ -4712,6 +4756,7 @@ function DeskApp(props: DeskProps) {
     dispatch({ type: 'stackFront', setup, id });
     if (tabId) dispatch({ type: 'selectTab', id, tab: tabId });
     setActive(id);
+    reveal(id); // A541
     if (mode.kind === 'max' && mode.id !== id) setMode({ kind: 'max', id });
   };
 
@@ -4876,7 +4921,7 @@ function DeskApp(props: DeskProps) {
     const { moved, ws: after } = fetchPanels(ws, ids, setup);
     if (moved > 0) dispatch({ type: 'fetch', ids, setup });
     const docked = viewOf(after, setup).dock.filter((p) => ids.includes(p.id)).length;
-    const text = `${RADAR_TEXT.fetched(moved)}${docked ? ` ${PORTAL_DOCK_TEXT.some(docked)}` : ''}`;
+    const text = `${RADAR_TEXT.fetched(moved)}${docked ? ` ${over === 'scroll' ? PORTAL_DOCK_TEXT.someRight(docked) : PORTAL_DOCK_TEXT.some(docked)}` : ''}`;
     notify(text);
     return text;
   };
@@ -5240,6 +5285,37 @@ function DeskApp(props: DeskProps) {
   const shown = (slotId: string): PanelMeta | null => shownView.slots.find((s) => s.id === slotId)?.front ?? null;
 
   // F-06: Verdecktes (Tabs im Hintergrund, Portale hinten im Stack) lädt erst beim Ansehen und pausiert nach einer Weile.
+  /** A541 (P17): Portale rechts vom Desk an ihrer jetzigen Stelle. Füllt eine Gruppe den Desk, gilt solange die Leiste wie beim Dock */
+  const scrollOn = !!room && !groupFill && !phone && !notesMode && !tasksMode && !projectsMode;
+  const stillRect = room?.still ? shownView.slots.find((s) => s.id === room.still)?.rect : undefined;
+  const rightTiles = scrollOn ? shownView.dock.map((meta, i) => { const r = room.rects[i]!; const rect = { ...r, x: r.x - atX }; return { meta, rect, seen: seenAt(rect, stillRect) }; }) : [];
+  /** Portal ganz ins Bild holen, wenn der Desk scrollt */
+  const reveal = (id: string) => {
+    if (!scrollOn) return;
+    const i = shownView.dock.findIndex((m) => m.id === id);
+    if (i >= 0) return rightTiles[i]!.seen === 'all' ? undefined : scrollTo(room.stops[i + 1]!);
+    const s = shownView.slots.find((x) => x.panels.some((m) => m.id === id));
+    if (s && atX > 0 && s.id !== room.still && seenAt(s.rect, stillRect) !== 'all') scrollTo(0);
+  };
+  /** Trackpad oder Magic Mouse quer über Kopfzeilen und Ränder. Über den Seiten selbst scrollt die Seite */
+  const onDeskWheel = (e: React.WheelEvent<HTMLElement>) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    for (let el = e.target as HTMLElement | null; el && el !== e.currentTarget; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+    scrollTo(atX + e.deltaX / iw, false);
+  };
+  const dockedIds = shownView.dock.map((m) => m.id).join('|');
+  useEffect(() => {
+    if (over !== 'scroll' || !active) return;
+    if (shownView.dock.some((m) => m.id === active)) {
+      // Eine Gruppe füllt den Desk: Dort gibt es kein Rechts, das Portal kommt wie aus dem Dock auf einen Slot
+      if (groupFill && mode.kind === 'area') return dispatch({ type: 'portalUndock', setup, id: active });
+      if (mode.kind === 'split') return setMode({ kind: 'area' });
+      if (rightTiles.find((r) => r.meta.id === active)?.seen === 'out') reveal(active);
+    } else {
+      const s = shownView.slots.find((x) => x.front.id === active);
+      if (s && atX > 0 && seenAt(s.rect, stillRect) === 'out') reveal(active);
+    }
+  }, [active, dockedIds, over, mode.kind, !groupFill]); // eslint-disable-line react-hooks/exhaustive-deps
   const pauseShown: PanelMeta[] =
     mine.length === 0
       ? []
@@ -5247,7 +5323,7 @@ function DeskApp(props: DeskProps) {
         ? ws.panels.filter((x) => x.id === mode.id)
         : mode.kind === 'split'
           ? splitSelection(view, active && areaOf(view, active), splitCount(mode.count)).map(shown).filter((m): m is PanelMeta => !!m)
-          : shownView.slots.map((s) => s.front);
+          : [...shownView.slots.filter((s) => atX === 0 || seenAt(s.rect, stillRect) !== 'out').map((s) => s.front), ...rightTiles.flatMap((r) => (r.seen === 'out' ? [] : r.meta))];
   // F-202: Sources mit „Nie pausieren“
   /** F-202: Einstellungen öffnen und auf „Verdecktes pausieren“ springen */
   const openPauseSettings = () => openGear(() => document.getElementById('set-pause')?.focus());
@@ -5474,6 +5550,8 @@ function DeskApp(props: DeskProps) {
         tintVars={(t: string) => accentVars(t, shownTheme, inkBase)}
         onColors={() => setColorsFor(meta.id)}
         onDock={slotOfMeta && toDock(ws, setup, [meta.id]) ? () => dockPortal(meta.id) : undefined}
+        dockRight={over === 'scroll'}
+        onUndock={scrollOn && !slotOfMeta && shownView.dock.some((m) => m.id === meta.id) ? () => undockPortal(meta.id) : undefined}
         onExportSlot={() => void (slotOfMeta ? exportSlot(slotOfMeta.panels.map((x) => x.id), slotOfMeta.front.id) : exportSlot([meta.id], meta.id))}
         onCategory={() => (setColorsCat(true), setColorsFor(meta.id))}
         category={(() => {
@@ -5696,7 +5774,7 @@ function DeskApp(props: DeskProps) {
    * (dessen rechte/untere Kante ist die linke/obere Kante des Nachbarn).
    */
   const grips = (id: string) => {
-    if (!tree || drag) return null;
+    if (!tree || drag || atX > 0) return null; // A541: Größen ändern sich nur am Anfang des Desks, dort stimmen die Kanten
     const can = {
       left: false,
       right: T.canResize(tree, id, 'right'),
@@ -6026,19 +6104,22 @@ function DeskApp(props: DeskProps) {
           const at = chosen.findIndex((x) => x.id === m.id);
           const gone = !!s && !!groupFill?.gone.has(s.id);
           const fillRect = s && !gone ? groupFill?.rects.get(s.id) : undefined;
-          const visible = mode.kind === 'max' ? m.id === mode.id : mode.kind === 'split' ? at >= 0 : front && !gone;
+          const right = rightTiles.find((r) => r.meta.id === m.id); // A541 (P17)
+          const still = !!s && s.id === room?.still;
+          const away = atX > 0 && !!s && !still && seenAt(s.rect, stillRect) === 'out';
+          const visible = mode.kind === 'max' ? m.id === mode.id : mode.kind === 'split' ? at >= 0 : right ? right.seen !== 'out' : front && !gone && !away;
           if (!visible && !isAwake(m.id, keepTabOf(m, m.activeTab, keptSrc))) return null;
           // V195 (offen seit V192): Liegt das Portal auf der Main Stage, lädt es nur dort – die verdeckte Kopie im
           // Source Desk entfällt, solange der Task Desk offen ist (zurück im Source Desk lädt es einmal neu)
           if (tasksMode && taskStage?.kind === 'portal' && taskStage.id === m.id) return null;
-          const style = mode.kind === 'max' ? MAX_STYLE : mode.kind === 'split' ? (at >= 0 ? cellStyle(at) : undefined) : s || inDock.has(m.id) ? px(fillRect ?? (s ?? shownView.slots.at(-1))?.rect ?? FULL) : undefined;
+          const style = mode.kind === 'max' ? MAX_STYLE : mode.kind === 'split' ? (at >= 0 ? cellStyle(at) : undefined) : s || inDock.has(m.id) ? { ...px(fillRect ?? right?.rect ?? (s ?? shownView.slots.at(-1))?.rect ?? FULL), ...(room && !still && visible ? { clipPath: clipAt(right?.rect ?? s!.rect, stillRect, iw) } : {}) } : undefined;
           // V211: solange die Gruppe den Desk füllt, keine Griffe und Ablagen – der gespeicherte Aufbau bleibt unberührt
           const onSlot = mode.kind === 'area' && front && !groupFill && s;
           const over = onSlot && drag?.target === s.id ? drag.zone : null;
           return (
             <div
               key={m.id}
-              className={['tile', !visible && 'is-back', onSlot && resizing.has(s.id) && 'tile--resizing'].filter(Boolean).join(' ')}
+              className={['tile', still && atX > 0 && 'is-still', !visible && 'is-back', onSlot && resizing.has(s.id) && 'tile--resizing'].filter(Boolean).join(' ')}
               style={style}
               aria-hidden={visible ? undefined : true}
             >
@@ -7132,6 +7213,21 @@ function DeskApp(props: DeskProps) {
                 if (page === 'portals') return (
             <>
               {back('portals')}
+              {/* A541 (F-290, P17): dieselbe Einstellung wie im Cockpit „Regeln“ */}
+              <li role="none" className="menu__wheel" title={RULE_SET_TEXT.sw.overflow.text}>
+                <span className="menu__wheel-cap" aria-hidden="true">{RULE_SET_TEXT.sw.overflow.name}</span>
+                <ModeWheel
+                  id="set-overflow"
+                  label={RULE_SET_TEXT.sw.overflow.name}
+                  wrap={false}
+                  value={switchOf(ws, 'overflow')}
+                  onChange={(v) => {
+                    dispatch({ type: 'ruleSwitch', id: 'overflow', value: v });
+                    sayLive(RULE_SET_TEXT.said(RULE_SET_TEXT.sw.overflow.name, RULE_SET_TEXT.sw.overflow.choices[v as 'dock' | 'scroll']));
+                  }}
+                  options={(['dock', 'scroll'] as const).map((v) => ({ id: v, name: RULE_SET_TEXT.sw.overflow.choices[v], hint: RULE_SET_TEXT.sw.overflow.text }))}
+                />
+              </li>
               {/* F-06: Verdecktes pausieren – V84 (F-216, U6): als Umschalt-Rad (Anschlag) */}
               <li role="none" className="menu__wheel" title={PAUSE_TEXT.settingHint}>
                 <span className="menu__wheel-cap" aria-hidden="true">{PAUSE_TEXT.setting}</span>
@@ -7679,7 +7775,7 @@ function DeskApp(props: DeskProps) {
             const r = loadRecent(!PROBE);
             const sources = recentSources(ws.bookmarks, r.urls, 5);
             return {
-              lists: recentLists(radarOf(ws, shownView.slots, setup, windows.open), r.panels, GREET_TEXT.deskWhere),
+              lists: recentLists(radarOf(ws, baseView.slots, setup, windows.open), r.panels, GREET_TEXT.deskWhere),
               sources: sources.length ? sources : newestSources(ws.bookmarks, 5),
               sourcesNew: sources.length === 0,
               closed: closedOf(ws, win ?? ''),
@@ -8066,7 +8162,7 @@ function DeskApp(props: DeskProps) {
             />
           </section>
         )}
-        <main className={`area${notesMode ? ' is-notes' : ''}${projectsMode ? ' is-projects' : ''}${tasksMode ? ' is-tasks' : ''}`} ref={areaRef}>
+        <main className={`area${notesMode ? ' is-notes' : ''}${projectsMode ? ' is-projects' : ''}${tasksMode ? ' is-tasks' : ''}${gliding ? ' is-gliding' : ''}`} ref={areaRef} onWheel={scrollOn ? onDeskWheel : undefined}>
           {/* V192 (F-250 L6): Main Stage vor dem verdeckten Source Desk – gleiche Portal-Id, Fokus findet zuerst diese */}
           {taskStage && !fullOn && (noteViewRects ?? noteRects).get(TS.STAGE_LEAF) && (
             <TaskStageView
@@ -8224,7 +8320,7 @@ function DeskApp(props: DeskProps) {
         </div>
         {dockEl}
         {!notesMode && !tasksMode && !projectsMode && (
-          <PortalDock list={shownView.dock} onClose={closePortal} onOpen={openDocked} />
+          <PortalDock list={shownView.dock} onClose={closePortal} onOpen={openDocked} scroll={scrollOn ? { back: atX > 0.001, on: atX < room.max - 0.001, step: (dir) => scrollTo(stepX(atX, dir, room)), shown: rightTiles.filter((r) => r.seen === 'all').map((r) => r.meta.id) } : undefined} />
         )}
       </div>
       {ask && (

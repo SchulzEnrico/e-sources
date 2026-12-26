@@ -42,6 +42,8 @@ export const SWITCHES = {
   newsSystem: ['on', 'off'],
   /** A9 Gleiche Source ein zweites Mal öffnen. */
   sameSource: ['newTab', 'jump', 'ask'],
+  /** A541 (F-290, P17): Portale ohne Slot ins Dock oder rechts neben den Desk; ein Case darf abweichen (`Case.over`). */
+  overflow: ['dock', 'scroll'],
 } as const;
 
 export type SwitchId = keyof typeof SWITCHES;
@@ -65,11 +67,12 @@ export const SWITCH_GROUP: Record<SwitchId, RuleGroup> = {
   remindSystem: 'display',
   newsSystem: 'display',
   sameSource: 'portals',
+  overflow: 'portals',
 };
 
 /** Nummer im Doc (A1–A9) – für Spur und Hilfe. */
 export const SWITCH_NO: Record<SwitchId, string> = {
-  notice: 'A1', wip: 'A2', lock: 'A3', review: 'A4', fold: 'A5', newPad: 'A6', emptySheet: 'A7', remindSound: 'A8', remindSystem: 'A8', newsSystem: 'A8', sameSource: 'A9',
+  notice: 'A1', wip: 'A2', lock: 'A3', review: 'A4', fold: 'A5', newPad: 'A6', emptySheet: 'A7', remindSound: 'A8', remindSystem: 'A8', newsSystem: 'A8', sameSource: 'A9', overflow: 'A11',
 };
 
 // ---------------------------------------------------------------- W1–W4 Wenn-dann-Regeln

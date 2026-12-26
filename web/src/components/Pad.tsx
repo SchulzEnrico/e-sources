@@ -112,6 +112,8 @@ export interface PadProps {
   place: PadPlace;
   /** Innenmaß der Fläche und Abstand (wie die Slots). */
   box: { w: number; h: number; gap: number };
+  /** A541 (P17): Der Desk ist nach rechts gescrollt – so viele Pixel weiter links, neben der Main Stage beschnitten */
+  slide?: { dx: number; clip?: string };
   top: boolean;
   /** Stapelhöhe (DOM-Reihenfolge bleibt fest, damit der Fokus beim Nach-oben-Holen nicht verloren geht). */
   z: number;
@@ -159,7 +161,7 @@ export interface PadProps {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, stageBtn, plan, tile, onClosed, stage, toNotes, tear, far, moves, fix }: PadProps) {
+export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPick, notify, say, dock, full, stageBtn, plan, tile, onClosed, stage, toNotes, tear, far, moves, fix, slide }: PadProps) {
   const [live, setLive] = useState<PadPlace | null>(null);
   const [renaming, setRenaming] = useState(false);
   /** V88 (BL3): „Als Vorlage speichern …“ – Leiste unter dem Kopf */
@@ -757,6 +759,7 @@ export function Pad({ ws, dispatch, pad, desk, place, box, top, z, picked, onPic
 
   const style: CSSProperties = dock ? {} : {
     left: box.gap + p.x * box.w,
+    ...(slide ? { marginLeft: -slide.dx, clipPath: slide.clip } : {}),
     top: box.gap + p.y * box.h,
     width: Math.max(0, p.w * box.w - box.gap),
     height: Math.max(0, p.h * box.h - box.gap),

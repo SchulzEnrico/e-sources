@@ -14,6 +14,7 @@ import { cleanSpaces, isWorkName, setDeskSpace } from './afterWork';
 import { parseWhen } from './caseTime';
 import { caseDesk } from './caseDeskId';
 import { parsePlan } from './casePlan';
+import { type Over, isOver, setOver } from './deskScroll';
 import { restSpace, shareSpace, spaceFields, spacesOfCase } from './caseSpaces';
 
 export type { Space, Case } from './types';
@@ -54,7 +55,7 @@ export function parseCases(v: unknown, spaces: Space[]): Case[] {
     const when = parseWhen(o.when); const plan = parsePlan(o.plan);
     // A539: unbekannte Spaces fallen weg, der nächste rückt nach
     const at = spaceFields([o.space, ...(Array.isArray(o.more) ? o.more : [])].filter((x): x is string => typeof x === 'string' && spaces.some((s) => s.id === x)));
-    out.push({ id: o.id, name: clean(o.name), ...at, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}), ...(plan ? { plan } : {}), ...(typeof o.project === 'string' && o.project ? { project: o.project } : {}) });
+    out.push({ id: o.id, name: clean(o.name), ...at, ...(typeof o.color === 'string' && HEX.test(o.color) ? { color: o.color } : {}), ...(isOver(o.over) ? { over: o.over } : {}), ...(typeof o.group === 'string' && o.group ? { group: o.group } : {}), ...(sets.length ? { sets } : {}), ...(when ? { when } : {}), ...(o.meets === true ? { meets: true as const } : {}), ...(plan ? { plan } : {}), ...(typeof o.project === 'string' && o.project ? { project: o.project } : {}) });
   }
   return out.slice(0, CASE_MAX * SYNC_ROOM);
 }
@@ -132,7 +133,7 @@ export function addCase(ws: Workspace, into: string, name: string, newId: () => 
   return { ws: { ...ws, scenarios: [...cases, c] }, id };
 }
 
-export function editCase(ws: Workspace, id: string, change: { name?: string; color?: string | null; space?: string; spaces?: readonly string[]; project?: string | null }): Workspace {
+export function editCase(ws: Workspace, id: string, change: { name?: string; color?: string | null; space?: string; spaces?: readonly string[]; project?: string | null; /** A541: null = wie für alles eingestellt */ over?: Over | null }): Workspace {
   const cases = casesOf(ws);
   const c = cases.find((x) => x.id === id);
   if (!c) return ws;
@@ -146,7 +147,7 @@ export function editCase(ws: Workspace, id: string, change: { name?: string; col
   const project = change.project === undefined ? c.project : change.project || undefined; // A538
   // A533: Der Desk des Case heißt wie der Case
   const windows = ws.windows.some((w) => w.id === caseDesk(id) && w.name !== name) ? ws.windows.map((w) => (w.id === caseDesk(id) ? { ...w, name } : w)) : ws.windows;
-  const next = { ...ws, windows, scenarios: cases.map((x) => (x.id === id ? { ...rest, name, ...at, ...(color ? { color } : {}), ...(project ? { project } : {}) } : x)) };
+  const next = { ...ws, windows, scenarios: cases.map((x) => (x.id === id ? setOver({ ...rest, name, ...at, ...(color ? { color } : {}), ...(project ? { project } : {}) }, change.over === undefined ? c.over ?? null : change.over) : x)) };
   // A534: Ist der Case offen, wechselt sein Desk den Space mit, sonst ruhte er im Feierabend falsch
   return spacesOfCase(c).join() !== want.join() ? setDeskSpace(next, caseDesk(id), restSpace(next, at)) : next;
 }

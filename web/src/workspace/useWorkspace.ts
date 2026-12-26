@@ -24,6 +24,7 @@ import * as PP from './portalPlace';
 import { type CaseCall, callCase, setCaseSet } from './caseSets';
 import { caseIdOf, isCaseDesk } from './caseDeskId';
 import * as Co from './caseOpen';
+import { deskOver } from './deskScroll';
 import { setCaseMeets, setCaseWhen } from './caseTime';
 import type { CasePlan, CaseWhen } from './types';
 import { useEffect, useReducer, useRef } from 'react';
@@ -174,6 +175,8 @@ export type Action =
   | ({ type: 'stackFront'; id: string; /** A532: Slot, mit dem ein Portal aus dem Dock tauscht */ near?: string } & S)
   /** A532 (F-292): Portal ins Dock legen */
   | ({ type: 'portalDock'; id: string } & S)
+  /** A541 (P17): Portal von rechts bzw. aus dem Dock auf einen Slot holen */
+  | ({ type: 'portalUndock'; id: string; near?: string } & S)
   | ({ type: 'stackStep'; area: string; step: number } & S)
   /** F-128: Area umbenennen; Stapel ohne Namen benennen. */
   | ({ type: 'renameArea'; area: string; name: string } & S)
@@ -334,7 +337,7 @@ export type Action =
   | { type: 'spaceEdit'; id: string; name?: string; color?: string | null }
   | { type: 'spaceDelete'; id: string }
   | { type: 'caseAdd'; id: string; space: string; name: string; color?: string }
-  | { type: 'caseEdit'; id: string; name?: string; color?: string | null; space?: string; /** A539: genau diese Spaces */ spaces?: string[] }
+  | { type: 'caseEdit'; id: string; name?: string; color?: string | null; space?: string; /** A539: genau diese Spaces */ spaces?: string[]; /** A541 (P17): Portale ohne Slot, null = wie für alles */ over?: 'dock' | 'scroll' | null }
   | { type: 'caseDelete'; id: string }
   | { type: 'projectCase'; wish: CaseWish }
   | { type: 'projectCaseUndo'; id: string; made: string[] }
@@ -1522,7 +1525,9 @@ function step(ws: Workspace, a: Action): Workspace {
     case 'resetLayout':
       return W.resetLayout(ws, a.setup);
     case 'stackFront':
-      return a.near ? W.setStackFront(W.fromDock(ws, a.setup, a.id, a.near), a.setup, a.id) : W.setStackFront(ws, a.setup, a.id);
+      return a.near ? W.setStackFront(W.fromDock(ws, a.setup, a.id, a.near), a.setup, a.id) : W.setStackFront(ws, a.setup, a.id, deskOver(ws, a.setup.win) === 'dock'); // A541 (P17): sonst scrollt der Desk dorthin
+    case 'portalUndock':
+      return W.fromDock(ws, a.setup, a.id, a.near);
     case 'portalDock':
       return W.toDock(ws, a.setup, [a.id]) ?? ws;
     case 'stackStep':

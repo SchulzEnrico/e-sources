@@ -2698,6 +2698,15 @@ export const PAD_TEXT = {
 /** F-206 Schritt 4 (V81): Dock – Leiste am rechten Rand mit einem Pad, einklappbar zur Lasche (D1–D12). */
 /** A535 (F-290, P2): Plan eines Case im kleinen Bild, `PlanEdit.tsx` */
 export const PLAN_EDIT_TEXT = {
+  // A541 (P17)
+  over: 'Ohne freien Slot',
+  overOf: (c: string) => `Portale ohne freien Slot im Case „${c}“`,
+  overs: { dock: 'ins Dock', scroll: 'nach rechts scrollen' },
+  overAll: 'wie überall',
+  overAllHint: (now: string) => `Es gilt die Einstellung für alles, zurzeit: ${now}. Du änderst sie im Zahnrad unter „Portale & Leistung“.`,
+  overDock: 'Portale ohne freien Slot liegen in diesem Case in der Leiste am rechten Rand.',
+  overScroll: 'Portale ohne freien Slot liegen in diesem Case rechts neben dem Desk. Die Main Stage bleibt beim Scrollen stehen.',
+  overSaid: (c: string, now: string) => `Case „${c}“: Portale ohne freien Slot ${now}.`,
   label: (c: string) => `Plan von Case „${c}“ bearbeiten`,
   intro: 'So geht der Case künftig auf. Aufteilung wählen, dann Collections und Pads auf die Plätze ziehen. In einem Slot liegen nur Portale, Notizen, Tasks und Docs bekommen ein Pad mit eigenem Platz. In der Mitte tauschen sie den Platz, am Rand entsteht ein neuer. Die Linien dazwischen ändern die Größe.',
   layout: 'Aufteilung',
@@ -2774,6 +2783,22 @@ export const PORTAL_DOCK_TEXT = {
   open: (name: string) => `„${name}“ aus dem Dock holen`,
   openTitle: (name: string, tabs: number) => `${name} · ${tabs === 1 ? '1 Tab' : `${tabs} Tabs`} – Klick holt es nach vorn. Ist kein Slot frei, tauscht es den Platz mit dem vorderen Portal des aktiven Slots`,
   close: (name: string) => `„${name}“ schließen (Entf)`,
+  // A541 (F-290, P17): Portale rechts neben dem Desk
+  headRight: 'Rechts',
+  rightTerm: 'Portale, die rechts neben dem Desk weitergehen, weil gerade kein Slot frei ist. Ein Klick scrollt dorthin, die Main Stage bleibt stehen',
+  labelRight: (n: number) => `Rechts neben dem Desk: ${n === 1 ? '1 Portal' : `${n} Portale`}`,
+  steps: 'Desk scrollen',
+  back: 'Desk nach links scrollen',
+  on: 'Desk nach rechts scrollen',
+  go: (name: string) => `Zu „${name}“ scrollen`,
+  goTitle: (name: string, tabs: number) => `${name} · ${tabs === 1 ? '1 Tab' : `${tabs} Tabs`} – Klick scrollt den Desk dorthin`,
+  toRight: 'Nach rechts legen',
+  toRightHint: 'Legt das Portal rechts neben den Desk. Du erreichst es durch Scrollen oder über die Leiste am rechten Rand',
+  fetch: 'Auf den Desk holen',
+  fetchHint: 'Holt das Portal auf einen Slot. Ist keiner frei, tauscht es den Platz mit dem Slot ganz rechts',
+  fetched: (name: string) => `„${name}“ liegt jetzt auf dem Desk.`,
+  right: (name: string) => `„${name}“ liegt jetzt rechts neben dem Desk.`,
+  someRight: (n: number) => (n === 1 ? 'Eins davon liegt rechts neben dem Desk.' : `${n} davon liegen rechts neben dem Desk.`),
   docked: (name: string) => `„${name}“ liegt im Dock, rechts am Rand.`,
   some: (n: number) => (n === 1 ? 'Eins davon liegt im Dock.' : `${n} davon liegen im Dock.`),
   trimmed: (tabs: number, portals: number) => `Neue Grenzen: ${[tabs ? (tabs === 1 ? '1 Tab' : `${tabs} Tabs`) : '', portals ? (portals === 1 ? '1 Portal' : `${portals} Portale`) : ''].filter(Boolean).join(' und ')} geschlossen, siehe „Zuletzt geschlossen“.`,
@@ -4418,6 +4443,7 @@ export const RULE_SET_TEXT = {
     remindSystem: { name: 'Erinnerung: Mitteilung des Systems', text: 'Zusätzlich eine Mitteilung des Betriebssystems, wenn E-Sources nicht vorn ist (nur nach Erlaubnis des Browsers).', choices: { off: 'aus', on: 'an' } },
     newsSystem: { name: 'Neuigkeiten: Mitteilung des Systems', text: 'Neuigkeiten unter der Glocke (Änderungen an Beobachtetem, @-Erwähnungen) zusätzlich als Mitteilung des Betriebssystems, wenn E-Sources nicht vorn ist (nur nach Erlaubnis des Browsers).', choices: { on: 'an', off: 'aus' } },
     sameSource: { name: 'Gleiche Source noch einmal öffnen', text: 'Was passiert, wenn eine Source schon in einem Portal offen ist.', choices: { newTab: 'neuer Tab', jump: 'zum offenen springen', ask: 'fragen' } },
+    overflow: { name: 'Portale ohne freien Slot', text: 'Wohin Portale kommen, für die auf dem Desk kein Slot mehr frei ist. Rechts neben dem Desk erreichst du sie durch Scrollen, die Main Stage bleibt dabei stehen. Gilt für alle Desks und Cases, ein einzelner Case darf abweichen (Cockpit „Collections“, „Plan bearbeiten“).', choices: { dock: 'ins Dock', scroll: 'nach rechts scrollen' } },
   } as Record<string, { name: string; text: string; choices: Record<string, string> }>,
   when: {
     doneChecks: { name: 'Erledigt hakt ab', text: 'Wenn eine Notiz erledigt wird – etwa eine Karte in eine Erledigt-Spalte kommt –, werden alle Kästchen ihrer Checkliste abgehakt.' },
@@ -8239,7 +8265,7 @@ export const SETTINGS_TEXT = {
   pages: {
     look: { name: 'Darstellung', hint: 'Design, Fokusanzeige, Symbole' },
     layout: { name: 'Anordnung & Bildschirm', hint: 'Layouts, Wunsch-Anordnung, Bildschirm, Ausrichtung, Reihen' },
-    portals: { name: 'Portale & Leistung', hint: 'Pausieren, Gruppe hervorheben, zuletzt geschlossen' },
+    portals: { name: 'Portale & Leistung', hint: 'Portale ohne freien Slot, Pausieren, Gruppe hervorheben, zuletzt geschlossen' },
     tools: { name: 'Werkzeuge', hint: 'Lineal, Farbpipette' },
     web: { name: 'Web & Lesezeichen', hint: 'Suchmaschine, „An E-Sources senden“, Import, Sortierhilfe' },
     data: { name: 'Daten & Geräte', hint: 'Auf anderes Gerät, sichern, laden, Abgleich' },
@@ -9468,6 +9494,7 @@ export const REST_TEXT = {
   agoHours: (n: number) => `vor ${n} Std.`,
   allPortals: 'Alle Portale',
   inDock: 'Im Dock',
+  onRight: 'Rechts vom Desk',
   contrastWeak: (ratio: number, where: string) => `Schwacher Kontrast (${ratio.toFixed(1).replace('.', ',')} : 1) – Schrift in dieser Farbe ist ${where} schwer lesbar.`,
   contrastWhere: {
     dark: 'im dunklen Modus',

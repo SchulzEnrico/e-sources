@@ -31,7 +31,7 @@ import { onWindows } from '../workspace/desktop';
 import * as WP from '../workspace/webPage';
 import { SaveBar } from './Passwords';
 import { WebPage } from './WebPage';
-import { PORTAL_SHOW_TEXT } from '../workspace/terms';
+import { PORTAL_DOCK_TEXT, PORTAL_SHOW_TEXT } from '../workspace/terms';
 import { AFTER_WORK_TEXT, GROUP_TEXT } from '../workspace/terms';
 import { PORTAL_HEAD_TEXT as H } from '../workspace/terms';
 import { CATEGORY_TEXT, DEV_TEXT, PAUSE_TEXT, SLOT_FILE_TEXT, STAGE_TEXT, TERMS, TINT_TEXT, WEB_PAGE_TEXT, WEB_TEXT, ZOOM_TEXT, DIALOG_TEXT, RELOAD_TEXT, LINK_TO_TEXT } from '../workspace/terms';
@@ -125,6 +125,10 @@ interface Props {
   /** F-158: Slot dieses Portals als Datei speichern. */
   /** A532 (F-292): Portal ins Dock legen; fehlt = geht nicht (letztes auf dem Desk) */
   onDock?: () => void;
+  /** A541 (F-290, P17): Portale ohne Slot liegen rechts neben dem Desk statt im Dock */
+  dockRight?: boolean;
+  /** A541: Portal rechts vom Desk auf einen Slot holen */
+  onUndock?: () => void;
   onExportSlot?: () => void;
   /** F-163: Kategorie des Portals – Name und ihre Rahmenfarbe (falls gesetzt), in der Kopfzeile. */
   category?: { name: string; color?: string; icon?: IconName };
@@ -1567,7 +1571,8 @@ export function PanelFrame(p: Props) {
                   <li className="menu__sep" role="separator" />
                   <Item icon="move" onClick={() => go('panel')}>{H.movePortal}</Item>
                   {p.stack && <Item icon="move" onClick={() => go('area')}>{H.moveSlot}</Item>}
-                  {p.onDock && !tab.inspect && <Item icon="dock" title={TERMS.portalDock} onClick={run(p.onDock)}>{H.toDock}</Item>}
+                  {p.onDock && !tab.inspect && <Item icon="dock" title={p.dockRight ? PORTAL_DOCK_TEXT.toRightHint : TERMS.portalDock} onClick={run(p.onDock)}>{p.dockRight ? PORTAL_DOCK_TEXT.toRight : H.toDock}</Item>}
+                  {p.onUndock && !tab.inspect && <Item icon="dock" title={PORTAL_DOCK_TEXT.fetchHint} onClick={run(p.onUndock)}>{PORTAL_DOCK_TEXT.fetch}</Item>}
                   {p.places && !tab.inspect && <Item icon="move" onClick={() => go('tab')}>{DESK_DRAG_TEXT.tabMove}</Item>}
                   {p.stack &&
                     (() => {

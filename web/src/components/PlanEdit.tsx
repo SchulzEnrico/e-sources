@@ -17,7 +17,10 @@ import type { Case, NoteViewKind, PortalSet, Workspace } from '../workspace/type
 import type { Action } from '../workspace/useWorkspace';
 import { STACK_MAX, newId } from '../workspace/workspace';
 import { Icon } from './Icon';
+import { ModeWheel } from './ModeWheel';
 import { PlanLines } from './PlanLines';
+import { switchOf } from '../workspace/ruleSet';
+import { isOver } from '../workspace/deskScroll';
 
 const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
 const at = (r: Tr.FRect): CSSProperties => ({ left: pc(r.x), top: pc(r.y), width: pc(r.w), height: pc(r.h) });
@@ -146,6 +149,10 @@ export function PlanEdit({ ws, c, dispatch, say, onClose }: { ws: Workspace; c: 
           </span>
         </section>
       </div>
+      <div className="planed__over"><span className="planed__cap">{T.over}</span>
+        <ModeWheel className="planed__wheel" label={T.overOf(c.name)} value={c.over ?? 'all'} onChange={(v) => { dispatch({ type: 'caseEdit', id: c.id, over: isOver(v) ? v : null }); say(T.overSaid(c.name, v === 'all' ? T.overs[switchOf(ws, 'overflow')] : T.overs[isOver(v) ? v : 'dock'])); }}
+          options={[{ id: 'all', name: T.overAll, hint: T.overAllHint(T.overs[switchOf(ws, 'overflow')]) }, { id: 'dock', name: T.overs.dock, hint: T.overDock }, { id: 'scroll', name: T.overs.scroll, hint: T.overScroll }]} />
+        <span className="help__text">{c.over === 'scroll' ? T.overScroll : c.over === 'dock' ? T.overDock : T.overAllHint(T.overs[switchOf(ws, 'overflow')])}</span></div>
       <div className="planed__foot">
         <button type="button" className="planed__undo" aria-disabled={!past.length} onClick={undo}><Icon name="undo" className="icon icon--inline" /> {CT.undo}</button>
         <span className="help__text">{[!c.plan?.tree && T.noPlan, empty > 0 && T.emptySay(empty), caseIsOpen(ws, c.id) && T.isOpen].filter(Boolean).join(' ')}</span>

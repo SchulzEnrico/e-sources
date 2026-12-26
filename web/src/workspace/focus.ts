@@ -1,5 +1,6 @@
 import { REST_TEXT as R } from './terms';
 import type { PanelMeta, Slot, Workspace } from './types';
+import { deskOver } from './deskScroll';
 import { areaLabel, hostOf, panelUrl, panelsIn, viewOf } from './workspace';
 import { windowList } from './windows';
 import { type ScreenSetup, specOf } from './screen';
@@ -258,7 +259,7 @@ export function radarOf(ws: Workspace, slots: Slot[], setup: ScreenSetup, open: 
       : [{ id: `win:${w.id}`, win: w.id, other: true, open: isOpen, title: R.allPortals, panels: panels.map((p) => rowOf(p, true)), rect: null }];
     const docked = s ? viewOf(ws, s).dock : [];
     if (list && docked.length)
-      areas.push({ id: `dock:${w.id}`, win: w.id, other: !here, open: isOpen, title: R.inDock, panels: docked.map((p) => rowOf(p, false)), rect: null, dock: true });
+      areas.push({ id: `dock:${w.id}`, win: w.id, other: !here, open: isOpen, title: deskOver(ws, w.id) === 'scroll' ? R.onRight : R.inDock, panels: docked.map((p) => rowOf(p, false)), rect: null, dock: true });
     out.push({ win: w.id, title: w.name, here, open: isOpen, aspect: s ? specOf(s).aspect : 1.6, tree: v?.tree ?? null, areas });
   }
   return out.sort((a, b) => Number(b.here) - Number(a.here));
